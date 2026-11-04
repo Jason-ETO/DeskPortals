@@ -1,11 +1,9 @@
 using DeskPortals;
 using DeskPortals.Core.Control;
-using DeskPortals.Util;
+using DeskPortals.Core.Monitors;
 using System.Diagnostics;
 using System.IO;
-using System.Windows.Interop;
 using System.Windows.Threading;
-using Forms = System.Windows.Forms;
 
 /// <summary>Writes %APPDATA%\deskportals\state.json and serves deskportals-cli on \\.\pipe\deskportals.</summary>
 public class ControlService
@@ -91,10 +89,11 @@ public class ControlService
             },
             Errors = _controller.Errors.Snapshot(),
         };
+        var monitors = MonitorService.GetMonitors();
         foreach (var window in _controller._subWindows)
         {
             var i = window.Instance;
-            IntPtr hwnd = new WindowInteropHelper(window).Handle;
+            var rect = MonitorService.GetRect(window);
             state.Frames.Add(new FrameState
             {
                 Id = i.Id,
@@ -102,7 +101,11 @@ public class ControlService
                 Title = string.IsNullOrEmpty(i.TitleText) ? i.Name : i.TitleText,
                 Folder = i.Folder,
                 FolderMissing = i.IsFolderMissing,
-                Monitor = hwnd == IntPtr.Zero ? "" : Forms.Screen.FromHandle(hwnd).DeviceName,
+                Monitor = rect == null ? "" : Placement.MonitorAt(rect, monitors)?.Id ?? "",
+                AssignedMonitor = i.MonitorAssignment?.Id ?? "",
+                Parked = i.Parked,
+                OffsetX = i.OffsetX,
+                OffsetY = i.OffsetY,
                 X = i.PosX,
                 Y = i.PosY,
                 Width = i.Width,
@@ -111,29 +114,20 @@ public class ControlService
                 Minimized = i.Minimized,
             });
         }
-        foreach (var screen in Forms.Screen.AllScreens)
+        foreach (var m in monitors)
         {
             state.Monitors.Add(new MonitorState
             {
-                DeviceName = screen.DeviceName,
-                Primary = screen.Primary,
-                Bounds = ToRect(screen.Bounds),
-                WorkArea = ToRect(screen.WorkingArea),
-                Dpi = MonitorDpi(screen.Bounds),
+                Id = m.Id,
+                Name = m.Name,
+                DeviceName = m.GdiName,
+                Primary = m.Primary,
+                Bounds = m.Bounds,
+                WorkArea = m.WorkArea,
+                Dpi = m.Dpi,
             });
         }
         return state;
-    }
-
-    private static RectState ToRect(System.Drawing.Rectangle r) => new RectState { X = r.X, Y = r.Y, Width = r.Width, Height = r.Height };
-
-    private static int MonitorDpi(System.Drawing.Rectangle bounds)
-    {
-        const uint MONITOR_DEFAULTTONEAREST = 2;
-        const int MDT_EFFECTIVE_DPI = 0;
-        var center = new Interop.POINT { X = bounds.X + bounds.Width / 2, Y = bounds.Y + bounds.Height / 2 };
-        IntPtr monitor = Interop.MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST);
-        return Interop.GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out uint dpiX, out _) == 0 ? (int)dpiX : 96;
     }
 
     // Runs on a pipe thread; frames are changed on the UI thread.
@@ -171,8 +165,14 @@ public class ControlService
 
         switch (r.Command)
         {
+            case Commands.Move when r.X != null && r.Y != null && r.Monitor != null:
+                var (monitor, monitorError) = MonitorResolver.Resolve(MonitorService.GetMonitors(), r.Monitor);
+                if (monitor == null) return ControlResponse.Failure(monitorError!);
+                _controller.Monitors.AssignTo(window, monitor, r.X.Value, r.Y.Value);
+                break;
             case Commands.Move when r.X != null && r.Y != null:
                 window.MoveTo(r.X.Value, r.Y.Value);
+                _controller.Monitors.AssignFromPosition(window);
                 break;
             case Commands.Resize when r.Width > 0 && r.Height > 0:
                 window.ResizeTo(r.Width!.Value, r.Height!.Value);

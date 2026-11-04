@@ -62,13 +62,15 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 
 ```
 deskportals-cli state [--json]
-deskportals-cli frame move <frame> <x> <y>
+deskportals-cli frame move <frame> <x> <y> [--monitor primary|<index>|<id>]
 deskportals-cli frame resize <frame> <width> <height>
 deskportals-cli frame lock|unlock|minimize|restore <frame>
 deskportals-cli reload
 ```
 
 `<frame>` is a frame id or name. Commands that change frames need "Allow control commands" in Settings.
+
+Each frame remembers its monitor (by EDID fingerprint) and its position on that monitor. If the monitor is unplugged, the frame is shown on the primary monitor and goes back when the monitor returns.
 
 ## ⌨️ Tips
 

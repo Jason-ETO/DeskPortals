@@ -1,3 +1,5 @@
+using DeskPortals.Core.Monitors;
+
 namespace DeskPortals.Core.Config;
 
 /// <summary>Root of %APPDATA%\deskportals\config.json.</summary>
@@ -70,6 +72,14 @@ public sealed class FrameConfig
     public string? TitleText { get; set; }
     public double PosX { get; set; }
     public double PosY { get; set; }
+
+    /// <summary>Monitor the frame belongs to; null until assigned (frames from before monitor support).</summary>
+    public MonitorRef? Monitor { get; set; }
+
+    /// <summary>Offset from the monitor's work area, in the monitor's DIPs.</summary>
+    public double OffsetX { get; set; }
+
+    public double OffsetY { get; set; }
     public double Width { get; set; } = 175;
     public double Height { get; set; } = 215;
     public bool IsLocked { get; set; }

@@ -630,6 +630,12 @@ namespace DeskPortals
                 _bringForwardForMove = true;
                 _grabbedOnLeft = Mouse.GetPosition(this).X < this.Width / 2;
             }
+            if (msg == 0x0232) // WM_EXITSIZEMOVE: a move or resize by the user ended
+            {
+                MainWindow._controller.Monitors.AssignFromPosition(this);
+                if (WonRight != null) MainWindow._controller.Monitors.AssignFromPosition(WonRight);
+                if (WonLeft != null) MainWindow._controller.Monitors.AssignFromPosition(WonLeft);
+            }
             if (msg == 0x0202) // WM_LBUTTONUP
             {
                 _isLeftButtonDown = false;

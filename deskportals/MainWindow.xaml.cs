@@ -225,6 +225,11 @@ namespace DeskPortals
                     reseted = true;
                     _controller.Control?.ScheduleState();
                 }
+                _controller.Monitors.SchedulePlaceAll();
+            }
+            if (msg == 0x001A || msg == 0x02E0) // WM_SETTINGCHANGE (work area), WM_DPICHANGED (scaling)
+            {
+                _controller.Monitors.SchedulePlaceAll();
             }
             if (msg == 0x001C && reseted) // WM_WININICHANGE  
             {

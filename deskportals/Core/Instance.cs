@@ -1,5 +1,6 @@
 ﻿using DeskPortals;
 using DeskPortals.Core.Config;
+using DeskPortals.Core.Monitors;
 using System.ComponentModel;
 using System.Diagnostics;
 using static DeskPortals.DeskPortalsWindow;
@@ -9,6 +10,13 @@ public class Instance : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    // Monitor the frame belongs to and its offset from that monitor's work area (DIPs of that monitor).
+    // Set by MonitorService; plain properties, so the setter does not save. Parked is not stored.
+    public MonitorRef? MonitorAssignment { get; set; }
+    public double OffsetX { get; set; }
+    public double OffsetY { get; set; }
+    public bool Parked { get; set; }
     public bool isWindowClosing = false;
     public bool IsFolderMissing = false;
     private double _posX;
@@ -877,6 +885,9 @@ public class Instance : INotifyPropertyChanged
     {
         var i = new Instance("", false);
         i.Id = c.Id;
+        i.MonitorAssignment = c.Monitor;
+        i.OffsetX = c.OffsetX;
+        i.OffsetY = c.OffsetY;
         i._name = c.Name;
         i._folder = c.Folder;
         i._titleText = c.TitleText;
@@ -938,6 +949,9 @@ public class Instance : INotifyPropertyChanged
     public FrameConfig ToConfig() => new FrameConfig
     {
         Id = Id,
+        Monitor = MonitorAssignment,
+        OffsetX = OffsetX,
+        OffsetY = OffsetY,
         Name = _name,
         Folder = _folder,
         TitleText = _titleText,

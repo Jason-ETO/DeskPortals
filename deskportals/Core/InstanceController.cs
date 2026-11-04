@@ -22,6 +22,7 @@ public class InstanceController
     public readonly List<string> StartupProblems = new List<string>();
 
     public ControlService? Control;
+    public readonly MonitorService Monitors;
     public bool isInitializingInstances = false;
     public List<Instance> Instances = new List<Instance>();
     public RegistryHelper reg = new RegistryHelper();
@@ -36,6 +37,7 @@ public class InstanceController
             _saveTimer.Stop();
             WriteConfig();
         };
+        Monitors = new MonitorService(this);
         LoadConfig();
     }
 
@@ -270,6 +272,7 @@ public class InstanceController
             Errors.Add($"Loading frames failed: {ex.Message}");
         }
         isInitializingInstances = false;
+        Monitors.PlaceAll();
         Control?.ScheduleState();
     }
 }
