@@ -15,7 +15,8 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 
 ## Working rules
 
-- Execute tasks without asking for confirmation. Ask only when a decision belongs to Jason.
+- Execute tasks without asking for confirmation; keep going until a decision belongs to Jason.
+- Present every decision to Jason in the question widget (AskUserQuestion: up to 4 independent questions per call, recommended option first), not as plain text.
 - Small issues with no decision involved: fix them directly.
 - After each step, analyse what could be improved, report it and wait for Jason's decision before acting on anything that needs one.
 - Report big updates as an HTML page (the `html-output` skill), not a long chat message.
