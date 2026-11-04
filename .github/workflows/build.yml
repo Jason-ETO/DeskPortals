@@ -32,6 +32,9 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:PublishDir=${{ github.workspace }}/publish/
 
+      - name: Publish CLI (NativeAOT)
+        run: dotnet publish deskportals.Cli/deskportals.Cli.csproj -c Release -r win-x64 -o publish/
+
       - uses: actions/upload-artifact@v7
         with:
           name: deskportals-win-x64

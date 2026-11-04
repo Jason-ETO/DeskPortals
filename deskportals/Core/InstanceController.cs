@@ -1,5 +1,6 @@
 ﻿using DeskPortals;
 using DeskPortals.Core.Config;
+using DeskPortals.Core.Control;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Interop;
@@ -13,6 +14,14 @@ public class InstanceController
     public AppConfig Config = new AppConfig();
     private readonly DispatcherTimer _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
     private bool _readOnly;
+
+    /// <summary>Recent errors, shown in state.json.</summary>
+    public readonly ErrorLog Errors = new ErrorLog();
+
+    /// <summary>Import and config.json problems found at startup; shown to the user once.</summary>
+    public readonly List<string> StartupProblems = new List<string>();
+
+    public ControlService? Control;
     public bool isInitializingInstances = false;
     public List<Instance> Instances = new List<Instance>();
     public RegistryHelper reg = new RegistryHelper();
@@ -42,7 +51,8 @@ public class InstanceController
             {
                 // The DeskFrame registry key is only deleted after a successful import. Do not write
                 // config.json this session, so the import is tried again on the next start.
-                Debug.WriteLine($"DeskFrame import failed: {ex.Message}");
+                ReportStartupProblem($"Importing the DeskFrame settings failed: {ex.Message} The DeskFrame registry settings were kept. " +
+                    "deskportals will try again at the next start and does not save changes until then.");
                 _readOnly = true;
             }
         }
@@ -52,32 +62,45 @@ public class InstanceController
         }
         catch (InvalidDataException ex)
         {
-            Debug.WriteLine($"Invalid config.json, starting with a new one: {ex.Message}");
             Config = new AppConfig();
+            string badPath = $"{ConfigPath}.bad-{DateTime.Now:yyyyMMdd-HHmmss}";
             try
             {
-                File.Move(ConfigPath, $"{ConfigPath}.bad-{DateTime.Now:yyyyMMdd-HHmmss}");
+                File.Move(ConfigPath, badPath);
+                ReportStartupProblem($"{ex.Message} It was renamed to {Path.GetFileName(badPath)} and deskportals started with empty settings.");
             }
             catch (Exception moveEx)
             {
-                Debug.WriteLine($"Could not set aside config.json: {moveEx.Message}");
+                ReportStartupProblem($"{ex.Message} It could not be renamed ({moveEx.Message}), so deskportals does not save changes this session.");
                 _readOnly = true;
             }
         }
         catch (Exception ex)
         {
             // Unreadable (for example locked): run with defaults and do not overwrite it.
-            Debug.WriteLine($"Could not read config.json: {ex.Message}");
+            ReportStartupProblem($"Could not read config.json: {ex.Message} deskportals started with empty settings and does not save changes this session.");
             Config = new AppConfig();
             _readOnly = true;
         }
     }
 
-    /// <summary>Schedules a write of config.json; changes within 500 ms are written together.</summary>
+    private void ReportStartupProblem(string message)
+    {
+        StartupProblems.Add(message);
+        Errors.Add(message);
+    }
+
+    /// <summary>Schedules a write of config.json (and state.json); changes within 500 ms are written together. Any thread.</summary>
     public void SaveConfig()
     {
+        if (!_saveTimer.Dispatcher.CheckAccess())
+        {
+            _saveTimer.Dispatcher.InvokeAsync(SaveConfig);
+            return;
+        }
         _saveTimer.Stop();
         _saveTimer.Start();
+        Control?.ScheduleState();
     }
 
     /// <summary>Writes a scheduled save now.</summary>
@@ -101,7 +124,7 @@ public class InstanceController
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Writing config.json failed: {ex.Message}");
+            Errors.Add($"Writing config.json failed: {ex.Message}");
         }
     }
 
@@ -244,8 +267,9 @@ public class InstanceController
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"ERROR loading frames: {ex.Message}");
+            Errors.Add($"Loading frames failed: {ex.Message}");
         }
         isInitializingInstances = false;
+        Control?.ScheduleState();
     }
 }

@@ -42,6 +42,7 @@ namespace DeskPortals
         protected override void OnExit(ExitEventArgs e)
         {
             DeskPortals.MainWindow._controller?.FlushConfig();
+            DeskPortals.MainWindow._controller?.Control?.Stop();
             base.OnExit(e);
         }
     }

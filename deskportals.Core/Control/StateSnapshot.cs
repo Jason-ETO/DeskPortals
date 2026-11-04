@@ -1,0 +1,67 @@
+namespace DeskPortals.Core.Control;
+
+/// <summary>Contents of %APPDATA%\deskportals\state.json and of the CLI "state" command.</summary>
+public sealed class StateSnapshot
+{
+    public int SchemaVersion { get; set; } = 1;
+    public DateTimeOffset UpdatedAt { get; set; }
+    public AppInfo App { get; set; } = new();
+    public List<FrameState> Frames { get; set; } = new();
+    public List<MonitorState> Monitors { get; set; } = new();
+    public List<ErrorEntry> Errors { get; set; } = new();
+}
+
+public sealed class AppInfo
+{
+    public string Version { get; set; } = "";
+    public int ProcessId { get; set; }
+
+    /// <summary>False in the last state written when the app exits.</summary>
+    public bool Running { get; set; }
+
+    public bool WriteCommandsEnabled { get; set; }
+}
+
+/// <summary>Position and size are in DIPs, in desktop coordinates.</summary>
+public sealed class FrameState
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Folder { get; set; } = "";
+    public bool FolderMissing { get; set; }
+
+    /// <summary>GDI device name of the monitor the frame is on, e.g. \\.\DISPLAY1.</summary>
+    public string Monitor { get; set; } = "";
+
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double Width { get; set; }
+    public double Height { get; set; }
+    public bool Locked { get; set; }
+    public bool Minimized { get; set; }
+}
+
+/// <summary>Bounds and work area are in physical pixels.</summary>
+public sealed class MonitorState
+{
+    public string DeviceName { get; set; } = "";
+    public bool Primary { get; set; }
+    public RectState Bounds { get; set; } = new();
+    public RectState WorkArea { get; set; } = new();
+    public int Dpi { get; set; }
+}
+
+public sealed class RectState
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+}
+
+public sealed class ErrorEntry
+{
+    public DateTimeOffset Time { get; set; }
+    public string Message { get; set; } = "";
+}

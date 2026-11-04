@@ -95,6 +95,7 @@ public class ConfigStoreTests : IDisposable
         var config = ConfigStore.Deserialize("{\"schemaVersion\": 1, \"frames\": [{\"name\": \"A\"}]}");
 
         Assert.True(config.Settings.StartOnLogin);
+        Assert.False(config.Settings.AllowWriteCommands);
         var frame = config.Frames.Single();
         Assert.Equal(26, frame.Opacity);
         Assert.Equal("Center", frame.TitleTextAlignment);

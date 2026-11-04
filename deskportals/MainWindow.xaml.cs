@@ -58,6 +58,13 @@ namespace DeskPortals
             AutorunToggle.IsChecked = startOnLogin;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) BlurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
             DoubleClickToHide = _controller.Config.Settings.DoubleClickToHide;
+            _controller.Control = new ControlService(_controller);
+            _controller.Control.Start();
+            if (_controller.StartupProblems.Count > 0)
+            {
+                System.Windows.MessageBox.Show(string.Join("\n\n", _controller.StartupProblems), "deskportals",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            }
         }
         private void HandleGlobalDoubleClick(object? sender, MouseEventArgs e)
         {
@@ -216,6 +223,7 @@ namespace DeskPortals
                     Thread.Sleep(200);
                     DummyWindow();
                     reseted = true;
+                    _controller.Control?.ScheduleState();
                 }
             }
             if (msg == 0x001C && reseted) // WM_WININICHANGE  
