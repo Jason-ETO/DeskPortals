@@ -27,15 +27,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <COMReference Include="Shell32">
-      <WrapperTool>tlbimp</WrapperTool>
-      <VersionMinor>0</VersionMinor>
-      <VersionMajor>1</VersionMajor>
-      <Guid>50a7e9b0-70ef-11d1-b75a-00a0c90564fe</Guid>
-      <Lcid>0</Lcid>
-      <Isolated>false</Isolated>
-      <EmbedInteropTypes>true</EmbedInteropTypes>
-    </COMReference>
     <COMReference Include="IWshRuntimeLibrary">
       <WrapperTool>tlbimp</WrapperTool>
       <VersionMinor>0</VersionMinor>
@@ -50,7 +41,6 @@
   <ItemGroup>
     <PackageReference Include="H.Hooks" Version="1.7.0" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
-    <PackageReference Include="Microsoft.CodeAnalysis" Version="4.0.1" />
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
     <PackageReference Include="Slions.VirtualDesktop" Version="6.9.2" />
     <PackageReference Include="Svg" Version="3.4.7" />
@@ -62,12 +52,6 @@
     <Resource Include="Icon\DragWin.ico" />
     <Resource Include="Icon\EverythingQuickSearch.ico" />
     <Resource Include="Icon\support_me_on_kofi_badge_dark.png" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="VirtualDesktop">
-      <HintPath>VirtualDesktop\VirtualDesktop.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
   <ItemGroup>
