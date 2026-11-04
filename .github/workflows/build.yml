@@ -1,0 +1,35 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # COMReference (IWshRuntimeLibrary, Shell32) needs full MSBuild, not "dotnet build".
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Publish single-file exe
+        run: >
+          msbuild DeskFrame/DeskFrame.csproj -restore -t:Publish
+          -p:Configuration=Release
+          -p:RuntimeIdentifier=win-x64
+          -p:SelfContained=true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:PublishDir=${{ github.workspace }}/publish/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deskportals-win-x64
+          path: publish/*.exe
+          if-no-files-found: error
