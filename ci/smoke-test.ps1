@@ -139,6 +139,7 @@ try {
     Check ((Invoke-Cli frame minimize Docs) -eq 0 -and (Get-Frame (Get-State) 'Docs').minimized -eq $true) 'cli: frame minimize'
     Check ((Invoke-Cli frame restore Docs) -eq 0 -and (Get-Frame (Get-State) 'Docs').minimized -eq $false) 'cli: frame restore'
     Check ((Invoke-Cli frame move Nope 1 1) -eq 1) 'cli: unknown frame refused'
+    Check ((Invoke-Cli frame move Docs 50000 50000) -eq 1) 'cli: off-screen move refused'
     Start-Sleep -Seconds 2   # let the debounced config.json write finish
     Stop-App $app
 

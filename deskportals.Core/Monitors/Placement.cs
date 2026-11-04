@@ -35,6 +35,14 @@ public static class Placement
         return monitors.MinBy(m => DistanceSquared(cx, cy, m.Bounds));
     }
 
+    /// <summary>True when the centre of a physical rectangle is on one of the monitors.</summary>
+    public static bool CentreOnAnyMonitor(RectState frame, IReadOnlyList<MonitorInfo> monitors)
+    {
+        double cx = frame.X + frame.Width / 2.0;
+        double cy = frame.Y + frame.Height / 2.0;
+        return monitors.Any(m => DistanceSquared(cx, cy, m.Bounds) == 0);
+    }
+
     // Zero when the point is inside the rectangle.
     private static double DistanceSquared(double x, double y, RectState r)
     {

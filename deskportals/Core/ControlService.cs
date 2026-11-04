@@ -171,6 +171,10 @@ public class ControlService
                 _controller.Monitors.AssignTo(window, monitor, r.X.Value, r.Y.Value);
                 break;
             case Commands.Move when r.X != null && r.Y != null:
+                if (!CentreOnAnyMonitor(window, r.X.Value, r.Y.Value))
+                {
+                    return ControlResponse.Failure($"{r.X},{r.Y} puts the frame's centre off every monitor. Nothing moved.");
+                }
                 window.MoveTo(r.X.Value, r.Y.Value);
                 _controller.Monitors.AssignFromPosition(window);
                 break;
@@ -193,5 +197,15 @@ public class ControlService
                 return ControlResponse.Failure($"Missing or invalid values for {r.Command}.");
         }
         return ControlResponse.Success();
+    }
+
+    // x/y are desktop DIPs as in DeskPortalsWindow.MoveTo: physical pixels divided by the window's DPI scale.
+    private static bool CentreOnAnyMonitor(DeskPortalsWindow window, double x, double y)
+    {
+        var rect = MonitorService.GetRect(window);
+        if (rect == null) return true;
+        double scale = DeskPortals.Util.Interop.GetDpiForWindow(new System.Windows.Interop.WindowInteropHelper(window).Handle) / 96.0;
+        var target = new RectState { X = (int)Math.Round(x * scale), Y = (int)Math.Round(y * scale), Width = rect.Width, Height = rect.Height };
+        return Placement.CentreOnAnyMonitor(target, MonitorService.GetMonitors());
     }
 }

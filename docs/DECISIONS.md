@@ -90,6 +90,10 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - CI runs a smoke test on the Windows runner (`ci/smoke-test.ps1`): seeds DeskFrame registry settings, starts the published app three times and checks the import, config.json, state.json and deskportals-cli. Monitor unplugging is not covered (one virtual screen).
 - The "Allow control commands" text stays English in all languages (English fallback); no machine translations.
 
+## Decisions after the first test on Jason's PC
+
+- `deskportals-cli frame move <frame> <x> <y>` (desktop coordinates) refuses a position that puts the frame's centre off every monitor (exit 1, nothing moves). With `--monitor`, the offset is kept and the frame is shown clamped, as before.
+
 ## Order of work
 
 | # | Branch | Work | Verify |
