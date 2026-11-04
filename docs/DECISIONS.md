@@ -62,6 +62,14 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - CI: one GitHub Actions job on `windows-latest`. It builds Release, runs the unit tests and uploads the exe(s) as artifacts. Full MSBuild is needed because of the COM references.
 - Distribution: CI artifacts only. Unsigned builds. No auto-update.
 
+## Decisions after step 2
+
+- Compiler warnings (mostly nullable, from upstream): fix only in code we touch. No project-wide cleanup, no suppression.
+- The one-time import also removes the old `DeskFrame` value from the HKCU Run key, so DeskFrame no longer starts at login.
+- Exe size (about 82 MB zipped): leave as is; no single-file compression.
+- Upstream GitHub issue templates removed.
+- Planned without a decision: named mutex for single instance (step 3); "Reset default style" rewritten on the typed config, fixing the upstream bug that also deleted DoubleClickToHide (step 3); move DPI settings out of `app.manifest` (WFAC010) with the per-monitor DPI work (step 5).
+
 ## Order of work
 
 | # | Branch | Work | Verify |
