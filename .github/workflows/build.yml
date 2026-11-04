@@ -20,7 +20,7 @@ jobs:
 
       - name: Publish single-file exe
         run: >
-          msbuild DeskFrame/DeskFrame.csproj -restore -t:Publish
+          msbuild deskportals/deskportals.csproj -restore -t:Publish
           -p:Configuration=Release
           -p:RuntimeIdentifier=win-x64
           -p:SelfContained=true

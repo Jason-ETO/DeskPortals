@@ -2,20 +2,16 @@
 
   <img src="https://github.com/user-attachments/assets/ccce4afb-fb27-441e-be2a-4e8873b2c284"  height="70"/>
 
-# DeskFrame
+# deskportals
   
 </div>
-<p align="center">
-  <a href="https://github.com/PinchToDebug/DeskFrame/releases/latest"><img src="https://img.shields.io/github/downloads/PinchToDebug/DeskFrame/total" alt="Downloads"></a>
-  <a href="https://github.com/PinchToDebug/DeskFrame/releases/latest"><img src="https://img.shields.io/github/v/release/PinchToDebug/DeskFrame" alt="Version"></a>
-  <a href="https://github.com/PinchToDebug/DeskFrame/issues"><img src="https://img.shields.io/github/issues/PinchToDebug/DeskFrame" alt="Issues"></a>
-</p>
 
 <p align="center">
    <i align="center">A highly customizable, open-source tool for desktop organization.<br><b>Fast, lightweight, and always at hand.</b></i>
 </p>
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J61PAH6H)
+deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by [PinchToDebug](https://github.com/PinchToDebug). Plans and decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
 ## ✨ Features
 
 - Instant search *(just type when the cursor is over the frame)*
@@ -54,8 +50,8 @@
 
 ## 🚀 Quick Start
 
-1. [Download the latest release](https://github.com/PinchToDebug/DeskFrame/releases/latest/download/DeskFrame.exe)
-2. Run the executable.
+1. Download the `deskportals-win-x64` artifact from the latest successful [build](https://github.com/Jason-ETO/deskportals/actions/workflows/build.yml) on `master`.
+2. Run `deskportals.exe`. Do not run it as administrator (this breaks drag-drop from Explorer).
 3. Drag a folder into the frame.
 
 ## ⌨️ Tips
@@ -64,22 +60,18 @@
 - Scroll content with the mouse wheel.
 - Right-click the title bar for options and customization.
 
-## 🤝 Contributing
-
-Contributions are welcome! Open an [issue](https://github.com/PinchToDebug/DeskFrame/issues) or submit a [pull request](https://github.com/PinchToDebug/DeskFrame/pulls).
-
 ## 📝 Important
 
 The project is under development and may contain bugs.
 
 ## 📜 License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License. See [LICENSE.txt](LICENSE.txt).
 
 ## 🌟 Credits
 
+- [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug - [MIT License](LICENSE.txt) ([support the original author on Ko-fi](https://ko-fi.com/J3J61PAH6H))
 - [WPF UI](https://github.com/lepoco/wpfui) - [MIT License](https://github.com/lepoco/wpfui/blob/main/LICENSE)
-- [WindowsCommunityToolkit](https://github.com/CommunityToolkit/WindowsCommunityToolkit) - [MIT License](https://github.com/CommunityToolkit/WindowsCommunityToolkit?tab=License-1-ov-file#License-1-ov-file)
 - [SVG.NET](https://github.com/svg-net/SVG) - [MS-PL License](https://github.com/svg-net/SVG?tab=MS-PL-1-ov-file#readme)
 - [VirtualDesktop](https://github.com/Slion/VirtualDesktop) - [MIT License](https://github.com/Slion/VirtualDesktop/blob/main/LICENSE)
 - [H.Hooks](https://github.com/HavenDV/H.Hooks) - [MIT License](https://github.com/HavenDV/H.Hooks?tab=MIT-1-ov-file#readme)
