@@ -2,6 +2,7 @@ name: build
 
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -9,14 +10,14 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
-      # COMReference (IWshRuntimeLibrary, Shell32) needs full MSBuild, not "dotnet build".
-      - uses: microsoft/setup-msbuild@v2
+      # COMReference (IWshRuntimeLibrary) needs full MSBuild, not "dotnet build".
+      - uses: microsoft/setup-msbuild@v3
 
       - name: Publish single-file exe
         run: >
@@ -28,7 +29,7 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:PublishDir=${{ github.workspace }}/publish/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deskportals-win-x64
           path: publish/*.exe
