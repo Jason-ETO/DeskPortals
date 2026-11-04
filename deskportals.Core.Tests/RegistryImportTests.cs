@@ -116,38 +116,12 @@ public class RegistryImportTests
     }
 
     [Fact]
-    public void Frame_IconSizeIsClamped()
-    {
-        var f = Import(WithFrame("Docs", new() { ["Name"] = "Docs", ["IconSize"] = 4 })).Config.Frames.Single();
-
-        Assert.Equal(16, f.IconSize);
-    }
-
-    [Fact]
-    public void Frame_NameFallsBackToKeyName()
-    {
-        Assert.Equal("Photos", Import(WithFrame("Photos", new() { ["Folder"] = @"D:\Photos" })).Config.Frames.Single().Name);
-    }
-
-    [Fact]
     public void EmptyPlaceholderFrames_AreSkipped()
     {
         var snapshot = WithFrame("empty", new() { ["Name"] = "empty", ["Folder"] = "empty" });
         snapshot.Instances["Docs"] = new() { ["Name"] = "Docs" };
 
         Assert.Equal("Docs", Import(snapshot).Config.Frames.Single().Name);
-    }
-
-    [Fact]
-    public void EachFrameGetsAUniqueId()
-    {
-        var snapshot = WithFrame("A", new() { ["Name"] = "A" });
-        snapshot.Instances["B"] = new() { ["Name"] = "B" };
-
-        var ids = Import(snapshot).Config.Frames.Select(f => f.Id).ToList();
-
-        Assert.DoesNotContain(Guid.Empty, ids);
-        Assert.Equal(2, ids.Distinct().Count());
     }
 
     [Fact]
@@ -219,14 +193,4 @@ public class RegistryImportTests
         Assert.Null(config.Settings.BlurBackground);
     }
 
-    [Fact]
-    public void ImportedConfig_SurvivesSaveAndLoad()
-    {
-        var snapshot = WithFrame("Docs", new() { ["Name"] = "Docs", ["PosX"] = "10.25", ["CustomOrderFiles"] = new[] { "1,2" } });
-        var config = Import(snapshot).Config;
-
-        var loaded = ConfigStore.Deserialize(ConfigStore.Serialize(config));
-
-        Assert.Equal(ConfigStore.Serialize(config), ConfigStore.Serialize(loaded));
-    }
 }

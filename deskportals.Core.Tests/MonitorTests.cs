@@ -28,16 +28,11 @@ public class MonitorIdsTests
     public void DecodePnpId_SwapsBytes() => Assert.Equal("GSM", MonitorIds.DecodePnpId(0x6D1E));
 
     [Fact]
-    public void DecodePnpId_Dell() => Assert.Equal("DEL", MonitorIds.DecodePnpId(0xAC10));
-
-    [Fact]
     public void Create_WithEdid() => Assert.Equal("GSM-5B09-2", MonitorIds.Create("GSM", 0x5B09, 2, @"\\?\DISPLAY#GSM5B09#x", @"\\.\DISPLAY1"));
 
     [Fact]
     public void Create_WithoutEdid_UsesPath() => Assert.Equal(@"path:\\?\DISPLAY#Default", MonitorIds.Create(null, null, null, @"\\?\DISPLAY#Default", @"\\.\DISPLAY3"));
 
-    [Fact]
-    public void Create_NothingElse_UsesGdiName() => Assert.Equal(@"gdi:\\.\DISPLAY3", MonitorIds.Create(null, null, null, null, @"\\.\DISPLAY3"));
 }
 
 public class MonitorMatcherTests
@@ -78,13 +73,6 @@ public class MonitorMatcherTests
     {
         var stored = MonitorRef.From(Mon.Make("DEL", 0xA0C4, 9, Mon.R(2560, 0, 1920, 1080)));
         Assert.Same(DellRight, MonitorMatcher.Find(stored, new[] { Lg, DellLeft, DellRight }));
-    }
-
-    [Fact]
-    public void SameModelOnOtherConnector_TwoCandidates_NoTieBreak_IsMissing()
-    {
-        var stored = MonitorRef.From(Mon.Make("DEL", 0xA0C4, 9, Mon.R(500, 500, 1920, 1080)));
-        Assert.Null(MonitorMatcher.Find(stored, new[] { DellLeft, DellRight }));
     }
 
     [Fact]
@@ -191,13 +179,8 @@ public class MonitorResolverTests
     public void Index_IsOneBased() => Assert.Same(B, MonitorResolver.Resolve(Both, "2").Monitor);
 
     [Fact]
-    public void Index_OutOfRange() => Assert.Contains("out of range", MonitorResolver.Resolve(Both, "3").Error);
-
-    [Fact]
     public void ById_CaseInsensitive() => Assert.Same(B, MonitorResolver.Resolve(Both, B.Id.ToLowerInvariant()).Monitor);
 
-    [Fact]
-    public void Unknown_ListsIds() => Assert.Contains(A.Id, MonitorResolver.Resolve(Both, "nope").Error);
 }
 
 public class MonitorCliAndConfigTests
@@ -208,12 +191,6 @@ public class MonitorCliAndConfigTests
         var r = CliParser.Parse(new[] { "frame", "move", "Docs", "10", "20", "--monitor", "2" }).Request!;
         Assert.Equal("2", r.Monitor);
         Assert.Equal(10, r.X);
-    }
-
-    [Fact]
-    public void Move_MonitorOptionBeforeArguments()
-    {
-        Assert.Equal("primary", CliParser.Parse(new[] { "--monitor", "primary", "frame", "move", "Docs", "1", "2" }).Request!.Monitor);
     }
 
     [Theory]

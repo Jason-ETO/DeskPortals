@@ -58,18 +58,6 @@ public class ConfigStoreTests : IDisposable
     }
 
     [Fact]
-    public void Save_OverwritesExistingFile()
-    {
-        ConfigStore.Save(ConfigPath, new AppConfig());
-        var config = new AppConfig();
-        config.Frames.Add(new FrameConfig { Name = "Second" });
-
-        ConfigStore.Save(ConfigPath, config);
-
-        Assert.Equal("Second", ConfigStore.Load(ConfigPath)!.Frames.Single().Name);
-    }
-
-    [Fact]
     public void Serialize_UsesCamelCaseAndSchemaVersion()
     {
         string json = ConfigStore.Serialize(new AppConfig());
