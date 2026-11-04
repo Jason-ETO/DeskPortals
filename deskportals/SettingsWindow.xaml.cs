@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+﻿using DeskPortals.Core.Config;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,7 +32,7 @@ namespace DeskPortals
             _window = window;
             _controller = controller;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) blurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
-            if (_controller.reg.KeyExistsRoot("DoubleClickToHide")) DoubleClickToHideSwitch.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("DoubleClickToHide");
+            DoubleClickToHideSwitch.IsChecked = _controller.Config.Settings.DoubleClickToHide;
         }
 
         private void blurToggle_CheckChanged(object sender, System.Windows.RoutedEventArgs e)
@@ -114,22 +114,8 @@ namespace DeskPortals
         }
         private void ResetDefaultFrameStyleButton_Click(object sender, RoutedEventArgs e)
         {
-            string[] keep = { "AutoUpdate", "blurBackground", "startOnLogin" };
-            RegistryKey key = Registry.CurrentUser.OpenSubKey("Software\\DeskFrame", writable: true)!;
-            foreach (var name in key.GetValueNames())
-            {
-                if (Array.IndexOf(keep, name) == -1)
-                {
-                    try
-                    {
-                        key.DeleteValue(name);
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
-            key.Close();
+            _controller.Config.Defaults = new FrameDefaults();
+            _controller.SaveConfig();
         }
 
         private void FluentWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -141,7 +127,8 @@ namespace DeskPortals
         }
         private void DoubleClickToHideSwitch_Click(object sender, RoutedEventArgs e)
         {
-            _controller.reg.WriteToRegistryRoot("DoubleClickToHide", DoubleClickToHideSwitch.IsChecked!);
+            _controller.Config.Settings.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;
+            _controller.SaveConfig();
             _window.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;
         }
 

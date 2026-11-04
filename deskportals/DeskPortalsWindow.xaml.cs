@@ -1593,10 +1593,7 @@ namespace DeskPortals
 
             _checkForChages = true;
             FileItems = new ObservableCollection<FileItem>();
-            string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeskFrame"
-            );
-
-            if (instance.Folder.StartsWith(appDataPath, StringComparison.OrdinalIgnoreCase))
+            if (instance.Folder.StartsWith(InstanceController.ShortcutsFolder, StringComparison.OrdinalIgnoreCase))
             {
                 Instance.IsShortcutsOnly = true;
                 Instance.ShowShortcutArrow = false;
@@ -2085,14 +2082,13 @@ namespace DeskPortals
             if (e.OldName!.Equals(Path.GetFileName(Instance.Folder), StringComparison.OrdinalIgnoreCase))
             {
 
-                var lastInstanceName = Instance.Name;
                 Dispatcher.Invoke(() =>
                 {
                     Instance.Folder = e.FullPath;
                     Instance.IsFolderMissing = false;
                     _currentFolderPath = Instance.Folder;
                     Instance.Name = Path.GetFileName(e.Name!);
-                    MainWindow._controller.WriteOverInstanceToKey(Instance, lastInstanceName);
+                    MainWindow._controller.SaveConfig();
                     title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
                     PathToBackButton.Visibility = Visibility.Collapsed;
                     missingFolderGrid.Visibility = Visibility.Hidden;
@@ -2631,7 +2627,7 @@ namespace DeskPortals
                                 title.Text = Path.GetFileName(_currentFolderPath);
                                 Instance.Folder = file;
                                 Instance.Name = Path.GetFileName(_currentFolderPath);
-                                MainWindow._controller.WriteInstanceToKey(Instance);
+                                MainWindow._controller.SaveConfig();
                                 LoadFiles(_currentFolderPath);
                                 DataContext = this;
                                 InitializeFileWatchers();
@@ -2684,8 +2680,7 @@ namespace DeskPortals
                         {
 
                             Instance.Folder = Path.Combine(
-                                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                                "DeskFrame",
+                                InstanceController.ShortcutsFolder,
                                 Guid.NewGuid().ToString()
                             );
                             _currentFolderPath = Instance.Folder;
@@ -2697,7 +2692,7 @@ namespace DeskPortals
                             title.Text = "File frame";
                             Instance.TitleText = "File frame";
                             Instance.Name = Path.GetFileName(Instance.Folder);
-                            MainWindow._controller.WriteInstanceToKey(Instance);
+                            MainWindow._controller.SaveConfig();
                             LoadFiles(_currentFolderPath);
                             DataContext = this;
                             InitializeFileWatchers();
@@ -3576,7 +3571,6 @@ namespace DeskPortals
             UpdateIconVisibility();
             AnimateChevron(_isMinimized, true, 0.01); // When 0 docked window won't open
             KeepWindowBehind();
-            RegistryHelper rgh = new RegistryHelper("DeskFrame");
             bool toBlur = true;
             //if (rgh.KeyExistsRoot("blurBackground"))
             //{
@@ -3958,11 +3952,6 @@ namespace DeskPortals
 
                 if (result == MessageBoxResult.Primary)
                 {
-                    RegistryKey key = Registry.CurrentUser.OpenSubKey(Instance.GetKeyLocation(), true)!;
-                    if (key != null)
-                    {
-                        Registry.CurrentUser.DeleteSubKeyTree(Instance.GetKeyLocation());
-                    }
                     MainWindow._controller.RemoveInstance(Instance, this);
                     if (Instance.IsShortcutsOnly)
                     {
@@ -4525,13 +4514,12 @@ namespace DeskPortals
             };
             if (folderDialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
-                var lastInstanceName = Instance.Name;
                 FileItems.Clear();
                 Instance.Folder = folderDialog.SelectedPath;
                 Instance.IsFolderMissing = false;
                 _currentFolderPath = Instance.Folder;
                 Instance.Name = Path.GetFileName(folderDialog.SelectedPath);
-                MainWindow._controller.WriteOverInstanceToKey(Instance, lastInstanceName);
+                MainWindow._controller.SaveConfig();
                 LoadFiles(_currentFolderPath);
                 title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
                 PathToBackButton.Visibility = Visibility.Collapsed;

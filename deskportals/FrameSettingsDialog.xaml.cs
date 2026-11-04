@@ -35,7 +35,6 @@ namespace DeskPortals
         private bool _isValidShowOnVirtualDesktops = true;
         private bool _isReverting = false;
         private bool _initDone = false;
-        string _lastInstanceName;
         private Brush _borderBrush;
         private Brush _backgroundBrush;
         public ObservableCollection<string> FontList;
@@ -47,7 +46,6 @@ namespace DeskPortals
             _borderBrush = TitleBarColorTextBox.BorderBrush;
             // DataContext = this;
             _originalInstance = new Instance(frame.Instance, frame.Instance.SettingDefault);
-            _lastInstanceName = _originalInstance.Name;
             _frame = frame;
             _instance = frame.Instance;
             DataContext = _instance;
@@ -424,12 +422,11 @@ namespace DeskPortals
                 {
                     _instance.Folder = _originalInstance.Folder;
                     _frame._currentFolderPath = _originalInstance.Folder;
-                    string name = _instance.Name;
                     _instance.Name = Path.GetFileName(_originalInstance.Name);
 
                     _frame.title.Text = TitleTextBox.Text == "" ? _instance.Name : _instance.TitleText;
 
-                    MainWindow._controller.WriteOverInstanceToKey(_instance, name);
+                    MainWindow._controller.SaveConfig();
                     _frame.LoadFiles(_frame._currentFolderPath);
                     _frame.InitializeFileWatchers();
 
@@ -664,8 +661,7 @@ namespace DeskPortals
                 _instance.Folder = folderDialog.SelectedPath;
                 _frame._currentFolderPath = _instance.Folder;
                 _instance.Name = Path.GetFileName(folderDialog.SelectedPath);
-                MainWindow._controller.WriteOverInstanceToKey(_instance, _lastInstanceName);
-                _lastInstanceName = _instance.Name;
+                MainWindow._controller.SaveConfig();
                 _frame.LoadFiles(_frame._currentFolderPath);
                 _frame.title.Text = _instance.TitleText == "" ? _instance.Name : _instance.TitleText;
                 _instance.TitleText = _instance.TitleText;

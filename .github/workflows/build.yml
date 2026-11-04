@@ -16,6 +16,9 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Unit tests
+        run: dotnet test deskportals.Core.Tests/deskportals.Core.Tests.csproj -c Release
+
       # COMReference (IWshRuntimeLibrary) needs full MSBuild, not "dotnet build".
       - uses: microsoft/setup-msbuild@v3
 

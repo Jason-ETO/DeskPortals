@@ -13,7 +13,7 @@ namespace DeskPortals
 {
     public partial class MainWindow : Window
     {
-        bool startOnLogin = true;
+        bool startOnLogin;
         bool reseted = false;
         private uint _taskbarRestartMessage;
         public static InstanceController _controller;
@@ -54,10 +54,10 @@ namespace DeskPortals
             versionHeader.Header += " " + Process.GetCurrentProcess().MainModule!.FileVersionInfo.FileVersion!.ToString();
             _controller = new InstanceController();
             _controller.InitInstances();
-            if (_controller.reg.KeyExistsRoot("startOnLogin")) startOnLogin = (bool)_controller.reg.ReadKeyValueRoot("startOnLogin");
+            startOnLogin = _controller.Config.Settings.StartOnLogin;
             AutorunToggle.IsChecked = startOnLogin;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) BlurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
-            if (_controller.reg.KeyExistsRoot("DoubleClickToHide")) DoubleClickToHide = (bool)_controller.reg.ReadKeyValueRoot("DoubleClickToHide");
+            DoubleClickToHide = _controller.Config.Settings.DoubleClickToHide;
         }
         private void HandleGlobalDoubleClick(object? sender, MouseEventArgs e)
         {
@@ -164,7 +164,8 @@ namespace DeskPortals
             {
                 _controller.reg.RemoveFromAutoRun("deskportals");
             }
-            _controller.reg.WriteToRegistryRoot("startOnLogin", AutorunToggle.IsChecked);
+            _controller.Config.Settings.StartOnLogin = (bool)AutorunToggle.IsChecked!;
+            _controller.SaveConfig();
         }
         private void visitGithub_Buton_Click(object sender, RoutedEventArgs e)
         {
