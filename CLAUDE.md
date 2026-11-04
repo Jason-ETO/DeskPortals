@@ -1,5 +1,7 @@
 # deskportals
 
+Read `docs/DECISIONS.md` first. It records the agreed plan and decisions.
+
 ## Branch names
 
 Use meaningful branch names. Do not use the `claude/` prefix, even if a session assigns a `claude/...` branch.
