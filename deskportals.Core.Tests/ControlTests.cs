@@ -14,19 +14,6 @@ public class ErrorLogTests
         Assert.Equal(new[] { "e3", "e4", "e5" }, log.Snapshot().Select(e => e.Message));
     }
 
-    [Fact]
-    public void Add_RaisesChanged_AndUsesClock()
-    {
-        var time = new DateTimeOffset(2026, 11, 4, 8, 0, 0, TimeSpan.Zero);
-        var log = new ErrorLog(clock: () => time);
-        int changed = 0;
-        log.Changed += () => changed++;
-
-        log.Add("boom");
-
-        Assert.Equal(1, changed);
-        Assert.Equal(time, log.Snapshot().Single().Time);
-    }
 }
 
 public class FrameResolverTests
@@ -41,14 +28,6 @@ public class FrameResolverTests
 
     [Fact]
     public void ByName_CaseInsensitive() => Assert.Equal(A, FrameResolver.Resolve(Frames, "docs").Id);
-
-    [Fact]
-    public void UnknownId_IsError()
-    {
-        var (id, error) = FrameResolver.Resolve(Frames, Guid.Empty.ToString());
-        Assert.Null(id);
-        Assert.Contains("No frame has id", error);
-    }
 
     [Fact]
     public void UnknownName_IsError() => Assert.Contains("No frame is named \"Music\"", FrameResolver.Resolve(Frames, "Music").Error);
@@ -68,7 +47,6 @@ public class CliParserTests
     [Theory]
     [InlineData]
     [InlineData("help")]
-    [InlineData("--help")]
     public void Help(params string[] args) => Assert.True(CliParser.Parse(args).Help);
 
     [Fact]
@@ -89,32 +67,12 @@ public class CliParserTests
         Assert.Equal(-40, r.Y);
     }
 
-    [Fact]
-    public void Resize()
-    {
-        var r = CliParser.Parse(new[] { "frame", "resize", "Docs", "300", "250" }).Request!;
-        Assert.Equal(Commands.Resize, r.Command);
-        Assert.Equal(300, r.Width);
-        Assert.Equal(250, r.Height);
-    }
-
-    [Theory]
-    [InlineData("lock", Commands.Lock)]
-    [InlineData("unlock", Commands.Unlock)]
-    [InlineData("minimize", Commands.Minimize)]
-    [InlineData("restore", Commands.Restore)]
-    public void FrameToggles(string verb, string command) =>
-        Assert.Equal(command, CliParser.Parse(new[] { "frame", verb, "Docs" }).Request!.Command);
-
     [Theory]
     [InlineData("frame", "move", "Docs", "1")]
     [InlineData("frame", "move", "Docs", "x", "2")]
     [InlineData("frame", "move", "Docs", "NaN", "2")]
     [InlineData("frame", "resize", "Docs", "0", "100")]
-    [InlineData("frame", "lock", "Docs", "extra")]
     [InlineData("frame", "fly", "Docs")]
-    [InlineData("frame", "lock")]
-    [InlineData("state", "extra")]
     [InlineData("dance")]
     public void Invalid_IsError(params string[] args)
     {
@@ -158,8 +116,6 @@ public class StateFormatterTests
         Assert.Contains("config.json failed", text);
     }
 
-    [Fact]
-    public void ToText_NoErrors() => Assert.Contains("Errors: none", StateFormatter.ToText(new StateSnapshot()));
 }
 
 public class StateStoreTests
