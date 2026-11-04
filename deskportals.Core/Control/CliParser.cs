@@ -18,6 +18,8 @@ public static class CliParser
 
           state                                 Frames, monitors and recent errors
           frame move <frame> <x> <y>            Move a frame (desktop DIPs)
+            [--monitor <m>]                     ... or relative to monitor m's work area
+                                                (m: primary, index from "state", or id)
           frame resize <frame> <width> <height> Resize a frame (DIPs)
           frame lock|unlock <frame>             Lock or unlock a frame
           frame minimize|restore <frame>        Minimize or restore a frame
@@ -31,7 +33,24 @@ public static class CliParser
     public static ParsedCommand Parse(string[] args)
     {
         bool json = args.Contains("--json");
-        var a = args.Where(x => x != "--json").ToArray();
+        var a = args.Where(x => x != "--json").ToList();
+        string? monitor = null;
+        int m = a.IndexOf("--monitor");
+        if (m >= 0)
+        {
+            if (m + 1 >= a.Count) return Fail("--monitor needs a value.");
+            monitor = a[m + 1];
+            a.RemoveRange(m, 2);
+        }
+        return Parse(a.ToArray(), json, monitor);
+    }
+
+    private static ParsedCommand Parse(string[] a, bool json, string? monitor)
+    {
+        if (monitor != null && !(a.Length >= 2 && a[0] == "frame" && a[1] == "move"))
+        {
+            return Fail("--monitor is only valid with frame move.");
+        }
         if (a.Length == 0 || a[0] is "help" or "--help" or "-h" or "/?")
         {
             return new ParsedCommand { Help = true };
@@ -44,13 +63,13 @@ public static class CliParser
             case "reload" when a.Length == 1:
                 return Ok(new ControlRequest { Command = Commands.Reload }, json);
             case "frame" when a.Length >= 3:
-                return ParseFrame(a, json);
+                return ParseFrame(a, json, monitor);
             default:
                 return Fail($"Unknown or incomplete command: {string.Join(' ', a)}");
         }
     }
 
-    private static ParsedCommand ParseFrame(string[] a, bool json)
+    private static ParsedCommand ParseFrame(string[] a, bool json, string? monitor)
     {
         string verb = a[1];
         string frame = a[2];
@@ -64,7 +83,7 @@ public static class CliParser
                 }
                 if (verb == "resize" && (first <= 0 || second <= 0)) return Fail("frame resize: width and height must be positive.");
                 return Ok(verb == "move"
-                    ? new ControlRequest { Command = Commands.Move, Frame = frame, X = first, Y = second }
+                    ? new ControlRequest { Command = Commands.Move, Frame = frame, X = first, Y = second, Monitor = monitor }
                     : new ControlRequest { Command = Commands.Resize, Frame = frame, Width = first, Height = second }, json);
             case "lock" or "unlock" or "minimize" or "restore":
                 if (a.Length != 3) return Fail($"frame {verb} takes only <frame>.");

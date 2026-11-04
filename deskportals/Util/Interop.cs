@@ -13,8 +13,6 @@ namespace DeskPortals.Util
     {
         [DllImport("user32.dll")]
         public static extern uint GetDpiForWindow(IntPtr hwnd);
-        [DllImport("user32.dll")]
-        public static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
         [DllImport("shcore.dll")]
         public static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
         [DllImport("user32.dll")]

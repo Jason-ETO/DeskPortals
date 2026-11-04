@@ -21,16 +21,19 @@ public static class StateFormatter
             if (f.Locked) flags.Add("locked");
             if (f.Minimized) flags.Add("minimized");
             if (f.FolderMissing) flags.Add("folder missing");
+            if (f.Parked) flags.Add($"parked (belongs to {f.AssignedMonitor})");
             rows.Add(new[] { f.Id.ToString(), f.Name, N(f.X), N(f.Y), N(f.Width), N(f.Height), f.Monitor, string.Join(",", flags) });
         }
         AppendTable(sb, rows);
 
         sb.AppendLine();
         sb.AppendLine($"Monitors ({s.Monitors.Count}), in pixels:");
-        rows = new List<string[]> { new[] { "DEVICE", "PRIMARY", "BOUNDS", "WORK AREA", "DPI" } };
-        foreach (var m in s.Monitors)
+        rows = new List<string[]> { new[] { "#", "ID", "NAME", "DEVICE", "PRIMARY", "BOUNDS", "WORK AREA", "DPI" } };
+        for (int i = 0; i < s.Monitors.Count; i++)
         {
-            rows.Add(new[] { m.DeviceName, m.Primary ? "yes" : "", R(m.Bounds), R(m.WorkArea), m.Dpi.ToString(CultureInfo.InvariantCulture) });
+            var m = s.Monitors[i];
+            rows.Add(new[] { (i + 1).ToString(CultureInfo.InvariantCulture), m.Id, m.Name, m.DeviceName, m.Primary ? "yes" : "",
+                R(m.Bounds), R(m.WorkArea), m.Dpi.ToString(CultureInfo.InvariantCulture) });
         }
         AppendTable(sb, rows);
 

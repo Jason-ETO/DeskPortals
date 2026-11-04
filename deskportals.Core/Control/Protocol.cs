@@ -32,6 +32,9 @@ public sealed class ControlRequest
 
     public double? X { get; set; }
     public double? Y { get; set; }
+
+    /// <summary>For frame.move: "primary", a 1-based index or a monitor id. X and Y are then an offset from its work area in its DIPs.</summary>
+    public string? Monitor { get; set; }
     public double? Width { get; set; }
     public double? Height { get; set; }
 }

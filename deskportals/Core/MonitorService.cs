@@ -1,0 +1,286 @@
+using DeskPortals;
+using DeskPortals.Core.Control;
+using DeskPortals.Core.Monitors;
+using DeskPortals.Util;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using System.Windows.Threading;
+
+/// <summary>
+/// Keeps each frame on its own monitor. A frame stores a monitor fingerprint and an offset from that monitor's
+/// work area; while the monitor is missing the frame is shown on the primary monitor (parked) and returns when
+/// the monitor comes back. Moving a frame by hand assigns it to the monitor under its centre.
+/// </summary>
+public class MonitorService
+{
+    private readonly InstanceController _controller;
+    private readonly DispatcherTimer _placeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
+
+    public MonitorService(InstanceController controller)
+    {
+        _controller = controller;
+        _placeTimer.Tick += (_, _) =>
+        {
+            _placeTimer.Stop();
+            PlaceAll();
+        };
+    }
+
+    /// <summary>After a display, DPI or work-area change: lets Windows settle for a second, then places all frames.</summary>
+    public void SchedulePlaceAll()
+    {
+        _placeTimer.Stop();
+        _placeTimer.Start();
+    }
+
+    /// <summary>Places every frame on its monitor, or parks it on the primary monitor. Frames without a monitor yet are assigned where they are.</summary>
+    public void PlaceAll()
+    {
+        try
+        {
+            PlaceAllCore();
+        }
+        catch (Exception ex)
+        {
+            _controller.Errors.Add($"Placing frames on monitors failed: {ex.Message}");
+        }
+    }
+
+    private void PlaceAllCore()
+    {
+        var monitors = GetMonitors();
+        if (monitors.Count == 0) return;
+        var primary = monitors.FirstOrDefault(m => m.Primary) ?? monitors[0];
+        foreach (var window in _controller._subWindows.ToList())
+        {
+            var instance = window.Instance;
+            if (instance.MonitorAssignment == null)
+            {
+                Assign(window, monitors);
+                continue;
+            }
+            var target = MonitorMatcher.Find(instance.MonitorAssignment, monitors);
+            instance.Parked = target == null;
+            Place(window, target ?? primary);
+        }
+        _controller.Control?.ScheduleState();
+    }
+
+    /// <summary>The frame was moved by hand (or by a CLI move in desktop coordinates): it now belongs to the monitor under its centre.</summary>
+    public void AssignFromPosition(DeskPortalsWindow window)
+    {
+        try
+        {
+            Assign(window, GetMonitors());
+        }
+        catch (Exception ex)
+        {
+            _controller.Errors.Add($"Assigning a frame to a monitor failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>CLI move with --monitor: the frame belongs to that monitor at the given offset (DIPs of that monitor).</summary>
+    public void AssignTo(DeskPortalsWindow window, MonitorInfo monitor, double offsetX, double offsetY)
+    {
+        var instance = window.Instance;
+        instance.MonitorAssignment = MonitorRef.From(monitor);
+        instance.OffsetX = offsetX;
+        instance.OffsetY = offsetY;
+        instance.Parked = false;
+        Place(window, monitor);
+        _controller.SaveConfig();
+    }
+
+    /// <summary>Physical rectangle of the frame window, or null before it has a handle.</summary>
+    public static RectState? GetRect(DeskPortalsWindow window)
+    {
+        IntPtr hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero || !Interop.GetWindowRect(hwnd, out Interop.RECT r)) return null;
+        return new RectState { X = r.Left, Y = r.Top, Width = r.Right - r.Left, Height = r.Bottom - r.Top };
+    }
+
+    private void Assign(DeskPortalsWindow window, List<MonitorInfo> monitors)
+    {
+        var rect = GetRect(window);
+        var monitor = rect == null ? null : Placement.MonitorAt(rect, monitors);
+        if (rect == null || monitor == null) return;
+        var (offsetX, offsetY) = Placement.ToOffset(rect.X, rect.Y, monitor);
+        var instance = window.Instance;
+        instance.MonitorAssignment = MonitorRef.From(monitor);
+        instance.OffsetX = offsetX;
+        instance.OffsetY = offsetY;
+        instance.Parked = false;
+        _controller.SaveConfig();
+        _controller.Control?.ScheduleState();
+    }
+
+    // Moves the window to its offset on the monitor, clamped into the work area. The stored offset is not changed.
+    private static void Place(DeskPortalsWindow window, MonitorInfo monitor)
+    {
+        var rect = GetRect(window);
+        if (rect == null) return;
+        var (x, y) = Placement.ToPhysical(window.Instance.OffsetX, window.Instance.OffsetY, rect.Width, rect.Height, monitor);
+        if (x == rect.X && y == rect.Y) return;
+        // PosX/PosY are physical pixels divided by the window's DPI scale (see DeskPortalsWindow.SetAsDesktopChild).
+        double scale = Interop.GetDpiForWindow(new WindowInteropHelper(window).Handle) / 96.0;
+        window.MoveTo(x / scale, y / scale);
+    }
+
+    /// <summary>Connected monitors: primary first, then left to right. state.json and the CLI --monitor index use this order.</summary>
+    public static List<MonitorInfo> GetMonitors()
+    {
+        var targets = QueryTargets();
+        var monitors = new List<MonitorInfo>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMonitor, IntPtr hdc, ref Interop.RECT rect, IntPtr data) =>
+        {
+            var info = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+            if (!GetMonitorInfo(hMonitor, ref info)) return true;
+            targets.TryGetValue(info.szDevice, out Target? t);
+            monitors.Add(new MonitorInfo
+            {
+                Id = MonitorIds.Create(t?.Manufacturer, t?.ProductCode, t?.Connector, t?.DevicePath, info.szDevice),
+                Manufacturer = t?.Manufacturer,
+                ProductCode = t?.ProductCode,
+                Connector = t?.Connector,
+                Name = t?.FriendlyName is { Length: > 0 } friendlyName ? friendlyName : info.szDevice,
+                GdiName = info.szDevice,
+                Primary = (info.dwFlags & MONITORINFOF_PRIMARY) != 0,
+                Bounds = ToRect(info.rcMonitor),
+                WorkArea = ToRect(info.rcWork),
+                Dpi = Interop.GetDpiForMonitor(hMonitor, MDT_EFFECTIVE_DPI, out uint dpiX, out _) == 0 ? (int)dpiX : 96,
+            });
+            return true;
+        }, IntPtr.Zero);
+        return monitors.OrderByDescending(m => m.Primary).ThenBy(m => m.Bounds.X).ThenBy(m => m.Bounds.Y).ToList();
+    }
+
+    private static RectState ToRect(Interop.RECT r) => new RectState { X = r.Left, Y = r.Top, Width = r.Right - r.Left, Height = r.Bottom - r.Top };
+
+    private sealed record Target(string? Manufacturer, int? ProductCode, int Connector, string FriendlyName, string DevicePath);
+
+    // EDID ids per GDI device name (\\.\DISPLAY1), from the active display paths.
+    private static Dictionary<string, Target> QueryTargets()
+    {
+        var result = new Dictionary<string, Target>(StringComparer.OrdinalIgnoreCase);
+        if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, out uint pathCount, out uint modeCount) != 0) return result;
+        var paths = new DISPLAYCONFIG_PATH_INFO[pathCount];
+        var modes = new DISPLAYCONFIG_MODE_INFO[modeCount];
+        if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, ref pathCount, paths, ref modeCount, modes, IntPtr.Zero) != 0) return result;
+        for (int i = 0; i < pathCount; i++)
+        {
+            var source = new DISPLAYCONFIG_SOURCE_DEVICE_NAME();
+            source.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+            source.header.size = (uint)Marshal.SizeOf<DISPLAYCONFIG_SOURCE_DEVICE_NAME>();
+            source.header.adapterId = paths[i].sourceInfo.adapterId;
+            source.header.id = paths[i].sourceInfo.id;
+            if (DisplayConfigGetDeviceInfo(ref source) != 0) continue;
+
+            var target = new DISPLAYCONFIG_TARGET_DEVICE_NAME();
+            target.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
+            target.header.size = (uint)Marshal.SizeOf<DISPLAYCONFIG_TARGET_DEVICE_NAME>();
+            target.header.adapterId = paths[i].targetInfo.adapterId;
+            target.header.id = paths[i].targetInfo.id;
+            if (DisplayConfigGetDeviceInfo(ref target) != 0) continue;
+
+            bool edidIdsValid = (target.flags & 0x4) != 0;
+            result[source.viewGdiDeviceName] = new Target(
+                edidIdsValid ? MonitorIds.DecodePnpId(target.edidManufactureId) : null,
+                edidIdsValid ? target.edidProductCodeId : null,
+                (int)target.connectorInstance,
+                target.monitorFriendlyDeviceName,
+                target.monitorDevicePath);
+        }
+        return result;
+    }
+
+    private const uint QDC_ONLY_ACTIVE_PATHS = 0x2;
+    private const uint DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME = 1;
+    private const uint DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME = 2;
+    private const uint MONITORINFOF_PRIMARY = 1;
+    private const int MDT_EFFECTIVE_DPI = 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LUID { public uint LowPart; public int HighPart; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DISPLAYCONFIG_PATH_SOURCE_INFO { public LUID adapterId; public uint id; public uint modeInfoIdx; public uint statusFlags; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DISPLAYCONFIG_RATIONAL { public uint Numerator; public uint Denominator; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DISPLAYCONFIG_PATH_TARGET_INFO
+    {
+        public LUID adapterId;
+        public uint id;
+        public uint modeInfoIdx;
+        public uint outputTechnology;
+        public uint rotation;
+        public uint scaling;
+        public DISPLAYCONFIG_RATIONAL refreshRate;
+        public uint scanLineOrdering;
+        public int targetAvailable;
+        public uint statusFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DISPLAYCONFIG_PATH_INFO { public DISPLAYCONFIG_PATH_SOURCE_INFO sourceInfo; public DISPLAYCONFIG_PATH_TARGET_INFO targetInfo; public uint flags; }
+
+    // Only the header is read; Size keeps the native 64-byte layout of the union.
+    [StructLayout(LayoutKind.Sequential, Size = 64)]
+    private struct DISPLAYCONFIG_MODE_INFO { public uint infoType; public uint id; public LUID adapterId; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DISPLAYCONFIG_DEVICE_INFO_HEADER { public uint type; public uint size; public LUID adapterId; public uint id; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DISPLAYCONFIG_SOURCE_DEVICE_NAME
+    {
+        public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string viewGdiDeviceName;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DISPLAYCONFIG_TARGET_DEVICE_NAME
+    {
+        public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
+        public uint flags;
+        public uint outputTechnology;
+        public ushort edidManufactureId;
+        public ushort edidProductCodeId;
+        public uint connectorInstance;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string monitorFriendlyDeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string monitorDevicePath;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MONITORINFOEX
+    {
+        public int cbSize;
+        public Interop.RECT rcMonitor;
+        public Interop.RECT rcWork;
+        public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szDevice;
+    }
+
+    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdc, ref Interop.RECT rect, IntPtr data);
+
+    [DllImport("user32.dll")]
+    private static extern int GetDisplayConfigBufferSizes(uint flags, out uint numPathArrayElements, out uint numModeInfoArrayElements);
+
+    [DllImport("user32.dll")]
+    private static extern int QueryDisplayConfig(uint flags, ref uint numPathArrayElements, [Out] DISPLAYCONFIG_PATH_INFO[] pathArray,
+        ref uint numModeInfoArrayElements, [Out] DISPLAYCONFIG_MODE_INFO[] modeInfoArray, IntPtr currentTopologyId);
+
+    [DllImport("user32.dll")]
+    private static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_SOURCE_DEVICE_NAME requestPacket);
+
+    [DllImport("user32.dll")]
+    private static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_TARGET_DEVICE_NAME requestPacket);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFOEX lpmi);
+}

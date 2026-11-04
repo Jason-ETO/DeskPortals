@@ -1,0 +1,45 @@
+using DeskPortals.Core.Control;
+
+namespace DeskPortals.Core.Monitors;
+
+/// <summary>
+/// Converts between a frame's offset (from its monitor's work area, in that monitor's DIPs) and its
+/// position on the desktop (physical pixels).
+/// </summary>
+public static class Placement
+{
+    /// <summary>
+    /// Top-left in physical pixels for a frame of the given physical size. The result is clamped so the frame
+    /// stays inside the work area; the stored offset itself is not changed.
+    /// </summary>
+    public static (int X, int Y) ToPhysical(double offsetX, double offsetY, int widthPx, int heightPx, MonitorInfo monitor)
+    {
+        var wa = monitor.WorkArea;
+        double x = wa.X + offsetX * monitor.Scale;
+        double y = wa.Y + offsetY * monitor.Scale;
+        x = Math.Clamp(x, wa.X, Math.Max(wa.X, wa.X + wa.Width - widthPx));
+        y = Math.Clamp(y, wa.Y, Math.Max(wa.Y, wa.Y + wa.Height - heightPx));
+        return ((int)Math.Round(x), (int)Math.Round(y));
+    }
+
+    /// <summary>Offset of a physical top-left from the monitor's work area, in the monitor's DIPs.</summary>
+    public static (double X, double Y) ToOffset(int physicalX, int physicalY, MonitorInfo monitor) =>
+        ((physicalX - monitor.WorkArea.X) / monitor.Scale, (physicalY - monitor.WorkArea.Y) / monitor.Scale);
+
+    /// <summary>The monitor under the centre of a physical rectangle, or the nearest monitor when the centre is on none.</summary>
+    public static MonitorInfo? MonitorAt(RectState frame, IReadOnlyList<MonitorInfo> monitors)
+    {
+        if (monitors.Count == 0) return null;
+        double cx = frame.X + frame.Width / 2.0;
+        double cy = frame.Y + frame.Height / 2.0;
+        return monitors.MinBy(m => DistanceSquared(cx, cy, m.Bounds));
+    }
+
+    // Zero when the point is inside the rectangle.
+    private static double DistanceSquared(double x, double y, RectState r)
+    {
+        double dx = Math.Max(Math.Max(r.X - x, 0), x - (r.X + r.Width));
+        double dy = Math.Max(Math.Max(r.Y - y, 0), y - (r.Y + r.Height));
+        return dx * dx + dy * dy;
+    }
+}

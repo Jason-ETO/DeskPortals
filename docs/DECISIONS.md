@@ -77,6 +77,14 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Until step 5, `frame move` uses desktop coordinates in DIPs; step 5 adds a `--monitor` option.
 - Planned without a decision: the CLI is NativeAOT and ships in the same artifact; the pipe accepts only the current Windows user.
 
+## Decisions after step 4
+
+- A frame belongs to the monitor under its centre.
+- When the saved offset is off the work area (resolution or scaling changed), the frame is shown clamped inside the work area and the saved offset is kept, so it returns to its spot when the resolution comes back.
+- `deskportals-cli frame move ... --monitor <m>`: m is `primary`, a 1-based index in the order of `state` (primary first, then left to right), or a monitor id.
+- Claude reads state.json by Jason connecting `%APPDATA%\deskportals` as a folder; no mirror copy.
+- Matching (planned without a decision): same id first; a monitor of the same make and product on another connector only matches at the stored desktop position (a cable moved to another port). This keeps frames of one of two identical monitors from jumping to the other when it is unplugged; they are parked instead.
+
 ## Order of work
 
 | # | Branch | Work | Verify |

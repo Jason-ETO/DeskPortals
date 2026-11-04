@@ -22,7 +22,7 @@ public sealed class AppInfo
     public bool WriteCommandsEnabled { get; set; }
 }
 
-/// <summary>Position and size are in DIPs, in desktop coordinates.</summary>
+/// <summary>X, Y, Width and Height are in DIPs, in desktop coordinates.</summary>
 public sealed class FrameState
 {
     public Guid Id { get; set; }
@@ -31,8 +31,19 @@ public sealed class FrameState
     public string Folder { get; set; } = "";
     public bool FolderMissing { get; set; }
 
-    /// <summary>GDI device name of the monitor the frame is on, e.g. \\.\DISPLAY1.</summary>
+    /// <summary>Id of the monitor the frame is shown on.</summary>
     public string Monitor { get; set; } = "";
+
+    /// <summary>Id of the monitor the frame belongs to; differs from Monitor while parked.</summary>
+    public string AssignedMonitor { get; set; } = "";
+
+    /// <summary>True while the assigned monitor is missing and the frame is shown on the primary monitor.</summary>
+    public bool Parked { get; set; }
+
+    /// <summary>Offset from the assigned monitor's work area, in that monitor's DIPs.</summary>
+    public double OffsetX { get; set; }
+
+    public double OffsetY { get; set; }
 
     public double X { get; set; }
     public double Y { get; set; }
@@ -45,6 +56,12 @@ public sealed class FrameState
 /// <summary>Bounds and work area are in physical pixels.</summary>
 public sealed class MonitorState
 {
+    /// <summary>Stable id used by frames and by deskportals-cli --monitor.</summary>
+    public string Id { get; set; } = "";
+
+    public string Name { get; set; } = "";
+
+    /// <summary>GDI device name, e.g. \\.\DISPLAY1. Can change after a reboot or driver update.</summary>
     public string DeviceName { get; set; } = "";
     public bool Primary { get; set; }
     public RectState Bounds { get; set; } = new();
