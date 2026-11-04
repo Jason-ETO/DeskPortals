@@ -236,6 +236,9 @@
   <data name="DeskPortalsFrameSettings.DoubleClickHide" xml:space="preserve">
     <value>Double click on desktop to toggle hide every frame</value>
   </data>
+  <data name="DeskPortalsFrameSettings.AllowControlCommands" xml:space="preserve">
+    <value>Allow control commands (deskportals-cli can move, resize, lock and minimize frames)</value>
+  </data>
   <data name="DeskPortalsFrameSettings.MadewithSpace" xml:space="preserve">
     <value>Made with </value>
     <comment>Made with + a whitespace</comment>

@@ -97,6 +97,15 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Allow control commands (deskportals-cli can move, resize, lock and minimize frames).
+        /// </summary>
+        public static string DeskPortalsFrameSettings_AllowControlCommands {
+            get {
+                return ResourceManager.GetString("DeskPortalsFrameSettings.AllowControlCommands", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Double click on desktop to toggle hide every frame.
         /// </summary>
         public static string DeskPortalsFrameSettings_DoubleClickHide {

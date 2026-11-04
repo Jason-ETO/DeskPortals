@@ -17,6 +17,9 @@ public sealed class AppSettings
     public bool StartOnLogin { get; set; } = true;
     public bool DoubleClickToHide { get; set; }
 
+    /// <summary>Allows deskportals-cli commands that change frames. Reading state is always allowed.</summary>
+    public bool AllowWriteCommands { get; set; }
+
     /// <summary>Legacy DeskFrame value; there is no UI for it, but it is still applied when set.</summary>
     public bool? BlurBackground { get; set; }
 }

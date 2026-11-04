@@ -2223,6 +2223,32 @@ namespace DeskPortals
         }
         private void ToggleFileExtension() => Instance.ShowFileExtension = !Instance.ShowFileExtension;
 
+        // Used by the control API (deskportals-cli). Positions and sizes are in DIPs.
+        public void MoveTo(double x, double y)
+        {
+            Instance.PosX = x;
+            Instance.PosY = y;
+            AdjustPosition();
+        }
+
+        public void ResizeTo(double width, double height)
+        {
+            Instance.Width = width;
+            Instance.Height = height;
+            this.Width = width;
+            if (!_isMinimized) this.Height = height;
+        }
+
+        public void SetLocked(bool locked)
+        {
+            if (Instance.IsLocked != locked) ToggleIsLocked();
+        }
+
+        public void SetMinimized(bool minimized)
+        {
+            if (_isMinimized != minimized) Minimize_MouseLeftButtonDown(null!, null!);
+        }
+
         public async void LoadFiles(string path)
         {
             loadFilesCancellationToken.Cancel();

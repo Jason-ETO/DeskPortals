@@ -70,6 +70,13 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Upstream GitHub issue templates removed.
 - Planned without a decision: named mutex for single instance (step 3); "Reset default style" rewritten on the typed config, fixing the upstream bug that also deleted DoubleClickToHide (step 3); move DPI settings out of `app.manifest` (WFAC010) with the per-monitor DPI work (step 5).
 
+## Decisions after step 3
+
+- `deskportals-cli` prints readable text by default; `--json` prints JSON (`state --json` prints the same document as state.json).
+- All errors go to state.json. Import and config.json failures also show a message box at startup, so missing frames are never silent.
+- Until step 5, `frame move` uses desktop coordinates in DIPs; step 5 adds a `--monitor` option.
+- Planned without a decision: the CLI is NativeAOT and ships in the same artifact; the pipe accepts only the current Windows user.
+
 ## Order of work
 
 | # | Branch | Work | Verify |

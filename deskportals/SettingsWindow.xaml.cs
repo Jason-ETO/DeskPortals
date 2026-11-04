@@ -33,6 +33,7 @@ namespace DeskPortals
             _controller = controller;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) blurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
             DoubleClickToHideSwitch.IsChecked = _controller.Config.Settings.DoubleClickToHide;
+            AllowControlCommandsSwitch.IsChecked = _controller.Config.Settings.AllowWriteCommands;
         }
 
         private void blurToggle_CheckChanged(object sender, System.Windows.RoutedEventArgs e)
@@ -125,6 +126,12 @@ namespace DeskPortals
                 _dWindows.Close();
             }
         }
+        private void AllowControlCommandsSwitch_Click(object sender, RoutedEventArgs e)
+        {
+            _controller.Config.Settings.AllowWriteCommands = (bool)AllowControlCommandsSwitch.IsChecked!;
+            _controller.SaveConfig();
+        }
+
         private void DoubleClickToHideSwitch_Click(object sender, RoutedEventArgs e)
         {
             _controller.Config.Settings.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;

@@ -41,6 +41,7 @@
                 </StackPanel>
 
                 <ui:ToggleSwitch x:Name="DoubleClickToHideSwitch" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DoubleClickHide}" Margin="10,20,0,0" Click="DoubleClickToHideSwitch_Click"/>
+                <ui:ToggleSwitch x:Name="AllowControlCommandsSwitch" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_AllowControlCommands}" Margin="10,20,0,0" Click="AllowControlCommandsSwitch_Click"/>
 
                 <Separator HorizontalAlignment="Center" Margin="20,10,20,10" Width="461"/>
 

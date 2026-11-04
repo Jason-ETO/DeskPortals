@@ -54,6 +54,22 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 2. Run `deskportals.exe`. Do not run it as administrator (this breaks drag-drop from Explorer).
 3. Drag a folder into the frame.
 
+## 🛠️ Control
+
+- Settings are stored in `%APPDATA%\deskportals\config.json`.
+- `%APPDATA%\deskportals\state.json` shows the live frames, monitors and recent errors.
+- `deskportals-cli.exe` (in the same download) reads and controls the running app:
+
+```
+deskportals-cli state [--json]
+deskportals-cli frame move <frame> <x> <y>
+deskportals-cli frame resize <frame> <width> <height>
+deskportals-cli frame lock|unlock|minimize|restore <frame>
+deskportals-cli reload
+```
+
+`<frame>` is a frame id or name. Commands that change frames need "Allow control commands" in Settings.
+
 ## ⌨️ Tips
 
 - Type while focused to search.
