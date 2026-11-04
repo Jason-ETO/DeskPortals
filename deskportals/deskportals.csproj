@@ -39,6 +39,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\deskportals.Core\deskportals.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="H.Hooks" Version="1.7.0" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />

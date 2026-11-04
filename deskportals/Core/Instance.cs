@@ -1,4 +1,5 @@
 ﻿using DeskPortals;
+using DeskPortals.Core.Config;
 using System.ComponentModel;
 using System.Diagnostics;
 using static DeskPortals.DeskPortalsWindow;
@@ -7,6 +8,7 @@ using Forms = System.Windows;
 public class Instance : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
+    public Guid Id { get; set; } = Guid.NewGuid();
     public bool isWindowClosing = false;
     public bool IsFolderMissing = false;
     private double _posX;
@@ -814,107 +816,180 @@ public class Instance : INotifyPropertyChanged
         _folder = "empty";
         _showHiddenFiles = false;
         _isLocked = false;
-        if (name == "empty" || _settingDefault)
+        if ((name == "empty" || _settingDefault) && MainWindow._controller != null)
         {
-            RegistryHelper helper = new RegistryHelper("DeskFrame");
-
-            var v = helper.ReadKeyValueRoot("IdleOpacity");
-            if (v != null) _idleOpacity = double.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("AnimationSpeed");
-            if (v != null) _animationSpeed = double.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("MaxGrayScaleStrength");
-            if (v != null) _maxGrayscaleStrength = double.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("GrayScaleEnabled");
-            if (v != null) _grayScaleEnabled = (bool)v;
-
-            v = helper.ReadKeyValueRoot("GrayScaleEnabled_InactiveOnly");
-            if (v != null) _grayScaleEnabled_InactiveOnly = (bool)v;
-
-            v = helper.ReadKeyValueRoot("TitleFontFamily");
-            if (v != null) _titleFontFamily = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ItemFontFamily");
-            if (v != null) _itemFontFamily = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ShowHiddenFiles");
-            if (v != null) _showHiddenFiles = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ShowFileExtension");
-            if (v != null) _showFileExtension = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ShowFileExtensionIcon");
-            if (v != null) _showFileExtensionIcon = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ShowHiddenFilesIcon");
-            if (v != null) _showHiddenFilesIcon = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ShowDisplayName");
-            if (v != null) _showDisplayName = (bool)v;
-
-            v = helper.ReadKeyValueRoot("BorderEnabled");
-            if (v != null) _borderEnabled = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ActiveBorderEnabled");
-            if (v != null) _activeBorderEnabled = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ActiveBackgroundEnabled");
-            if (v != null) _activeBackgroundEnabled = (bool)v;
-
-            v = helper.ReadKeyValueRoot("ActiveTitleTextEnabled");
-            if (v != null) _activeTitleTextEnabled = (bool)v;
-
-            v = helper.ReadKeyValueRoot("TitleTextAlignment");
-            if (v != null) _titleTextAlignment = (Forms.HorizontalAlignment)Enum.Parse(typeof(Forms.HorizontalAlignment), v.ToString());
-
-            v = helper.ReadKeyValueRoot("FileFilterRegex");
-            if (v != null) _fileFilterRegex = v.ToString();
-
-            v = helper.ReadKeyValueRoot("FileFilterHideRegex");
-            if (v != null) _fileFilterHideRegex = v.ToString();
-
-            v = helper.ReadKeyValueRoot("TitleBarColor");
-            if (v != null) _titleBarColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("TitleTextColor");
-            if (v != null) _titleTextColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ListViewBackgroundColor");
-            if (v != null) _listViewBackgroundColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ActiveBackgroundColor");
-            if (v != null) _activeBackgroundColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ActiveTitleTextColor");
-            if (v != null) _activeTitleTextColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ActiveBorderColor");
-            if (v != null) _activeBorderColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ListViewFontColor");
-            if (v != null) _listViewFontColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("ListViewFontShadowColor");
-            if (v != null) _listViewFontShadowColor = v.ToString();
-
-            v = helper.ReadKeyValueRoot("Opacity");
-            if (v != null) _opacity = int.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("SortBy");
-            if (v != null) _sortBy = int.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("FolderOrder");
-            if (v != null) _folderOrder = int.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("TitleFontSize");
-            if (v != null) _titleFontSize = double.Parse(v.ToString());
-
-            v = helper.ReadKeyValueRoot("IconSize");
-            if (v != null) _iconSize = int.Parse(v.ToString());
+            ApplyDefaults(MainWindow._controller.Config.Defaults);
         }
     }
+
+    private void ApplyDefaults(FrameDefaults d)
+    {
+        if (d.IdleOpacity != null) _idleOpacity = d.IdleOpacity.Value;
+        if (d.AnimationSpeed != null) _animationSpeed = d.AnimationSpeed.Value;
+        if (d.MaxGrayScaleStrength != null) _maxGrayscaleStrength = d.MaxGrayScaleStrength.Value;
+        if (d.GrayScaleEnabled != null) _grayScaleEnabled = d.GrayScaleEnabled.Value;
+        if (d.GrayScaleEnabled_InactiveOnly != null) _grayScaleEnabled_InactiveOnly = d.GrayScaleEnabled_InactiveOnly.Value;
+        if (d.TitleFontFamily != null) _titleFontFamily = d.TitleFontFamily;
+        if (d.ItemFontFamily != null) _itemFontFamily = d.ItemFontFamily;
+        if (d.ShowHiddenFiles != null) _showHiddenFiles = d.ShowHiddenFiles.Value;
+        if (d.ShowFileExtension != null) _showFileExtension = d.ShowFileExtension.Value;
+        if (d.ShowFileExtensionIcon != null) _showFileExtensionIcon = d.ShowFileExtensionIcon.Value;
+        if (d.ShowHiddenFilesIcon != null) _showHiddenFilesIcon = d.ShowHiddenFilesIcon.Value;
+        if (d.ShowDisplayName != null) _showDisplayName = d.ShowDisplayName.Value;
+        if (d.BorderEnabled != null) _borderEnabled = d.BorderEnabled.Value;
+        if (d.ActiveBorderEnabled != null) _activeBorderEnabled = d.ActiveBorderEnabled.Value;
+        if (d.ActiveBackgroundEnabled != null) _activeBackgroundEnabled = d.ActiveBackgroundEnabled.Value;
+        if (d.ActiveTitleTextEnabled != null) _activeTitleTextEnabled = d.ActiveTitleTextEnabled.Value;
+        if (Enum.TryParse(d.TitleTextAlignment, out Forms.HorizontalAlignment alignment)) _titleTextAlignment = alignment;
+        if (d.FileFilterRegex != null) _fileFilterRegex = d.FileFilterRegex;
+        if (d.FileFilterHideRegex != null) _fileFilterHideRegex = d.FileFilterHideRegex;
+        if (d.TitleBarColor != null) _titleBarColor = d.TitleBarColor;
+        if (d.TitleTextColor != null) _titleTextColor = d.TitleTextColor;
+        if (d.ListViewBackgroundColor != null) _listViewBackgroundColor = d.ListViewBackgroundColor;
+        if (d.ActiveBackgroundColor != null) _activeBackgroundColor = d.ActiveBackgroundColor;
+        if (d.ActiveTitleTextColor != null) _activeTitleTextColor = d.ActiveTitleTextColor;
+        if (d.ActiveBorderColor != null) _activeBorderColor = d.ActiveBorderColor;
+        if (d.ListViewFontColor != null) _listViewFontColor = d.ListViewFontColor;
+        if (d.ListViewFontShadowColor != null) _listViewFontShadowColor = d.ListViewFontShadowColor;
+        if (d.Opacity != null) _opacity = d.Opacity.Value;
+        if (d.SortBy != null) _sortBy = d.SortBy.Value;
+        if (d.FolderOrder != null) _folderOrder = d.FolderOrder.Value;
+        if (d.TitleFontSize != null) _titleFontSize = d.TitleFontSize.Value;
+        if (d.IconSize != null) _iconSize = d.IconSize.Value;
+    }
+
+    // Stores one changed property of the default-style frame. FrameDefaults property names match Instance property names.
+    private void SaveDefault(string propertyName)
+    {
+        var target = typeof(FrameDefaults).GetProperty(propertyName);
+        if (target == null) return;
+        object? value = typeof(Instance).GetProperty(propertyName)!.GetValue(this);
+        target.SetValue(MainWindow._controller.Config.Defaults, value is Forms.HorizontalAlignment a ? a.ToString() : value);
+    }
+
+    public static Instance FromConfig(FrameConfig c)
+    {
+        var i = new Instance("", false);
+        i.Id = c.Id;
+        i._name = c.Name;
+        i._folder = c.Folder;
+        i._titleText = c.TitleText;
+        i._posX = c.PosX;
+        i._posY = c.PosY;
+        i._width = c.Width;
+        i._height = c.Height;
+        i._isLocked = c.IsLocked;
+        i._minimized = c.Minimized;
+        i._iconSize = Math.Clamp(c.IconSize, 16, 256);
+        i._idleOpacity = c.IdleOpacity;
+        i._animationSpeed = c.AnimationSpeed;
+        i._maxGrayscaleStrength = c.MaxGrayScaleStrength;
+        i._grayScaleEnabled = c.GrayScaleEnabled;
+        i._grayScaleEnabled_InactiveOnly = c.GrayScaleEnabled_InactiveOnly;
+        i._titleFontFamily = c.TitleFontFamily;
+        i._itemFontFamily = c.ItemFontFamily;
+        i._titleFontSize = c.TitleFontSize;
+        i._showHiddenFiles = c.ShowHiddenFiles;
+        i._lastAccesedToFirstRow = c.LastAccessedToFirstRow;
+        i._customItemsOrderEnabled = c.EnableCustomItemsOrder;
+        i._showFileExtension = c.ShowFileExtension;
+        i._showFileExtensionIcon = c.ShowFileExtensionIcon;
+        i._showHiddenFilesIcon = c.ShowHiddenFilesIcon;
+        i._showDisplayName = c.ShowDisplayName;
+        i._showInGrid = c.ShowInGrid;
+        i._autoExpandonCursor = c.AutoExpandOnCursor;
+        i._showShortcutArrow = c.ShowShortcutArrow;
+        i._folderOpenInsideFrame = c.FolderOpenInsideFrame;
+        i._hideTitleBarIconsWhenInactive = c.HideTitleBarIconsWhenInactive;
+        i._snapWidthToIconWidth = c.SnapWidthToIconWidth;
+        i._snapWidthToIconWidth_PlusScrollbarWidth = c.SnapWidthToIconWidth_PlusScrollbarWidth;
+        i._checkFolderSize = c.CheckFolderSize;
+        i._titleBarColor = c.TitleBarColor;
+        i._titleTextColor = c.TitleTextColor;
+        i._activeTitleTextColor = c.ActiveTitleTextColor;
+        if (Enum.TryParse(c.TitleTextAlignment, out Forms.HorizontalAlignment alignment)) i._titleTextAlignment = alignment;
+        i._borderColor = c.BorderColor;
+        i._borderEnabled = c.BorderEnabled;
+        i._activeBorderEnabled = c.ActiveBorderEnabled;
+        i._activeBackgroundEnabled = c.ActiveBackgroundEnabled;
+        i._activeTitleTextEnabled = c.ActiveTitleTextEnabled;
+        i._fileFilterRegex = c.FileFilterRegex;
+        i._fileFilterHideRegex = c.FileFilterHideRegex;
+        i._listViewBackgroundColor = c.ListViewBackgroundColor;
+        i._activeBackgroundColor = c.ActiveBackgroundColor;
+        i._activeBorderColor = c.ActiveBorderColor;
+        i._listViewFontColor = c.ListViewFontColor;
+        i._listViewFontShadowColor = c.ListViewFontShadowColor;
+        i._opacity = c.Opacity;
+        i._sortBy = c.SortBy;
+        i._folderOrder = c.FolderOrder;
+        i._showOnVirtualDesktops = c.ShowOnVirtualDesktops!;
+        i._lastAccessedFiles = new List<string>(c.LastAccessedFiles);
+        i._customOderFiles = c.CustomOrderFiles.Select(e => Tuple.Create(e.FileId, e.Index.ToString())).ToList();
+        return i;
+    }
+
+    public FrameConfig ToConfig() => new FrameConfig
+    {
+        Id = Id,
+        Name = _name,
+        Folder = _folder,
+        TitleText = _titleText,
+        PosX = _posX,
+        PosY = _posY,
+        Width = _width,
+        Height = _height,
+        IsLocked = _isLocked,
+        Minimized = _minimized,
+        IconSize = _iconSize,
+        IdleOpacity = _idleOpacity,
+        AnimationSpeed = _animationSpeed,
+        MaxGrayScaleStrength = _maxGrayscaleStrength,
+        GrayScaleEnabled = _grayScaleEnabled,
+        GrayScaleEnabled_InactiveOnly = _grayScaleEnabled_InactiveOnly,
+        TitleFontFamily = _titleFontFamily,
+        ItemFontFamily = _itemFontFamily,
+        TitleFontSize = _titleFontSize,
+        ShowHiddenFiles = _showHiddenFiles,
+        LastAccessedToFirstRow = _lastAccesedToFirstRow,
+        EnableCustomItemsOrder = _customItemsOrderEnabled,
+        ShowFileExtension = _showFileExtension,
+        ShowFileExtensionIcon = _showFileExtensionIcon,
+        ShowHiddenFilesIcon = _showHiddenFilesIcon,
+        ShowDisplayName = _showDisplayName,
+        ShowInGrid = _showInGrid,
+        AutoExpandOnCursor = _autoExpandonCursor,
+        ShowShortcutArrow = _showShortcutArrow,
+        FolderOpenInsideFrame = _folderOpenInsideFrame,
+        HideTitleBarIconsWhenInactive = _hideTitleBarIconsWhenInactive,
+        SnapWidthToIconWidth = _snapWidthToIconWidth,
+        SnapWidthToIconWidth_PlusScrollbarWidth = _snapWidthToIconWidth_PlusScrollbarWidth,
+        CheckFolderSize = _checkFolderSize,
+        TitleBarColor = _titleBarColor,
+        TitleTextColor = _titleTextColor,
+        ActiveTitleTextColor = _activeTitleTextColor,
+        TitleTextAlignment = _titleTextAlignment.ToString(),
+        BorderColor = _borderColor,
+        BorderEnabled = _borderEnabled,
+        ActiveBorderEnabled = _activeBorderEnabled,
+        ActiveBackgroundEnabled = _activeBackgroundEnabled,
+        ActiveTitleTextEnabled = _activeTitleTextEnabled,
+        FileFilterRegex = _fileFilterRegex,
+        FileFilterHideRegex = _fileFilterHideRegex,
+        ListViewBackgroundColor = _listViewBackgroundColor,
+        ActiveBackgroundColor = _activeBackgroundColor,
+        ActiveBorderColor = _activeBorderColor,
+        ListViewFontColor = _listViewFontColor,
+        ListViewFontShadowColor = _listViewFontShadowColor,
+        Opacity = _opacity,
+        SortBy = _sortBy,
+        FolderOrder = _folderOrder,
+        ShowOnVirtualDesktops = _showOnVirtualDesktops,
+        LastAccessedFiles = new List<string>(_lastAccessedFiles),
+        CustomOrderFiles = _customOderFiles
+            .Select(t => new CustomOrderEntry { FileId = t.Item1, Index = int.TryParse(t.Item2, out int index) ? index : 0 })
+            .ToList(),
+    };
     protected void OnPropertyChanged(string propertyName, string value)
     {
         if (isWindowClosing) return;
@@ -929,56 +1004,16 @@ public class Instance : INotifyPropertyChanged
             "SettingDefault"
         };
 
-        if (propertyName == "Name")
+        if (!_settingDefault)
         {
-            Debug.WriteLine($"oldname: {_name} \t newname: {Name}");
-            if (Name == "empty")
-            {
-                MainWindow._controller.WriteOverInstanceToKey(this, "empty");
-
-            }
+            MainWindow._controller.SaveConfig();
         }
-        else
+        else if (!notGlobalProperties.Contains(propertyName))
         {
-            if ((!propertyName.Contains("Pos")))
-            {
-                // Debug.WriteLine($"Property {propertyName} has changed.");
-            }
-            if (!_settingDefault && Name != "empty" && Folder != null)
-            {
-                if (propertyName == "LastAccessedFiles")
-                {
-                    MainWindow._controller.reg.WriteMultiLineRegistry(propertyName, LastAccessedFiles, this);
-                }
-                else if (propertyName == "CustomOrderFiles")
-                {
-                    MainWindow._controller.reg.WriteMultiLineTupleRegistry(propertyName, CustomOrderFiles, this);
-                }
-                else if (propertyName != "ShowOnVirtualDesktops")
-                {
-                    MainWindow._controller.reg.WriteToRegistry(propertyName, value, this);
-                }
-                else if (propertyName == "ShowOnVirtualDesktops")
-                {
-                    MainWindow._controller.reg.WriteIntArrayToRegistry(propertyName, ShowOnVirtualDesktops, this);
-                }
-            }
-            if (_settingDefault && !notGlobalProperties.Contains(propertyName))
-            {
-                MainWindow._controller.reg.WriteToRegistryRoot(propertyName, value);
-            }
+            SaveDefault(propertyName);
+            MainWindow._controller.SaveConfig();
         }
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    public string GetKeyLocation()
-    {
-        if (_name != null && Name != null)
-        {
-            return @$"SOFTWARE\DeskFrame\Instances\{Name}";
-
-        }
-        return "";
     }
 }

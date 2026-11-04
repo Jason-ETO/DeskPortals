@@ -11,10 +11,14 @@ namespace DeskPortals
     /// </summary>
     public partial class App : Application
     {
+        // Held for the app's lifetime; a second copy of the exe cannot create it, whatever the exe is named.
+        private static Mutex? _singleInstanceMutex;
+
         protected override void OnStartup(StartupEventArgs e)
         {
 #if !DEBUG
-            if (Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName).Length > 1)
+            _singleInstanceMutex = new Mutex(true, @"Local\deskportals", out bool createdNew);
+            if (!createdNew)
             {
 
                 var dialog = new Wpf.Ui.Controls.MessageBox
@@ -33,6 +37,12 @@ namespace DeskPortals
 #endif
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Critical;
             base.OnStartup(e);
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            DeskPortals.MainWindow._controller?.FlushConfig();
+            base.OnExit(e);
         }
     }
 
