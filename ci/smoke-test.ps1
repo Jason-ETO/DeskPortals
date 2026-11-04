@@ -100,7 +100,15 @@ try {
     Check ($null -eq (Get-ItemProperty -Path $runKey -Name 'DeskFrame' -ErrorAction SilentlyContinue)) 'registry: DeskFrame autostart removed'
     Check (Test-Path (Join-Path $data "shortcuts\$guid\app.lnk")) 'file frame folder moved'
     Check (-not (Test-Path $shortcutOld)) 'old file frame folder gone'
-    Check (Test-Path (Join-Path $data 'state.json')) 'state.json written'
+    # state.json is written 500 ms (debounced) after a change, so allow it a moment after the pipe answers.
+    $statePath = Join-Path $data 'state.json'
+    $deadline = (Get-Date).AddSeconds(5)
+    while (-not (Test-Path $statePath) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+    Check (Test-Path $statePath) 'state.json written'
+    if (Test-Path $statePath) {
+        $fileState = Get-Content $statePath -Raw | ConvertFrom-Json
+        Check ($fileState.frames.Count -eq 2 -and $fileState.app.running -eq $true) 'state.json matches the CLI (2 frames, running)'
+    }
 
     Check ((Invoke-Cli frame lock Docs) -eq 1) 'cli: write command refused while off'
     Check ((Invoke-Cli frame move Docs x 1) -eq 2) 'cli: usage error exit code'
