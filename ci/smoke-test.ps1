@@ -74,6 +74,7 @@ foreach ($key in $frames.Keys) {
         New-ItemProperty -Path "$regRoot\Instances\$key" -Name $value.Key -Value $value.Value | Out-Null
     }
 }
+if (-not (Test-Path $runKey)) { New-Item -Path $runKey -Force | Out-Null }   # missing on some runner images
 New-ItemProperty -Path $runKey -Name 'DeskFrame' -Value 'C:\nowhere\DeskFrame.exe' -Force | Out-Null
 
 try {

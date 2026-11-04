@@ -8,7 +8,8 @@ public class RegistryHelper
     {
         try
         {
-            using (RegistryKey key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true)!)
+            // CreateSubKey: the Run key does not exist on every system (for example fresh CI images).
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true))
             {
                 key.SetValue(appName, appPath);
             }
