@@ -85,6 +85,11 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Claude reads state.json by Jason connecting `%APPDATA%\deskportals` as a folder; no mirror copy.
 - Matching (planned without a decision): same id first; a monitor of the same make and product on another connector only matches at the stored desktop position (a cable moved to another port). This keeps frames of one of two identical monitors from jumping to the other when it is unplugged; they are parked instead.
 
+## Decisions after step 5
+
+- CI runs a smoke test on the Windows runner (`ci/smoke-test.ps1`): seeds DeskFrame registry settings, starts the published app three times and checks the import, config.json, state.json and deskportals-cli. Monitor unplugging is not covered (one virtual screen).
+- The "Allow control commands" text stays English in all languages (English fallback); no machine translations.
+
 ## Order of work
 
 | # | Branch | Work | Verify |
