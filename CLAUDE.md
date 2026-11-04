@@ -19,5 +19,6 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - Present every decision to Jason in the question widget (AskUserQuestion: up to 4 independent questions per call, recommended option first), not as plain text.
 - Small issues with no decision involved: fix them directly.
 - After each step, analyse what could be improved, report it and wait for Jason's decision before acting on anything that needs one.
+- Once Jason has decided, continue executing right away; do not wait for a further go-ahead.
 - Report big updates as an HTML page (the `html-output` skill), not a long chat message.
 - Open a pull request per branch and merge it when CI is green. Delete the branch after the merge.

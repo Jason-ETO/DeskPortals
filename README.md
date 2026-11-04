@@ -68,7 +68,7 @@ deskportals-cli frame lock|unlock|minimize|restore <frame>
 deskportals-cli reload
 ```
 
-`<frame>` is a frame id or name. Commands that change frames need "Allow control commands" in Settings.
+`<frame>` is a frame id or name. Commands that change frames need "Allow control commands" in Settings. A move in desktop coordinates that would put the frame's centre off every monitor is refused.
 
 Each frame remembers its monitor (by EDID fingerprint) and its position on that monitor. If the monitor is unplugged, the frame is shown on the primary monitor and goes back when the monitor returns.
 
