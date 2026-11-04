@@ -801,6 +801,12 @@ public class Instance : INotifyPropertyChanged
         _titleFontSize = instance._titleFontSize;
         _titleFontFamily = instance._titleFontFamily;
         _itemFontFamily = instance._itemFontFamily;
+        _autoExpandonCursor = instance._autoExpandonCursor;
+        _checkFolderSize = instance._checkFolderSize;
+        _folderOpenInsideFrame = instance._folderOpenInsideFrame;
+        _grayScaleEnabled = instance._grayScaleEnabled;
+        _grayScaleEnabled_InactiveOnly = instance._grayScaleEnabled_InactiveOnly;
+        _lastAccesedToFirstRow = instance._lastAccesedToFirstRow;
     }
 
     public Instance(string name, bool settingDefault) // default instance
