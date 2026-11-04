@@ -1,0 +1,79 @@
+# deskportals - decisions
+
+Agreed with Jason (GitHub: Jason-ETO) on 2026-11-04. These replace the original handoff brief where they differ. Do not re-open them unless asked.
+
+## Goal
+
+deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/DeskFrame, MIT, C# WPF .NET 8). It adds:
+
+1. JSON config instead of the registry
+2. Control API (state file + named pipe + CLI)
+3. Monitor fingerprint + parking
+
+## Identity
+
+- deskportals fully replaces DeskFrame on Jason's PC. They do not run side by side.
+- Full rename from DeskFrame to deskportals: exe/assembly, process check, namespaces, class names, `.sln`/`.csproj`, UI text in all languages, tray, Run-key value, `%APPDATA%` folder.
+- Exceptions: LICENSE.txt and the DeskFrame credit in README stay (MIT requirement); the registry import reads `HKCU\SOFTWARE\DeskFrame`.
+- No upstream merges. The `upstream` remote is for reference only.
+- Remove the built-in updater (`Updater.cs`, tray "Check for updates", AutoUpdate toggle).
+- Remove the Settings "Export settings" button.
+- Version starts at 0.1.0.
+- Autostart via the registry Run key (value `deskportals`), on by default.
+- Never run elevated (breaks drag-drop from Explorer). Keep settings out of the app folder.
+
+## Config
+
+- Typed model (app settings, frame settings, global defaults) in a separate `net8.0` class library with xUnit tests. No Windows APIs in the library, so tests run on Linux too.
+- One file: `%APPDATA%\deskportals\config.json`, with a schema version, debounced atomic writes.
+- Each frame has a stable GUID. A frame name is an alias only.
+- File-frame (shortcuts only) folders live in `%APPDATA%\deskportals\shortcuts\<guid>`.
+
+### One-time import from DeskFrame
+
+- Runs only when `config.json` is missing and `HKCU\SOFTWARE\DeskFrame` exists.
+- Assigns a GUID to each imported frame.
+- Moves `%APPDATA%\DeskFrame\<guid>` folders to `%APPDATA%\deskportals\shortcuts\<guid>` and rewrites the frame paths.
+- Deletes `HKCU\SOFTWARE\DeskFrame` only after `config.json` is written and read back successfully.
+- Rollback to DeskFrame needs a manual `.reg` export made before the first run.
+
+## Control API
+
+- `%APPDATA%\deskportals\state.json`: frames (id, name, folder, monitor, position, size, locked/minimized), monitors, the last 50 errors (in memory only, no log file). Atomic, debounced writes on change.
+- Reason: Claude's device shell on Jason's PC is a Linux VM. It can read files in a connected folder but cannot reach Windows named pipes.
+- Named pipe `\\.\pipe\deskportals`.
+- CLI is a separate console exe, `deskportals-cli.exe`.
+- The CLI accepts a frame GUID or a frame name. If a name matches more than one frame, it refuses and lists the matching GUIDs.
+- Read commands are always on.
+- Write commands (move, resize, lock/unlock, minimize/restore, reload) need a Settings toggle backed by a config key, off by default. No add/remove frame.
+
+## Monitors
+
+- Monitor identity: EDID-based ID from `QueryDisplayConfig` (manufacturer, product, connector). Resolution and position are tie-breakers only. GDI names such as `\\.\DISPLAY2` are not used for identity, because they can renumber.
+- Each frame stores its monitor ID and its position relative to that monitor's work area, in that monitor's DIPs.
+- Monitor missing: show the frame at the same relative position in the primary monitor's work area, clamped to fit. Keep the original assignment and restore it when the monitor returns.
+- If the user moves a parked frame by hand, the frame is reassigned to the monitor it is now on.
+- Handle hot-plug and per-monitor DPI.
+
+## Workflow
+
+- Branch names: see `CLAUDE.md`.
+- Claude merges a branch into `master` when CI is green.
+- CI: one GitHub Actions job on `windows-latest`. It builds Release, runs the unit tests and uploads the exe(s) as artifacts. Full MSBuild is needed because of the COM references.
+- Distribution: CI artifacts only. Unsigned builds. No auto-update.
+
+## Order of work
+
+| # | Branch | Work | Verify |
+|---|---|---|---|
+| 1 | `ci/windows-build` | Windows CI | CI green on `master` |
+| 2 | `feature/rename-deskportals` | Full rename; remove updater and Export button | Exe is `deskportals.exe`, no update UI, otherwise behaves like DeskFrame v1.44.0 (still on the registry) |
+| 3 | `feature/json-config` | Typed config + one-time import | Unit tests pass; Jason's frames survive; registry key gone; file frames still open |
+| 4 | `feature/control-api` | state.json + pipe + CLI | state.json updates when a frame moves; CLI returns the same data |
+| 5 | `feature/monitor-parking` | Monitor fingerprint + parking | Matching unit tests pass; unplug/replug a monitor and check state.json |
+
+## Coding preferences
+
+- ASCII hyphen-minus only in all output and files; no en/em dashes.
+- Minimal, surgical changes; match existing style; no speculative features or abstractions.
+- State assumptions; ask when unclear; define verifiable success criteria per step.
