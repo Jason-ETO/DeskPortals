@@ -1017,7 +1017,9 @@ namespace DeskPortals
             int newWindowBottom = windowBottom;
 
 
-            var workingArea = Screen.FromPoint(System.Windows.Forms.Control.MousePosition).WorkingArea;
+            // The frame's own monitor, in screen coordinates like windowRect. (The mouse can be on another
+            // monitor, e.g. at startup.)
+            var workingArea = Screen.FromHandle(hwnd).WorkingArea;
 
             //if (Math.Abs(windowLeft - workingArea.Left) <= _snapDistance)
             //{
@@ -1034,12 +1036,10 @@ namespace DeskPortals
             //    _isOnEdge = false;
             //}
             // Debug.WriteLine(windowBottom + " " + (workingArea.Bottom <= windowBottom));
+            // All comparisons below are in screen coordinates; the SetWindowPos at the end converts to the desktop
+            // window's client coordinates (they differ when a monitor is above or left of the primary monitor).
             if (_isLeftButtonDown || initWindow)
             {
-                POINT pt = new POINT { X = newWindowLeft, Y = newWindowTop };
-                ScreenToClient(GetParent(hwnd), ref pt);
-                windowTop = pt.Y;
-                windowBottom = pt.Y + (windowBottom - windowTop);
                 if (Math.Abs(windowTop - workingArea.Top) <= _snapDistance)
                 {
                     newWindowTop = (int)workingArea.Top;
