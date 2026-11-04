@@ -173,7 +173,8 @@ public class ControlService
             case Commands.Move when r.X != null && r.Y != null:
                 if (!CentreOnAnyMonitor(window, r.X.Value, r.Y.Value))
                 {
-                    return ControlResponse.Failure($"{r.X},{r.Y} puts the frame's centre off every monitor. Nothing moved.");
+                    return ControlResponse.Failure(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"{r.X} {r.Y} puts the frame's centre off every monitor. Nothing moved."));
                 }
                 window.MoveTo(r.X.Value, r.Y.Value);
                 _controller.Monitors.AssignFromPosition(window);
