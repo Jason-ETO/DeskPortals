@@ -160,6 +160,22 @@ public class PlacementTests
         Assert.Same(right, Placement.MonitorAt(Mon.R(4000, 2000, 100, 100), new[] { left, right }));
         Assert.Null(Placement.MonitorAt(Mon.R(0, 0, 1, 1), Array.Empty<MonitorInfo>()));
     }
+
+    [Fact]
+    public void CentreOnAnyMonitor()
+    {
+        var primary = Mon.Make("A", 1, 0, Mon.R(0, 0, 1128, 634), primary: true);
+        var above = Mon.Make("B", 1, 0, Mon.R(-396, -1080, 1920, 1080));
+        var both = new[] { primary, above };
+        Assert.True(Placement.CentreOnAnyMonitor(Mon.R(40, 40, 300, 250), both));
+        Assert.True(Placement.CentreOnAnyMonitor(Mon.R(-346, -1020, 300, 250), both));
+        // Top-left off screen, centre on the primary monitor.
+        Assert.True(Placement.CentreOnAnyMonitor(Mon.R(-100, 500, 300, 250), both));
+        Assert.False(Placement.CentreOnAnyMonitor(Mon.R(50000, 50000, 300, 250), both));
+        // Left of the primary and below the monitor above it: on no monitor.
+        Assert.False(Placement.CentreOnAnyMonitor(Mon.R(-700, 100, 300, 250), both));
+        Assert.False(Placement.CentreOnAnyMonitor(Mon.R(0, 0, 300, 250), Array.Empty<MonitorInfo>()));
+    }
 }
 
 public class MonitorResolverTests

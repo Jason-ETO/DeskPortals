@@ -817,11 +817,20 @@ namespace DeskPortals
                 {
                     IntPtr hwnd = new WindowInteropHelper(this).Handle;
 
-                    var workingArea = Screen.FromPoint(System.Windows.Forms.Control.MousePosition).WorkingArea;
+                    // The frame's own monitor (not the one under the mouse), in the desktop window's client
+                    // coordinates like the SetWindowPos calls below. Client and screen coordinates differ when a
+                    // monitor is above or left of the primary monitor.
+                    var workingArea = Screen.FromHandle(hwnd).WorkingArea;
+                    POINT origin = new POINT { X = 0, Y = 0 };
+                    ScreenToClient(GetParent(hwnd), ref origin);
+                    workingArea.Offset(origin.X, origin.Y);
 
                     Interop.GetWindowRect(hwnd, out RECT windowRect);
+                    windowRect.Left += origin.X;
+                    windowRect.Right += origin.X;
+                    windowRect.Top += origin.Y;
+                    windowRect.Bottom += origin.Y;
                     POINT pt = new POINT { X = windowRect.Left, Y = windowRect.Top };
-                    ScreenToClient(GetParent(hwnd), ref pt);
                     double delta = newHeight - _previousHeight;
                     int newTop = (int)((pt.Y - delta) - windowRect.Bottom <= workingArea.Bottom ?
                         (int)(pt.Y -= (int)delta) :
@@ -847,7 +856,7 @@ namespace DeskPortals
                                SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW
                               );
                     }
-                    if (this.Top + titleBar.Height > workingArea.Bottom)
+                    if (windowRect.Top + titleBar.Height > workingArea.Bottom)
                     {
                         // this.Top = workingArea.Bottom - 30;
                         _didFixIsOnBottom = true;
@@ -2235,6 +2244,20 @@ namespace DeskPortals
             Instance.PosX = x;
             Instance.PosY = y;
             AdjustPosition();
+            UpdateEdgeState();
+        }
+
+        // HandleWindowMove only tracks top/bottom docking while dragging, so after a move by code the frame
+        // could keep a stale "docked to the bottom" state and jump on its next resize. Set it from the new position.
+        private void UpdateEdgeState()
+        {
+            if (_isMinimized) return;
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
+            var workingArea = Screen.FromHandle(hwnd).WorkingArea;
+            _isOnTop = Math.Abs(rect.Top - workingArea.Top) <= 1;
+            _isOnBottom = !_isOnTop && Math.Abs(rect.Bottom - workingArea.Bottom) <= 1;
+            HandleWindowMove(false);
         }
 
         public void ResizeTo(double width, double height)
