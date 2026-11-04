@@ -2266,6 +2266,22 @@ namespace DeskPortals
             Instance.Height = height;
             this.Width = width;
             if (!_isMinimized) this.Height = height;
+            // A frame docked to the bottom moves while it resizes (WM_SIZE handler, partly deferred with
+            // BeginInvoke); afterwards, record where it ended up.
+            Dispatcher.BeginInvoke(new Action(SyncPositionFromWindow), DispatcherPriority.Background);
+        }
+
+        private void SyncPositionFromWindow()
+        {
+            var rect = MonitorService.GetRect(this);
+            if (rect == null) return;
+            double scale = GetDpiForWindow(new WindowInteropHelper(this).Handle) / 96.0;
+            double x = rect.X / scale, y = rect.Y / scale;
+            if (Math.Abs(x - Instance.PosX) < 1 && Math.Abs(y - Instance.PosY) < 1) return;
+            Instance.PosX = x;
+            Instance.PosY = y;
+            // A parked frame keeps its assignment and offset: only a move by hand reassigns it.
+            if (!Instance.Parked) MainWindow._controller.Monitors.AssignFromPosition(this);
         }
 
         public void SetLocked(bool locked)
