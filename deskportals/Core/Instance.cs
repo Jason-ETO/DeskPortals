@@ -17,6 +17,9 @@ public class Instance : INotifyPropertyChanged
     public double OffsetX { get; set; }
     public double OffsetY { get; set; }
     public bool Parked { get; set; }
+
+    // Monitor, offset and size per display setup (LocationProfiles); switched by MonitorService.
+    public Dictionary<string, FrameProfile> Profiles { get; set; } = new();
     public bool isWindowClosing = false;
     public bool IsFolderMissing = false;
     private double _posX;
@@ -888,6 +891,7 @@ public class Instance : INotifyPropertyChanged
         i.MonitorAssignment = c.Monitor;
         i.OffsetX = c.OffsetX;
         i.OffsetY = c.OffsetY;
+        i.Profiles = c.Profiles ?? new();
         i._name = c.Name;
         i._folder = c.Folder;
         i._titleText = c.TitleText;
@@ -952,6 +956,7 @@ public class Instance : INotifyPropertyChanged
         Monitor = MonitorAssignment,
         OffsetX = OffsetX,
         OffsetY = OffsetY,
+        Profiles = Profiles,
         Name = _name,
         Folder = _folder,
         TitleText = _titleText,

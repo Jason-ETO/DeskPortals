@@ -70,7 +70,7 @@ deskportals-cli reload
 
 `<frame>` is a frame id or name. Commands that change frames need "Allow control commands" in Settings. A move in desktop coordinates that would put the frame's centre off every monitor is refused.
 
-Each frame remembers its monitor (by EDID fingerprint) and its position on that monitor. If the monitor is unplugged, the frame is shown on the primary monitor and goes back when the monitor returns. To move a frame to another monitor, right-click its title bar and pick one under "Preferred screen".
+Each frame remembers its monitor (by EDID fingerprint) and its position on that monitor. If the monitor is unplugged, the frame is shown on the primary monitor and goes back when the monitor returns. To move a frame to another monitor, right-click its title bar and pick one under "Preferred screen". Each frame also remembers its position and size per display setup (which screens are connected, at which resolution and scaling) and goes back to them when that setup returns.
 
 ## ⌨️ Tips
 

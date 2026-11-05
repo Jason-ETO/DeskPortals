@@ -2260,7 +2260,8 @@ namespace DeskPortals
             HandleWindowMove(false);
         }
 
-        public void ResizeTo(double width, double height)
+        // recordPosition: false when MonitorService restores a location profile and places the frame itself.
+        public void ResizeTo(double width, double height, bool recordPosition = true)
         {
             Instance.Width = width;
             Instance.Height = height;
@@ -2268,7 +2269,7 @@ namespace DeskPortals
             if (!_isMinimized) this.Height = height;
             // A frame docked to the bottom moves while it resizes (WM_SIZE handler, partly deferred with
             // BeginInvoke); afterwards, record where it ended up.
-            Dispatcher.BeginInvoke(new Action(SyncPositionFromWindow), DispatcherPriority.Background);
+            if (recordPosition) Dispatcher.BeginInvoke(new Action(SyncPositionFromWindow), DispatcherPriority.Background);
         }
 
         private void SyncPositionFromWindow()
