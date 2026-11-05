@@ -243,6 +243,15 @@
     <value>Made with </value>
     <comment>Made with + a whitespace</comment>
   </data>
+  <data name="TitleBarContextMenu.PreferredScreen" xml:space="preserve">
+    <value>Preferred screen</value>
+  </data>
+  <data name="TitleBarContextMenu.PreferredScreen.Primary" xml:space="preserve">
+    <value>primary</value>
+  </data>
+  <data name="TitleBarContextMenu.PreferredScreen.Disconnected" xml:space="preserve">
+    <value>disconnected</value>
+  </data>
   <data name="TitleBarContextMenu.Sortby" xml:space="preserve">
     <value>Sort by</value>
   </data>

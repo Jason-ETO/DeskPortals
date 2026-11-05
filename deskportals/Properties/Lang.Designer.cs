@@ -1006,6 +1006,33 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Preferred screen.
+        /// </summary>
+        public static string TitleBarContextMenu_PreferredScreen {
+            get {
+                return ResourceManager.GetString("TitleBarContextMenu.PreferredScreen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to primary.
+        /// </summary>
+        public static string TitleBarContextMenu_PreferredScreen_Primary {
+            get {
+                return ResourceManager.GetString("TitleBarContextMenu.PreferredScreen.Primary", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to disconnected.
+        /// </summary>
+        public static string TitleBarContextMenu_PreferredScreen_Disconnected {
+            get {
+                return ResourceManager.GetString("TitleBarContextMenu.PreferredScreen.Disconnected", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Sort by.
         /// </summary>
         public static string TitleBarContextMenu_Sortby {
