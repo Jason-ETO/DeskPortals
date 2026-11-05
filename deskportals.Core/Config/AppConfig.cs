@@ -24,6 +24,9 @@ public sealed class AppSettings
 
     /// <summary>Legacy DeskFrame value; there is no UI for it, but it is still applied when set.</summary>
     public bool? BlurBackground { get; set; }
+
+    /// <summary>Display setup when frames were last placed (LocationProfiles.SetupKey); null until the first placement.</summary>
+    public string? LastSetup { get; set; }
 }
 
 /// <summary>Default style for new frames. Each property name matches the frame property it sets.</summary>
@@ -82,6 +85,10 @@ public sealed class FrameConfig
     public double OffsetY { get; set; }
     public double Width { get; set; } = 175;
     public double Height { get; set; } = 215;
+
+    /// <summary>Monitor, offset and size per display setup, keyed by LocationProfiles.SetupKey.</summary>
+    public Dictionary<string, FrameProfile> Profiles { get; set; } = new();
+
     public bool IsLocked { get; set; }
     public bool Minimized { get; set; }
     public int IconSize { get; set; } = 32;

@@ -51,9 +51,33 @@ public class MonitorService
         var monitors = GetMonitors();
         if (monitors.Count == 0) return;
         var primary = monitors.FirstOrDefault(m => m.Primary) ?? monitors[0];
+        // Display setup changed (screens, resolution or scaling): save each frame's last position and size for the
+        // old setup and restore its saved ones for the new setup. A new setup keeps the current values.
+        string setup = LocationProfiles.SetupKey(monitors);
+        string? lastSetup = _controller.Config.Settings.LastSetup;
         foreach (var window in _controller._subWindows.ToList())
         {
             var instance = window.Instance;
+            var restore = LocationProfiles.Switch(instance.Profiles, lastSetup, setup, new FrameProfile
+            {
+                Monitor = instance.MonitorAssignment,
+                OffsetX = instance.OffsetX,
+                OffsetY = instance.OffsetY,
+                Width = instance.Width,
+                Height = instance.Height,
+            });
+            if (restore != null)
+            {
+                instance.MonitorAssignment = restore.Monitor;
+                instance.OffsetX = restore.OffsetX;
+                instance.OffsetY = restore.OffsetY;
+                if (restore.Width > 0 && restore.Height > 0)
+                {
+                    window.ResizeTo(restore.Width, restore.Height, recordPosition: false);
+                    // A frame docked to the bottom may move after a resize (partly deferred): place it again after that.
+                    window.Dispatcher.BeginInvoke(() => PlaceAll(), DispatcherPriority.Background);
+                }
+            }
             if (instance.MonitorAssignment == null)
             {
                 Assign(window, monitors);
@@ -62,6 +86,11 @@ public class MonitorService
             var target = MonitorMatcher.Find(instance.MonitorAssignment, monitors);
             instance.Parked = target == null;
             Place(window, target ?? primary);
+        }
+        if (setup != lastSetup)
+        {
+            _controller.Config.Settings.LastSetup = setup;
+            _controller.SaveConfig();
         }
         _controller.Control?.ScheduleState();
     }
