@@ -27,3 +27,4 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 
 - The Cloud session leaves instructions for the Local session (on Jason's PC) in issue #19, versioned by its first line `Instruction version: N`.
 - The Local session polls only that version number (command in the issue), acts once per new version, and replies with one comment `Done vN: ...` or `Blocked vN: ...`.
+- After a version's tasks are done, the session that did them updates the issue body: it moves the version to "Done" with its results and, if work is left (for example on-screen checks of PRs merged since), writes it as the next version.
