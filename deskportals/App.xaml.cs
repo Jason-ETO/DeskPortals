@@ -27,12 +27,11 @@ namespace DeskPortals
                     Content = Lang.DeskPortals_AlreadyRunning,
                 };
 
-                var result = dialog.ShowDialogAsync();
-
-                if (result.Result == Wpf.Ui.Controls.MessageBoxResult.None)
-                {
-                    Application.Current.Shutdown();
-                }
+                // Always quit after the message, whichever button closed it: a second copy that kept running
+                // would read and write the same config.json as the first one.
+                _ = dialog.ShowDialogAsync().Result;
+                Application.Current.Shutdown();
+                return;
             }
 #endif
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Critical;
