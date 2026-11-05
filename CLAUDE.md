@@ -22,3 +22,8 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - Once Jason has decided, continue executing right away; do not wait for a further go-ahead.
 - Report big updates as an HTML page (the `html-output` skill), not a long chat message.
 - Open a pull request per branch and merge it when CI is green. Delete the branch after the merge.
+
+## Cloud and Local sessions
+
+- The Cloud session leaves instructions for the Local session (on Jason's PC) in issue #19, versioned by its first line `Instruction version: N`.
+- The Local session polls only that version number (command in the issue), acts once per new version, and replies with one comment `Done vN: ...` or `Blocked vN: ...`.
