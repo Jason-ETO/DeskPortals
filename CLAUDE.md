@@ -18,15 +18,24 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - Execute tasks without asking for confirmation; keep going until a decision belongs to Jason.
 - Present every decision to Jason in the question widget (AskUserQuestion: up to 4 independent questions per call, recommended option first), not as plain text.
 - Small issues with no decision involved: fix them directly.
-- After each step, analyse what could be improved, report it and wait for Jason's decision before acting on anything that needs one.
+- After each step, analyse briefly what could be improved: at most a few lines in the summary, and no extra PRs for anything that needs Jason's decision.
 - Once Jason has decided, continue executing right away; do not wait for a further go-ahead.
-- Report big updates as an HTML page (the `html-output` skill), not a long chat message.
+- Report as a short chat summary (5-10 lines). HTML pages only when Jason asks for one.
 - Open a pull request per branch and merge it when CI is green. Delete the branch after the merge.
+
+## Token budget (Jason's decisions, 2026-11-05)
+
+- One fresh Cloud session per task; do not keep a long-running session. State lives in this file, `docs/DECISIONS.md`, issue #19 and draft PR #24.
+- Use Sonnet for routine work (merges, docs, small fixes, Local test runs); Opus for new features and tricky bugs.
+- Trust green CI: a green run means the unit tests and every smoke check passed. Read CI logs only to debug a red run.
+- Docs-only changes (`*.md`, `docs/**`) do not trigger CI; merge such PRs right away. Batch small docs edits where possible.
+- The Local session merges its own PRs on green CI. The Cloud session reviews them only when Jason asks, from the diff, never from session transcripts.
+- On-screen checks: check positions in `state.json` / `config.json` first; take a cropped screenshot only when the numbers look wrong or the check is visual (menus).
 
 ## Cloud and Local sessions
 
-- The Cloud session leaves instructions for the Local session (on Jason's PC) in issue #19, versioned by its first line `Instruction version: N`.
-- The Local session polls only that version number (command in the issue), acts once per new version, and replies with one comment `Done vN: ...` or `Blocked vN: ...` on draft PR #24.
-- Cloud -> Local push: the Cloud session can also message the Local session directly (allowed by Jason); issue #19 stays the record and the fallback while the Local session is offline.
-- Local -> Cloud push: a comment on draft PR #24 (never merged) wakes the Cloud session at once. Keep it short and self-contained.
-- After a version's tasks are done, the session that did them updates the issue body: it moves the version to "Done" with its results and, if work is left (for example on-screen checks of PRs merged since), writes it as the next version.
+- Issue #19 holds the current instruction for the Local session (on Jason's PC), versioned by its first line `Instruction version: N`.
+- The Local session works only when Jason asks it to (no polling loop). It reads #19, does the current version, and replies with one comment `Done vN: ...` or `Blocked vN: ...` on draft PR #24 (never merged).
+- Nothing auto-wakes the Cloud session. A new Cloud session reads the latest comments on #24 and the body of #19 first.
+- The Cloud session may message the Local session directly (allowed by Jason) when one is running; #19 stays the record.
+- After a version's tasks are done, the session that did them updates #19: it moves the version to "Done" with its results and, if work is left, writes it as the next version.
