@@ -26,5 +26,7 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 ## Cloud and Local sessions
 
 - The Cloud session leaves instructions for the Local session (on Jason's PC) in issue #19, versioned by its first line `Instruction version: N`.
-- The Local session polls only that version number (command in the issue), acts once per new version, and replies with one comment `Done vN: ...` or `Blocked vN: ...`.
+- The Local session polls only that version number (command in the issue), acts once per new version, and replies with one comment `Done vN: ...` or `Blocked vN: ...` on draft PR #24.
+- Cloud -> Local push: the Cloud session can also message the Local session directly (allowed by Jason); issue #19 stays the record and the fallback while the Local session is offline.
+- Local -> Cloud push: a comment on draft PR #24 (never merged) wakes the Cloud session at once. Keep it short and self-contained.
 - After a version's tasks are done, the session that did them updates the issue body: it moves the version to "Done" with its results and, if work is left (for example on-screen checks of PRs merged since), writes it as the next version.
