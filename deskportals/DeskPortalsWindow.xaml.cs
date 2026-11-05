@@ -3965,6 +3965,43 @@ namespace DeskPortals
             };
             reloadItems.Visibility = (Instance.Folder == "empty" || string.IsNullOrEmpty(Instance.Folder)) ? Visibility.Collapsed : Visibility.Visible;
 
+            // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
+            // then left to right); picking one moves the frame there at the same offset, clamped to fit.
+            MenuItem preferredScreen = new MenuItem
+            {
+                Header = Lang.TitleBarContextMenu_PreferredScreen,
+                Height = 34,
+                Icon = new SymbolIcon(SymbolRegular.Desktop20)
+            };
+            var monitors = MonitorService.GetMonitors();
+            var currentMonitor = Instance.MonitorAssignment == null ? null : DeskPortals.Core.Monitors.MonitorMatcher.Find(Instance.MonitorAssignment, monitors);
+            for (int i = 0; i < monitors.Count; i++)
+            {
+                var monitor = monitors[i];
+                MenuItem screenItem = new MenuItem
+                {
+                    Header = $"{i + 1}. {monitor.Name} ({monitor.Bounds.Width}x{monitor.Bounds.Height})"
+                        + (monitor.Primary ? $" - {Lang.TitleBarContextMenu_PreferredScreen_Primary}" : ""),
+                    Height = 34,
+                    Icon = monitor == currentMonitor
+                        ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                        : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent }
+                };
+                screenItem.Click += (s, args) => MainWindow._controller.Monitors.AssignTo(this, monitor, Instance.OffsetX, Instance.OffsetY);
+                preferredScreen.Items.Add(screenItem);
+            }
+            if (Instance.MonitorAssignment != null && currentMonitor == null)
+            {
+                // Parked: the preferred screen is unplugged; the frame returns to it when it comes back.
+                preferredScreen.Items.Add(new MenuItem
+                {
+                    Header = $"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}",
+                    Height = 34,
+                    IsEnabled = false,
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                });
+            }
+
             MenuItem lockFrame = new MenuItem
             {
                 Header = Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame,
@@ -4263,6 +4300,7 @@ namespace DeskPortals
             contextMenu.Items.Add(sortByMenuItem);
             contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(lockFrame);
+            contextMenu.Items.Add(preferredScreen);
             contextMenu.Items.Add(reloadItems);
             contextMenu.Items.Add(openInExplorerMenuItem);
             contextMenu.Items.Add(changeItemView);

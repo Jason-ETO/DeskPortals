@@ -94,6 +94,7 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 
 - `deskportals-cli frame move <frame> <x> <y>` (desktop coordinates) refuses a position that puts the frame's centre off every monitor (exit 1, nothing moves). With `--monitor`, the offset is kept and the frame is shown clamped, as before.
 - Saved position: explicit actions save the new spot (a move by hand, a CLI move and a CLI resize, including when the frame is shown clamped). Only automatic placement keeps the old offset: clamping into the work area and parking. A parked frame keeps its assignment after a CLI resize.
+- Preferred screen: a frame's preferred screen is its home monitor (the existing assignment). The title-bar right-click menu has a "Preferred screen" submenu listing the screens in `state` order with the current one marked; an unplugged preferred screen shows as disconnected. Picking a screen moves the frame there at the same offset, clamped to fit. Dragging to another screen still changes it. The menu text is English in all languages.
 
 ## Order of work
 
