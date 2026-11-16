@@ -37,15 +37,16 @@ jobs:
       - name: Publish CLI (NativeAOT)
         run: dotnet publish deskportals.Cli/deskportals.Cli.csproj -c Release -r win-x64 -o publish/
 
+      - name: Smoke test (import, config.json, state.json, CLI)
+        shell: pwsh
+        run: ./ci/smoke-test.ps1 -PublishDir publish
+
       - uses: actions/upload-artifact@v7
         with:
           name: deskportals-win-x64
           path: publish/*.exe
           if-no-files-found: error
-
-      - name: Smoke test (import, config.json, state.json, CLI)
-        shell: pwsh
-        run: ./ci/smoke-test.ps1 -PublishDir publish
+          retention-days: 7
 
       - name: Upload smoke test data
         if: always()
@@ -54,3 +55,4 @@ jobs:
           name: smoke-test-data
           path: ${{ runner.temp }}/smoke-data
           if-no-files-found: ignore
+          retention-days: 3
