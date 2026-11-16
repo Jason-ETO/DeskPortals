@@ -89,6 +89,17 @@ function Close-Window($el) {
     Start-Sleep -Milliseconds 500
 }
 
+# Top-level windows that overlap $rect (to find what covers a frame when a check fails).
+function Show-WindowsOver($rect) {
+    Write-Host "--- windows over $rect ---"
+    foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        try {
+            $c = $w.Current
+            if ($c.BoundingRectangle.IntersectsWith($rect)) { Write-Host "  '$($c.Name)' class=$($c.ClassName) pid=$($c.ProcessId) rect=$($c.BoundingRectangle)" }
+        } catch { }
+    }
+}
+
 # Runs $checks; if any of them fails, prints the UI tree they looked at.
 function Section([string]$name, $items, [scriptblock]$checks) {
     $before = $script:failures.Count
@@ -159,6 +170,7 @@ try {
             $iconWidth = Get-RightIconWidth $frameWindow $title.El
             Check ($iconWidth -gt 0) "frame: chevron still there (icons on the right: $iconWidth px)"
             Check ($iconWidth -le 30) "frame: loading ring, hidden-files and file-extension icons gone (icons on the right: $iconWidth px)"
+            if ($iconWidth -gt 30) { Show-WindowsOver $frameWindow.Current.BoundingRectangle }
             Check (Has $items { $_.Name -eq 'a.txt' }) 'frame: file extensions shown (a.txt)'
             Check (Has $items { $_.Name -eq 'hidden.txt' }) 'frame: hidden files shown (hidden.txt)'
         }
@@ -167,6 +179,7 @@ try {
         Click-El $title.El $true
         $settingsItem = Wait-For { $_.Type -eq 'ControlType.MenuItem' -and $_.Name -eq 'Frame Settings' }
         Check ($null -ne $settingsItem) 'frame menu: Frame Settings still there'
+        if ($null -eq $settingsItem) { Show-WindowsOver $frameWindow.Current.BoundingRectangle }
         if ($null -ne $settingsItem) {
             $menu = @(Get-Raw $walker.GetParent($settingsItem.El))
             Section 'frame menu' $menu {
