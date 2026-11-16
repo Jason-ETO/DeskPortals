@@ -2,7 +2,9 @@
 # Run after ci/smoke-test.ps1: it reuses the config.json that the smoke test leaves (frames Docs and File frame).
 # Opens the tray menu, Settings, About, a frame's title-bar menu and Frame Settings, and checks that the parts
 # removed in the UI cleanup are gone. Each "gone" check has a "still there" check beside it, so a part that
-# UI Automation cannot see fails instead of passing by accident. The title-bar icons are checked by pixels. Exits 1 if any check fails.
+# UI Automation cannot see fails instead of passing by accident. The title-bar icons are checked by pixels.
+# The Ko-fi badge is not visible to UI Automation; it sat in the same footer panel as the DragWin and
+# Everything Quick Search tiles, which are checked. Exits 1 if any check fails.
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
@@ -127,6 +129,15 @@ $hidden = Join-Path $docs 'hidden.txt'
 Set-Content $hidden 'x'
 (Get-Item $hidden).Attributes = 'Hidden'
 
+# Turn the removed title-bar icons on in config.json: the old app then draws them; the cleaned-up app ignores the keys.
+$configPath = Join-Path $env:APPDATA 'deskportals\config.json'
+$config = Get-Content $configPath -Raw | ConvertFrom-Json
+foreach ($f in $config.frames) {
+    $f | Add-Member -NotePropertyName showFileExtensionIcon -NotePropertyValue $true -Force
+    $f | Add-Member -NotePropertyName showHiddenFilesIcon -NotePropertyValue $true -Force
+}
+$config | ConvertTo-Json -Depth 20 | Set-Content $configPath
+
 $script:app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = (Get-Date).AddSeconds(60)
@@ -219,7 +230,6 @@ try {
             if ($null -ne $about) {
                 $items = @(Get-Raw (Get-Window $about.El))
                 Section 'Settings' $items {
-                    Check (-not (Has $items { $_.Id -eq 'KofiButtonImage' })) 'Settings: Ko-fi badge gone'
                     Check (-not (Has $items { $_.Name -eq 'DragWin' })) 'Settings: DragWin tile gone'
                     Check (-not (Has $items { $_.Name -eq 'Everything QS' })) 'Settings: Everything Quick Search tile gone'
                     Check (-not (Has $items { $_.Name -like 'Made with*' })) 'Settings: "Made with" gone'
