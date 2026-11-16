@@ -2,11 +2,11 @@
 # Run after ci/smoke-test.ps1: it reuses the config.json that the smoke test leaves (frames Docs and File frame).
 # Opens the tray menu, Settings, About, a frame's title-bar menu and Frame Settings, and checks that the parts
 # removed in the UI cleanup are gone. Each "gone" check has a "still there" check beside it, so a part that
-# UI Automation cannot see fails instead of passing by accident. Exits 1 if any check fails.
+# UI Automation cannot see fails instead of passing by accident. The title-bar icons are checked by pixels. Exits 1 if any check fails.
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -96,6 +96,32 @@ function Section([string]$name, $items, [scriptblock]$checks) {
 
 function Has($items, [scriptblock]$match) { @($items | Where-Object $match).Count -gt 0 }
 
+# Title-bar icons (SymbolIcon) are not visible to UI Automation, so look at the pixels instead: the width of
+# everything drawn in the right 100 px of the title bar. The chevron alone is about 20 px; the removed loading
+# ring and two icons made it about 80 px.
+function Get-RightIconWidth($window, $title) {
+    $w = $window.Current.BoundingRectangle
+    $t = $title.Current.BoundingRectangle
+    $x0 = [int]($w.Right - 100); $y0 = [int]$t.Top; $h = [int]$t.Height
+    $bmp = New-Object System.Drawing.Bitmap 100, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($x0, $y0, 0, 0, $bmp.Size)
+    $g.Dispose()
+    $counts = @{}
+    for ($x = 0; $x -lt 100; $x++) { for ($y = 0; $y -lt $h; $y++) { $c = $bmp.GetPixel($x, $y).ToArgb(); $counts[$c] = 1 + $counts[$c] } }
+    $bg = [System.Drawing.Color]::FromArgb(($counts.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key)
+    $ink = @()
+    for ($x = 0; $x -lt 100; $x++) {
+        for ($y = 0; $y -lt $h; $y++) {
+            $p = $bmp.GetPixel($x, $y)
+            if ([math]::Abs($p.R - $bg.R) + [math]::Abs($p.G - $bg.G) + [math]::Abs($p.B - $bg.B) -gt 90) { $ink += $x; break }
+        }
+    }
+    $bmp.Dispose()
+    if ($ink.Count -eq 0) { return 0 }
+    return ($ink[-1] - $ink[0] + 1)
+}
+
 # A hidden file: every frame now shows hidden files and file extensions.
 $hidden = Join-Path $docs 'hidden.txt'
 Set-Content $hidden 'x'
@@ -116,12 +142,12 @@ try {
     $title = Wait-For { $_.Id -eq 'title' -and $_.Name -eq 'Docs' }
     Check ($null -ne $title) 'frame: Docs title found'
     if ($null -ne $title) {
-        $items = @(Get-Raw (Get-Window $title.El))
+        $frameWindow = Get-Window $title.El
+        $items = @(Get-Raw $frameWindow)
         Section 'Docs frame' $items {
-            Check (Has $items { $_.Id -eq 'ChevronIcon' }) 'frame: chevron still there'
-            foreach ($id in 'LoadingProgressRing', 'HiddenFilesIcon', 'FileExtensionIcon') {
-                Check (-not (Has $items { $_.Id -eq $id })) "frame: $id gone"
-            }
+            $iconWidth = Get-RightIconWidth $frameWindow $title.El
+            Check ($iconWidth -gt 0) "frame: chevron still there (icons on the right: $iconWidth px)"
+            Check ($iconWidth -le 30) "frame: loading ring, hidden-files and file-extension icons gone (icons on the right: $iconWidth px)"
             Check (Has $items { $_.Name -eq 'a.txt' }) 'frame: file extensions shown (a.txt)'
             Check (Has $items { $_.Name -eq 'hidden.txt' }) 'frame: hidden files shown (hidden.txt)'
         }
@@ -156,16 +182,24 @@ try {
         }
     }
 
-    # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer) ---
-    $tray = $null
-    foreach ($el in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-        try { if ($el.Current.Name -like 'deskportals*' -and $el.Current.ProcessId -ne $script:app.Id) { $tray = $el; break } } catch { }
+    # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
+    $byName = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'deskportals')
+    $tray = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
+    if ($null -eq $tray) {
+        $more = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Show Hidden Icons')))
+        if ($null -ne $more) {
+            Click-El $more
+            $deadline = (Get-Date).AddSeconds(10)
+            do { Start-Sleep -Milliseconds 500; $tray = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName) }
+            while ($null -eq $tray -and (Get-Date) -lt $deadline)
+        }
     }
     Check ($null -ne $tray) 'tray: deskportals icon found'
     if ($null -eq $tray) {
-        $bar = $root.FindFirst([System.Windows.Automation.TreeScope]::Children,
-            (New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'Shell_TrayWnd')))
-        if ($null -ne $bar) { Show-Tree @(Get-Raw $bar) 'taskbar' } else { Write-Host 'No taskbar (Shell_TrayWnd) on this runner' }
+        Write-Host '--- top-level windows ---'
+        $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition) |
+            ForEach-Object { Write-Host "  '$($_.Current.Name)' class=$($_.Current.ClassName)"; Show-Tree @(Get-Raw $_ 37) '' }
     }
     else {
         Click-El $tray $true
