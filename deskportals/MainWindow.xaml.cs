@@ -51,7 +51,6 @@ namespace DeskPortals
         {
             InitializeComponent();
 
-            versionHeader.Header += " " + Process.GetCurrentProcess().MainModule!.FileVersionInfo.FileVersion!.ToString();
             _controller = new InstanceController();
             _controller.InitInstances();
             startOnLogin = _controller.Config.Settings.StartOnLogin;
