@@ -1,10 +1,5 @@
-﻿using System.Diagnostics;
-using System.Reflection;
-using System.Windows.Media;
+﻿using System.Reflection;
 using Wpf.Ui.Controls;
-using Color = System.Windows.Media.Color;
-using ColorConverter = System.Windows.Media.ColorConverter;
-using TextBlock = System.Windows.Controls.TextBlock;
 
 namespace DeskPortals
 {
@@ -19,28 +14,6 @@ namespace DeskPortals
 
             var v = Assembly.GetExecutingAssembly().GetName().Version;
             VersionTextBlock.Text = $"Version {v.Major}.{v.Minor}.{v.Build}";
-        }
-
-        private void Profile_TextBlock_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            ((TextBlock)sender).Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFABB8FF"));
-        }
-
-        private void Profile_TextBlock_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            ((TextBlock)sender).Foreground = System.Windows.Media.Brushes.White;
-        }
-
-        private void Profile_TextBlock_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            try
-            {
-                ProcessStartInfo sInfo = new ProcessStartInfo($"https://github.com/PinchToDebug") { UseShellExecute = true };
-                _ = Process.Start(sInfo);
-            }
-            catch
-            {
-            }
         }
 
     }

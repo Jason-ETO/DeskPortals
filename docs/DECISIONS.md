@@ -97,6 +97,12 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Preferred screen: a frame's preferred screen is its home monitor (the existing assignment). The title-bar right-click menu has a "Preferred screen" submenu listing the screens in `state` order with the current one marked; an unplugged preferred screen shows as disconnected. Picking a screen moves the frame there at the same offset, clamped to fit. Dragging to another screen still changes it. The menu text is English in all languages.
 - Location profiles: each frame keeps a profile (monitor, offset, width, height) per display setup. A setup is the set of connected screens (EDID ids) with each one's resolution and scaling. When the setup changes without the user moving the frame, its last position and size are saved for the old setup and its saved profile for the new setup is restored. A setup seen for the first time uses the rules above (home screen at its offset, parked or clamped). A move by hand, a CLI move or resize, or a Preferred screen pick changes only the current setup, so a parked frame moved by hand still returns to its screen when the old setup comes back. The last setup is stored in config.json, so a change while the app is closed is handled at the next start.
 
+## UI review (2026-11-16)
+
+- Removed: the tray menu's version item and Visit github; the frame's loading ring, hidden-files icon and file-extension icon; the last accessed row and its Frame Settings checkbox; Reload, Hidden files and File extensions in the frame menu; the Settings window footer (Ko-fi, DragWin and Everything Quick Search tiles, "Made with").
+- Every frame always shows hidden files and file extensions, with no setting. The stored values stay in config.json but are ignored.
+- The About window shows one licence line, "Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License.", with no link, because the download ships no LICENSE file.
+
 ## Order of work
 
 | # | Branch | Work | Verify |

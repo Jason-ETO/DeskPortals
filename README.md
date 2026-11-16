@@ -17,7 +17,7 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 - Instant search *(just type when the cursor is over the frame)*
 - Fully customizable colors
 - Background colors with transparency
-- Toggle hidden files and file extensions
+- Shows hidden files and file extensions
 - Rearrange items with `ALT` + drag
 - Sticky + lockable frames (hold `ALT` to stick with gap)
 - Open/close frame toggle
@@ -25,7 +25,6 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 - Bring to front with `SCROLL` on the title bar
 - Lightweight and fast (~75MB RAM usage)
 - Sorting options (by name, date, type, etc.)
-- First row for last accessed items
 - Regex search and item filtering
 - Option to display per virtual desktop
 - Double click on desktop to hide frames
