@@ -1,0 +1,219 @@
+# UI checks for the published app on a Windows CI runner, using Windows UI Automation.
+# Run after ci/smoke-test.ps1: it reuses the config.json that the smoke test leaves (frames Docs and File frame).
+# Opens the tray menu, Settings, About, a frame's title-bar menu and Frame Settings, and checks that the parts
+# removed in the UI cleanup are gone. Each "gone" check has a "still there" check beside it, so a part that
+# UI Automation cannot see fails instead of passing by accident. Exits 1 if any check fails.
+# Needs Windows PowerShell 5.1 (UIAutomationClient).
+param([string]$PublishDir = "publish")
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class Mouse {
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+    public static void Click(int x, int y, bool right) {
+        SetCursorPos(x, y);
+        System.Threading.Thread.Sleep(100);
+        mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, UIntPtr.Zero);
+        mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
+    }
+}
+'@
+
+$exe = Join-Path (Resolve-Path $PublishDir) 'deskportals.exe'
+$cli = Join-Path (Resolve-Path $PublishDir) 'deskportals-cli.exe'
+$docs = Join-Path $env:RUNNER_TEMP 'smoke-docs'
+$A = [System.Windows.Automation.AutomationElement]
+$root = $A::RootElement
+$walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+$script:failures = @()
+
+function Check([bool]$ok, [string]$what) {
+    if ($ok) { Write-Host "PASS $what" } else { Write-Host "FAIL $what"; $script:failures += $what }
+}
+
+# All elements under $el in the raw view (includes TextBlocks inside templates), as Name/Id/Type objects.
+function Get-Raw($el, [int]$depth = 0) {
+    if ($depth -gt 40) { return }
+    $child = $walker.GetFirstChild($el)
+    while ($null -ne $child) {
+        try {
+            $c = $child.Current
+            [pscustomobject]@{ Name = $c.Name; Id = $c.AutomationId; Type = $c.ControlType.ProgrammaticName; El = $child }
+            Get-Raw $child ($depth + 1)
+        } catch { }
+        $child = $walker.GetNextSibling($child)
+    }
+}
+
+function Show-Tree($items, [string]$title) {
+    Write-Host "--- UI tree: $title ---"
+    $items | ForEach-Object { Write-Host "  $($_.Type) id='$($_.Id)' name='$($_.Name)'" }
+}
+
+# Waits for an element of our process that matches $match (scriptblock on Name/Id/Type), searching from the desktop.
+function Wait-For([scriptblock]$match, [int]$seconds = 10) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        $cond = New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, $script:app.Id)
+        foreach ($el in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+            try {
+                $c = $el.Current
+                $o = [pscustomobject]@{ Name = $c.Name; Id = $c.AutomationId; Type = $c.ControlType.ProgrammaticName; El = $el }
+                if (@($o | Where-Object $match).Count -gt 0) { return $o }
+            } catch { }
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    return $null
+}
+
+# Mouse clicks rather than InvokePattern: Invoke would block on the ShowDialog calls behind these buttons.
+function Click-El($el, [bool]$right = $false) {
+    $r = $el.Current.BoundingRectangle
+    [Mouse]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2), $right)
+}
+
+function Get-Window($el) {
+    while ($null -ne $el -and $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $el = $walker.GetParent($el) }
+    return $el
+}
+
+function Close-Window($el) {
+    $p = $null
+    if ($el.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$p)) { $p.Close() }
+    Start-Sleep -Milliseconds 500
+}
+
+# Runs $checks; if any of them fails, prints the UI tree they looked at.
+function Section([string]$name, $items, [scriptblock]$checks) {
+    $before = $script:failures.Count
+    & $checks
+    if ($script:failures.Count -gt $before) { Show-Tree $items $name }
+}
+
+function Has($items, [scriptblock]$match) { @($items | Where-Object $match).Count -gt 0 }
+
+# A hidden file: every frame now shows hidden files and file extensions.
+$hidden = Join-Path $docs 'hidden.txt'
+Set-Content $hidden 'x'
+(Get-Item $hidden).Attributes = 'Hidden'
+
+$script:app = Start-Process -FilePath $exe -PassThru
+try {
+    $deadline = (Get-Date).AddSeconds(60)
+    # try/catch: in Windows PowerShell, CLI output on stderr becomes an error under ErrorActionPreference Stop.
+    do {
+        Start-Sleep -Milliseconds 500
+        $ready = $false
+        try { & $cli state --json *> $null; $ready = $LASTEXITCODE -eq 0 } catch { }
+    } while (-not $ready -and (Get-Date) -lt $deadline)
+    Start-Sleep -Seconds 3   # let the frames load their files
+
+    # --- Frame: title bar and body ---
+    $title = Wait-For { $_.Id -eq 'title' -and $_.Name -eq 'Docs' }
+    Check ($null -ne $title) 'frame: Docs title found'
+    if ($null -ne $title) {
+        $items = @(Get-Raw (Get-Window $title.El))
+        Section 'Docs frame' $items {
+            Check (Has $items { $_.Id -eq 'ChevronIcon' }) 'frame: chevron still there'
+            foreach ($id in 'LoadingProgressRing', 'HiddenFilesIcon', 'FileExtensionIcon') {
+                Check (-not (Has $items { $_.Id -eq $id })) "frame: $id gone"
+            }
+            Check (Has $items { $_.Name -eq 'a.txt' }) 'frame: file extensions shown (a.txt)'
+            Check (Has $items { $_.Name -eq 'hidden.txt' }) 'frame: hidden files shown (hidden.txt)'
+        }
+
+        # --- Frame title-bar menu ---
+        Click-El $title.El $true
+        $settingsItem = Wait-For { $_.Type -eq 'ControlType.MenuItem' -and $_.Name -eq 'Frame Settings' }
+        Check ($null -ne $settingsItem) 'frame menu: Frame Settings still there'
+        if ($null -ne $settingsItem) {
+            $menu = @(Get-Raw $walker.GetParent($settingsItem.El))
+            Section 'frame menu' $menu {
+                foreach ($name in 'Reload', 'Hidden files', 'File extensions') {
+                    Check (-not (Has $menu { $_.Name -eq $name })) "frame menu: $name gone"
+                }
+            }
+
+            # --- Frame Settings ---
+            Click-El $settingsItem.El
+            $keep = Wait-For { $_.Id -eq 'HideTitleBarIconsWhenInactive_CheckBox' }
+            Check ($null -ne $keep) 'Frame Settings: "Hide icons on inactive window" still there'
+            if ($null -ne $keep) {
+                $dialog = Get-Window $keep.El
+                $items = @(Get-Raw $dialog)
+                Section 'Frame Settings' $items {
+                    Check (Has $items { $_.Id -eq 'ShowShortcutArrowCheckBox' }) 'Frame Settings: shortcut arrow checkbox still there'
+                    foreach ($id in 'ShowFileExtensionIconCheckBox', 'ShowHiddenFilesIconCheckBox', 'ShowLastAccessedToFirstRowCheckBox') {
+                        Check (-not (Has $items { $_.Id -eq $id })) "Frame Settings: $id gone"
+                    }
+                }
+                Close-Window $dialog
+            }
+        }
+    }
+
+    # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer) ---
+    $tray = $null
+    foreach ($el in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+        try { if ($el.Current.Name -like 'deskportals*' -and $el.Current.ProcessId -ne $script:app.Id) { $tray = $el; break } } catch { }
+    }
+    Check ($null -ne $tray) 'tray: deskportals icon found'
+    if ($null -eq $tray) {
+        $bar = $root.FindFirst([System.Windows.Automation.TreeScope]::Children,
+            (New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'Shell_TrayWnd')))
+        if ($null -ne $bar) { Show-Tree @(Get-Raw $bar) 'taskbar' } else { Write-Host 'No taskbar (Shell_TrayWnd) on this runner' }
+    }
+    else {
+        Click-El $tray $true
+        $settingsButton = Wait-For { $_.Type -eq 'ControlType.MenuItem' -and $_.Name -eq 'Settings' }
+        Check ($null -ne $settingsButton) 'tray menu: Settings still there'
+        if ($null -ne $settingsButton) {
+            $menu = @(Get-Raw $walker.GetParent($settingsButton.El))
+            Section 'tray menu' $menu {
+                Check (-not (Has $menu { $_.Name -eq 'Visit github' })) 'tray menu: Visit github gone'
+                Check (-not (Has $menu { $_.Name -like 'version*' })) 'tray menu: version item gone'
+            }
+
+            # --- Settings window footer ---
+            Click-El $settingsButton.El
+            $about = Wait-For { $_.Id -eq 'AboutButton' }
+            Check ($null -ne $about) 'Settings: About button still there'
+            if ($null -ne $about) {
+                $items = @(Get-Raw (Get-Window $about.El))
+                Section 'Settings' $items {
+                    Check (-not (Has $items { $_.Id -eq 'KofiButtonImage' })) 'Settings: Ko-fi badge gone'
+                    Check (-not (Has $items { $_.Name -eq 'DragWin' })) 'Settings: DragWin tile gone'
+                    Check (-not (Has $items { $_.Name -eq 'Everything QS' })) 'Settings: Everything Quick Search tile gone'
+                    Check (-not (Has $items { $_.Name -like 'Made with*' })) 'Settings: "Made with" gone'
+                }
+
+                # --- About window ---
+                Click-El $about.El
+                $mit = Wait-For { $_.Name -eq 'Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License.' }
+                Check ($null -ne $mit) 'About: MIT notice shown'
+                if ($null -ne $mit) {
+                    $items = @(Get-Raw (Get-Window $mit.El))
+                    Section 'About' $items { Check (-not (Has $items { $_.Id -eq 'Profile_TextBlock' })) 'About: PinchToDebug link gone' }
+                }
+                else {
+                    Write-Host '--- top-level windows ---'
+                    $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { Write-Host "  '$($_.Current.Name)' pid=$($_.Current.ProcessId)" }
+                }
+            }
+        }
+    }
+}
+finally {
+    Get-Process deskportals -ErrorAction SilentlyContinue | Stop-Process -Force
+    Remove-Item $hidden -Force -ErrorAction SilentlyContinue
+}
+
+if ($script:failures.Count -gt 0) {
+    Write-Host "$($script:failures.Count) UI check(s) failed"
+    exit 1
+}
+Write-Host 'All UI checks passed'

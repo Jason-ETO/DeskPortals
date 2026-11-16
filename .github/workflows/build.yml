@@ -41,6 +41,11 @@ jobs:
         shell: pwsh
         run: ./ci/smoke-test.ps1 -PublishDir publish
 
+      # Runs after the smoke test and reuses its config.json. Windows PowerShell for UI Automation.
+      - name: UI checks (tray, Settings, About, frame menu, Frame Settings)
+        shell: powershell
+        run: ./ci/ui-check.ps1 -PublishDir publish
+
       - uses: actions/upload-artifact@v7
         with:
           name: deskportals-win-x64
