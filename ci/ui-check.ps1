@@ -167,7 +167,12 @@ try {
         $frameWindow = Get-Window $title.El
         $items = @(Get-Raw $frameWindow)
         Section 'Docs frame' $items {
-            $iconWidth = Get-RightIconWidth $frameWindow $title.El
+            # Retries: once, a passing window over the frame gave a false 100 px. The old icons stay at about 77 px.
+            for ($try = 0; $try -lt 3; $try++) {
+                $iconWidth = Get-RightIconWidth $frameWindow $title.El
+                if ($iconWidth -gt 0 -and $iconWidth -le 30) { break }
+                Start-Sleep -Seconds 3
+            }
             Check ($iconWidth -gt 0) "frame: chevron still there (icons on the right: $iconWidth px)"
             Check ($iconWidth -le 30) "frame: loading ring, hidden-files and file-extension icons gone (icons on the right: $iconWidth px)"
             if ($iconWidth -gt 30) { Show-WindowsOver $frameWindow.Current.BoundingRectangle }
@@ -176,8 +181,11 @@ try {
         }
 
         # --- Frame title-bar menu ---
-        Click-El $title.El $true
-        $settingsItem = Wait-For { $_.Type -eq 'ControlType.MenuItem' -and $_.Name -eq 'Frame Settings' }
+        for ($try = 0; $try -lt 3; $try++) {
+            Click-El $title.El $true
+            $settingsItem = Wait-For { $_.Type -eq 'ControlType.MenuItem' -and $_.Name -eq 'Frame Settings' } 5
+            if ($null -ne $settingsItem) { break }
+        }
         Check ($null -ne $settingsItem) 'frame menu: Frame Settings still there'
         if ($null -eq $settingsItem) { Show-WindowsOver $frameWindow.Current.BoundingRectangle }
         if ($null -ne $settingsItem) {
