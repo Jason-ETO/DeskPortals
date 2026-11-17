@@ -78,26 +78,6 @@
                           />
                         <Grid Margin="0,0,0,2" Visibility="{Binding DataContext.Instance.ShowDisplayName, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <Grid Visibility="{Binding IsNotRenaming, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-2.5,0,0"
-                           TextWrapping="Wrap" TextAlignment="Center" 
-                                 FontFamily="{DynamicResource ItemFont}"
-                           TextTrimming="{Binding TextTrimming}" 
-                           HorizontalAlignment="Center" MaxHeight="{Binding MaxHeight}" 
-                           Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                    <TextBlock.Effect>
-                                        <BlurEffect Radius="2" KernelType="Box"/>
-                                    </TextBlock.Effect>
-                                </TextBlock>
-                                <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-2.5,0,0"
-                                        FontFamily="{DynamicResource ItemFont}"
-                           TextWrapping="Wrap" TextAlignment="Center" 
-                           TextTrimming="{Binding TextTrimming}"  
-                             HorizontalAlignment="Center" MaxHeight="{Binding MaxHeight}" 
-                             Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                    <TextBlock.Effect>
-                                        <BlurEffect Radius="2" KernelType="Box"/>
-                                    </TextBlock.Effect>
-                                </TextBlock>
                                 <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-3,0,0"
                            TextWrapping="Wrap" TextAlignment="Center" 
                                         FontFamily="{DynamicResource ItemFont}"
@@ -210,7 +190,7 @@
                     </Grid>
                 </Grid>
             </Border>
-            <Border Effect="{StaticResource ImageGrayscaleEffect}" >
+            <Border x:Name="GrayscaleHost">
                 <Grid>
                     <Grid x:Name="showFolder">
                         <ui:DynamicScrollViewer Focusable="False" ScrollChanged="scrollViewer_ScrollChanged" x:Name="scrollViewer" IsTabStop="False" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0" >
@@ -268,15 +248,6 @@
                                                             <TextBlock FontSize="12" 
                                                                        Text="{Binding DisplayName}" 
                                                                        TextTrimming="CharacterEllipsis" 
-                                                                       TextWrapping="NoWrap" 
-                                                                       Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                                <TextBlock.Effect>
-                                                                    <BlurEffect Radius="2.5" KernelType="Box"/>
-                                                                </TextBlock.Effect>
-                                                            </TextBlock>
-                                                            <TextBlock FontSize="12" 
-                                                                       Text="{Binding DisplayName}" 
-                                                                       TextTrimming="CharacterEllipsis" 
                                                                        Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
 
                                                         </Grid>
@@ -327,14 +298,6 @@
                                                         <ColumnDefinition  MaxWidth="{Binding ActualWidth, ElementName=DateModifiedGridColumn}"/>
                                                     </Grid.ColumnDefinitions>
                                                     <Grid Grid.Column="0">
-                                                        <TextBlock FontSize="12"
-                                                                   Text="{Binding DateModified}" 
-                                                                   TextTrimming="CharacterEllipsis" 
-                                                                   Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                            <TextBlock.Effect>
-                                                                <BlurEffect Radius="2.5" KernelType="Box"/>
-                                                            </TextBlock.Effect>
-                                                        </TextBlock>
                                                         <TextBlock FontSize="12" Text="{Binding DateModified}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
@@ -348,15 +311,6 @@
                                             <DataTemplate >
                                                 <StackPanel Margin="0,00,00,17" >
                                                     <Canvas HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="{Binding ActualWidth, ElementName=SizeGridColumn}" >
-                                                        <TextBlock FontSize="12" 
-                                                                   Text="{Binding DisplaySize}"
-                                                                   Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                   Canvas.Right="{Binding ActualWidth, ElementName=SizeGridColumn, Converter={StaticResource OffsetConverter}}"
-                                                                   VerticalAlignment="Center">
-                                                            <TextBlock.Effect>
-                                                                <BlurEffect Radius="2.5" KernelType="Box"/>
-                                                            </TextBlock.Effect>
-                                                        </TextBlock>
                                                         <TextBlock FontSize="12" Text="{Binding DisplaySize}"
                                                                    Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                    Canvas.Right="{Binding ActualWidth, ElementName=SizeGridColumn, Converter={StaticResource OffsetConverter}}"

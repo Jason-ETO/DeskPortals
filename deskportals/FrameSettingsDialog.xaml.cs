@@ -31,7 +31,6 @@ namespace DeskPortals
         private bool _isValidFileFilterHideRegex = true;
         private bool _isValidListViewBackgroundColor = true;
         private bool _isValidListViewFontColor = true;
-        private bool _isValidListViewFontShadowColor = true;
         private bool _isValidShowOnVirtualDesktops = true;
         private bool _isReverting = false;
         private bool _initDone = false;
@@ -99,7 +98,6 @@ namespace DeskPortals
             TitleTextColorTextBox.Text = _instance.TitleTextColor;
             ListViewBackgroundColorTextBox.Text = _instance.ListViewBackgroundColor;
             ListViewFontColorTextBox.Text = _instance.ListViewFontColor;
-            ListViewFontShadowColorTextBox.Text = _instance.ListViewFontShadowColor;
             BorderColorTextBox.Text = _instance.BorderColor;
             ActiveBorderColorTextBox.Text = _instance.ActiveBorderColor;
             ActiveBackgroundColorTextBox.Text = _instance.ActiveBackgroundColor;
@@ -256,13 +254,12 @@ namespace DeskPortals
             _isValidTitleTextAlignment = TitleTextAlignmentComboBox.SelectedIndex >= 0;
             _isValidListViewBackgroundColor = TryParseColor(string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text, ListViewBackgroundColorTextBox);
             _isValidListViewFontColor = TryParseColor(string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text, ListViewFontColorTextBox);
-            _isValidListViewFontShadowColor = TryParseColor(string.IsNullOrEmpty(ListViewFontShadowColorTextBox.Text) ? "#000000" : ListViewFontShadowColorTextBox.Text, ListViewFontShadowColorTextBox);
 
             _isValidShowOnVirtualDesktops = ValidateVirtualDesktop(ShowOnVirtualDesktopTextBox.Text);
 
             if (_isValidTitleBarColor && _isValidTitleTextColor && _isValidTitleTextAlignment &&
                 _isValidBorderColor && _isValidActiveBorderColor && _isValidActiveBackgroundColor && _isValidActiveTitleTextColor && _isValidFileFilterRegex && _isValidFileFilterHideRegex &&
-                _isValidListViewBackgroundColor && _isValidListViewFontColor && _isValidListViewFontShadowColor &&
+                _isValidListViewBackgroundColor && _isValidListViewFontColor &&
                 _isValidShowOnVirtualDesktops)
             {
                 _instance.TitleBarColor = string.IsNullOrEmpty(TitleBarColorTextBox.Text) ? "#0C000000" : TitleBarColorTextBox.Text;
@@ -283,7 +280,6 @@ namespace DeskPortals
 
                 _instance.ListViewBackgroundColor = string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text;
                 _instance.ListViewFontColor = string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text;
-                _instance.ListViewFontShadowColor = string.IsNullOrEmpty(ListViewFontShadowColorTextBox.Text) ? "#000000" : ListViewFontShadowColorTextBox.Text;
                 _instance.Opacity = ((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)).A;
                 _instance.TitleFontSize = TitleFontSizeNumberBox.Value ?? 12;
 
@@ -314,7 +310,6 @@ namespace DeskPortals
                 TitleTextColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
                 ListViewBackgroundColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor));
                 ListViewFontColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewFontColor));
-                ListViewFontShadowColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewFontShadowColor));
                 BorderColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(BorderColorTextBox.Text, BorderColorTextBox) ? _instance.BorderColor : "#FFFFFF"));
                 ActiveBorderColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) ? _instance.ActiveBorderColor : "#FFFFFF"));
                 ActiveBackgroundColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) ? _instance.ActiveBackgroundColor : "#FFFFFF"));
@@ -391,7 +386,6 @@ namespace DeskPortals
                 _instance.TitleTextAlignment = _originalInstance.TitleTextAlignment;
                 _instance.ListViewBackgroundColor = _originalInstance.ListViewBackgroundColor;
                 _instance.ListViewFontColor = _originalInstance.ListViewFontColor;
-                _instance.ListViewFontShadowColor = _originalInstance.ListViewFontShadowColor;
                 _instance.Opacity = _originalInstance.Opacity;
                 _instance.TitleFontSize = _originalInstance.TitleFontSize;
                 _instance.TitleFontFamily = _originalInstance.TitleFontFamily;
@@ -468,7 +462,6 @@ namespace DeskPortals
                 TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
                 ListViewBackgroundColorTextBox.Text = _instance.ListViewBackgroundColor;
                 ListViewFontColorTextBox.Text = _instance.ListViewFontColor;
-                ListViewFontShadowColorTextBox.Text = _instance.ListViewFontShadowColor;
                 TitleFontSizeNumberBox.Value = _instance.TitleFontSize;
                 TitleTextAutoSuggestionBox.Text = _instance.TitleFontFamily;
                 ItemTextAutoSuggestionBox.Text = _instance.ItemFontFamily;
@@ -650,16 +643,6 @@ namespace DeskPortals
             OpenColorPicker(ListViewFontColorTextBox);
         }
 
-        private void ListViewFontShadowColorButton_Click(object sender, RoutedEventArgs e)
-        {
-            OpenColorPicker(ListViewFontShadowColorTextBox);
-        }
-
-        private void ListViewFontShadowColorTextBoxIcon_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            OpenColorPicker(ListViewFontShadowColorTextBox);
-        }
-
         private void ListViewFontColorTextBoxIcon_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             OpenColorPicker(ListViewFontColorTextBox);
@@ -729,7 +712,6 @@ namespace DeskPortals
                     TitleTextColorTextBox.Text = instance.TitleTextColor;
                     ListViewBackgroundColorTextBox.Text = instance.ListViewBackgroundColor;
                     ListViewFontColorTextBox.Text = instance.ListViewFontColor;
-                    ListViewFontShadowColorTextBox.Text = instance.ListViewFontShadowColor;
                     BorderColorTextBox.Text = instance.BorderColor;
                     ActiveBorderColorTextBox.Text = instance.ActiveBorderColor;
                     ActiveBackgroundColorTextBox.Text = instance.ActiveBackgroundColor;

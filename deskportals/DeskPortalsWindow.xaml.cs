@@ -1563,6 +1563,7 @@ namespace DeskPortals
 
             _grayscaleEffect = (GrayscaleEffect)FindResource("ImageGrayscaleEffect");
             _grayscaleEffect.Strength = Instance.GrayScaleEnabled ? Instance.MaxGrayScaleStrength : 0;
+            GrayscaleHost.Effect = _grayscaleEffect.Strength > 0 ? _grayscaleEffect : null;
 
             this.Width = instance.Width;
             this.Opacity = Instance.IdleOpacity;
@@ -1818,6 +1819,23 @@ namespace DeskPortals
                 Duration = TimeSpan.FromSeconds(0.1),
                 FillBehavior = FillBehavior.HoldEnd
             };
+            BeginGrayscaleAnimation(animation);
+        }
+
+        // The shader re-renders the whole file area on every frame, so it is attached only while it has an effect.
+        private void BeginGrayscaleAnimation(DoubleAnimation animation)
+        {
+            if (animation.To > 0)
+            {
+                GrayscaleHost.Effect = _grayscaleEffect;
+            }
+            else
+            {
+                animation.Completed += (_, _) =>
+                {
+                    if (_grayscaleEffect.Strength <= 0) GrayscaleHost.Effect = null;
+                };
+            }
             _grayscaleEffect.BeginAnimation(GrayscaleEffect.StrengthProperty, animation);
         }
         private void AnimateActiveColor(double animationSpeed)
@@ -1840,7 +1858,7 @@ namespace DeskPortals
                     FillBehavior = FillBehavior.HoldEnd
                 };
 
-                _grayscaleEffect.BeginAnimation(GrayscaleEffect.StrengthProperty, animation);
+                BeginGrayscaleAnimation(animation);
             }
             if (Instance.ActiveBorderEnabled)
             {
@@ -1935,10 +1953,8 @@ namespace DeskPortals
             var animation = new DoubleAnimation
             {
                 To = targetHeight,
-                Duration = animationSpeed == 0 ?
-                    TimeSpan.FromSeconds(0) :
-                    TimeSpan.FromSeconds(0.2 / animationSpeed),
-                EasingFunction = new QuadraticEase()
+                // Instant: animating the height of a transparent window lags (decision 2026-11-18).
+                Duration = TimeSpan.Zero
             };
             animation.Completed += (s, e) =>
             {
