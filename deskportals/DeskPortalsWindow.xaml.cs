@@ -42,9 +42,6 @@ using DragEventArgs = System.Windows.DragEventArgs;
 using File = System.IO.File;
 using ListView = Wpf.Ui.Controls.ListView;
 using ListViewItem = System.Windows.Controls.ListViewItem;
-using MenuItem = Wpf.Ui.Controls.MenuItem;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using Path = System.IO.Path;
 using Point = System.Drawing.Point;
@@ -130,20 +127,6 @@ namespace DeskPortals
         public DeskPortalsWindow WonRight = null;
         public DeskPortalsWindow WonLeft = null;
 
-        ContextMenu contextMenu = new ContextMenu();
-        MenuItem nameMenuItem;
-        MenuItem dateModifiedMenuItem;
-        MenuItem dateCreatedMenuItem;
-        MenuItem fileTypeMenuItem;
-        MenuItem fileSizeMenuItem;
-        MenuItem ascendingMenuItem;
-        MenuItem descendingMenuItem;
-        MenuItem CustomItemOrderMenuItem;
-        MenuItem CustomItemOrderEnabledMenuItem;
-        MenuItem folderOrderMenuItem;
-        MenuItem folderFirstMenuItem;
-        MenuItem folderLastMenuItem;
-        MenuItem folderNoneMenuItem;
 
         private string _fileCount;
         private int _folderCount = 0;
@@ -3791,69 +3774,116 @@ namespace DeskPortals
             KeepWindowBehind();
         }
 
-        private void UpdateIcons()
-        {
-            nameMenuItem.Icon = (Instance.SortBy == 1 || Instance.SortBy == 2)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            dateModifiedMenuItem.Icon = (Instance.SortBy == 3 || Instance.SortBy == 4)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            dateCreatedMenuItem.Icon = (Instance.SortBy == 5 || Instance.SortBy == 6)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            fileTypeMenuItem.Icon = (Instance.SortBy == 7 || Instance.SortBy == 8)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            fileSizeMenuItem.Icon = (Instance.SortBy == 9 || Instance.SortBy == 10)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            ascendingMenuItem.Icon = (Instance.SortBy % 2 != 0)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            descendingMenuItem.Icon = (Instance.SortBy % 2 == 0)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-
-            if (folderNoneMenuItem != null)
-            {
-                folderNoneMenuItem.Icon = (Instance.FolderOrder == 0)
-                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-            }
-            if (folderFirstMenuItem != null)
-            {
-                folderFirstMenuItem.Icon = (Instance.FolderOrder == 1)
-                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-            }
-            if (folderLastMenuItem != null)
-            {
-                folderLastMenuItem.Icon = (Instance.FolderOrder == 2)
-                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
-            }
-        }
         private void titleBar_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
-            contextMenu = new ContextMenu();
             if (_itemCurrentlyRenaming != null)
             {
                 _itemCurrentlyRenaming.IsRenaming = false;
             }
-            MenuItem frameSettings = new MenuItem
+            bool hasFolder = !(Instance.Folder == "empty" || string.IsNullOrEmpty(Instance.Folder));
+
+            // A native Windows menu, like Explorer's (decision 2026-11-18). Toggles are check marks,
+            // one-of-a-group choices are radio bullets.
+            using var menu = new NativeMenu();
+
+            var sortBy = menu.AddSubmenu(Lang.TitleBarContextMenu_Sortby);
+            var customOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_CustomItemOrder);
+            customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable, () =>
             {
-                Header = Lang.TitleBarContextMenu_FrameSettings,
-                Height = 34,
-                Icon = new SymbolIcon(SymbolRegular.Settings20)
-            };
-            frameSettings.Click += (s, args) =>
+                Instance.EnableCustomItemsOrder = !Instance.EnableCustomItemsOrder;
+                SortItems();
+            }, Instance.EnableCustomItemsOrder);
+            customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_DeleteOrder, () =>
+            {
+                Instance.CustomOrderFiles = null;
+                SortItems();
+            });
+            var folderOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_Sortby_FolderOrder);
+            folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_None, Instance.FolderOrder == 0, () => { Instance.FolderOrder = 0; SortItems(); });
+            folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_First, Instance.FolderOrder == 1, () => { Instance.FolderOrder = 1; SortItems(); });
+            folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_Last, Instance.FolderOrder == 2, () => { Instance.FolderOrder = 2; SortItems(); });
+            sortBy.AddSeparator();
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Name, Instance.SortBy == 1 || Instance.SortBy == 2, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 1) Instance.SortBy = 1;
+                else Instance.SortBy = 2;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_DateModified, Instance.SortBy == 3 || Instance.SortBy == 4, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 3) Instance.SortBy = 3;
+                else Instance.SortBy = 4;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_DateCreated, Instance.SortBy == 5 || Instance.SortBy == 6, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 5) Instance.SortBy = 5;
+                else Instance.SortBy = 6;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_FileType, Instance.SortBy == 7 || Instance.SortBy == 8, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 7) Instance.SortBy = 7;
+                else Instance.SortBy = 8;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_FileSize, Instance.SortBy == 9 || Instance.SortBy == 10, () =>
+            {
+                if (Instance.SortBy % 2 != 0 && Instance.SortBy != 9) Instance.SortBy = 9;
+                else Instance.SortBy = 10;
+                SortItems();
+            });
+            sortBy.AddSeparator();
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Ascending, Instance.SortBy % 2 != 0, () =>
+            {
+                if (Instance.SortBy % 2 == 0) Instance.SortBy -= 1;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Descending, Instance.SortBy % 2 == 0, () =>
+            {
+                if (Instance.SortBy % 2 != 0) Instance.SortBy += 1;
+                SortItems();
+            });
+
+            menu.AddSeparator();
+            menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
+            {
+                _isLocked = !_isLocked;
+                ToggleIsLocked();
+            });
+
+            // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
+            // then left to right); picking one moves the frame there at the same offset, clamped to fit.
+            var preferredScreen = menu.AddSubmenu(Lang.TitleBarContextMenu_PreferredScreen);
+            var monitors = MonitorService.GetMonitors();
+            var currentMonitor = Instance.MonitorAssignment == null ? null : DeskPortals.Core.Monitors.MonitorMatcher.Find(Instance.MonitorAssignment, monitors);
+            for (int i = 0; i < monitors.Count; i++)
+            {
+                var monitor = monitors[i];
+                preferredScreen.AddRadio($"{i + 1}. {monitor.Name} ({monitor.Bounds.Width}x{monitor.Bounds.Height})"
+                        + (monitor.Primary ? $" - {Lang.TitleBarContextMenu_PreferredScreen_Primary}" : ""),
+                    monitor == currentMonitor,
+                    () => MainWindow._controller.Monitors.AssignTo(this, monitor, Instance.OffsetX, Instance.OffsetY));
+            }
+            if (Instance.MonitorAssignment != null && currentMonitor == null)
+            {
+                // Parked: the preferred screen is unplugged; the frame returns to it when it comes back.
+                preferredScreen.Add($"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}", null, true);
+            }
+
+            if (hasFolder)
+            {
+                menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
+            }
+            bool gridShown = showFolder.Visibility == Visibility.Visible;
+            menu.Add(gridShown ? Lang.TitleBarContextMenu_GridView : Lang.TitleBarContextMenu_DetailsView, () =>
+            {
+                Instance.ShowInGrid = !Instance.ShowInGrid;
+                showFolderInGrid.Visibility = gridShown ? Visibility.Visible : Visibility.Hidden;
+                showFolder.Visibility = gridShown ? Visibility.Hidden : Visibility.Visible;
+            });
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
             {
                 bool itWasMin = _isMinimized;
                 if (itWasMin)
@@ -3870,102 +3900,25 @@ namespace DeskPortals
                     }
                     LoadFiles(_currentFolderPath);
                 }
-            };
+            });
 
-            // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
-            // then left to right); picking one moves the frame there at the same offset, clamped to fit.
-            MenuItem preferredScreen = new MenuItem
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
+            menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
+            if (Instance.CheckFolderSize)
             {
-                Header = Lang.TitleBarContextMenu_PreferredScreen,
-                Height = 34,
-                Icon = new SymbolIcon(SymbolRegular.Desktop20)
-            };
-            var monitors = MonitorService.GetMonitors();
-            var currentMonitor = Instance.MonitorAssignment == null ? null : DeskPortals.Core.Monitors.MonitorMatcher.Find(Instance.MonitorAssignment, monitors);
-            for (int i = 0; i < monitors.Count; i++)
-            {
-                var monitor = monitors[i];
-                MenuItem screenItem = new MenuItem
-                {
-                    Header = $"{i + 1}. {monitor.Name} ({monitor.Bounds.Width}x{monitor.Bounds.Height})"
-                        + (monitor.Primary ? $" - {Lang.TitleBarContextMenu_PreferredScreen_Primary}" : ""),
-                    Height = 34,
-                    Icon = monitor == currentMonitor
-                        ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                        : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent }
-                };
-                screenItem.Click += (s, args) => MainWindow._controller.Monitors.AssignTo(this, monitor, Instance.OffsetX, Instance.OffsetY);
-                preferredScreen.Items.Add(screenItem);
+                menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
             }
-            if (Instance.MonitorAssignment != null && currentMonitor == null)
+            menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
+
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_Remove, () =>
             {
-                // Parked: the preferred screen is unplugged; the frame returns to it when it comes back.
-                preferredScreen.Items.Add(new MenuItem
-                {
-                    Header = $"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}",
-                    Height = 34,
-                    IsEnabled = false,
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                });
-            }
-
-            MenuItem lockFrame = new MenuItem
-            {
-                Header = Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame,
-                Height = 34,
-                Icon = Instance.IsLocked ? new SymbolIcon(SymbolRegular.LockClosed20) : new SymbolIcon(SymbolRegular.LockOpen20)
-            };
-            lockFrame.Click += (s, args) =>
-            {
-                _isLocked = !_isLocked;
-                ToggleIsLocked();
-                //WindowChrome.SetWindowChrome(this, Instance.IsLocked ?
-                //new WindowChrome
-                //{
-                //    ResizeBorderThickness = new Thickness(0),
-                //    CaptionHeight = 0
-                //}
-                //: _isOnBottom ?
-                //    new WindowChrome
-                //    {
-                //        GlassFrameThickness = new Thickness(5),
-                //        CaptionHeight = 0,
-                //        ResizeBorderThickness = new Thickness(5, Instance.Minimized ? 0 : 5, 5, 0),
-                //        CornerRadius = new CornerRadius(5)
-                //    } :
-                //    new WindowChrome
-                //    {
-                //        GlassFrameThickness = new Thickness(5),
-                //        CaptionHeight = 0,
-                //        ResizeBorderThickness = new Thickness(5, 0, 5, Instance.Minimized ? 0 : 5),
-                //        CornerRadius = new CornerRadius(5)
-                //    }
-                //);
-
-            };
-
-            MenuItem exitItem = new MenuItem
-            {
-                Header = Lang.TitleBarContextMenu_Remove,
-                Height = 34,
-                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFFC6060")),
-                Icon = new SymbolIcon(SymbolRegular.Delete20)
-
-            };
-
-            exitItem.Click += async (s, args) =>
-            {
-                var dialog = new MessageBox
-                {
-                    Title = Lang.TitleBarContextMenu_RemoveMessageBox_Title,
-                    Content = Lang.TitleBarContextMenu_RemoveMessageBox_Content,
-                    PrimaryButtonText = Lang.TitleBarContextMenu_RemoveMessageBox_Yes,
-                    CloseButtonText = Lang.TitleBarContextMenu_RemoveMessageBox_No
-                };
-
-                var result = await dialog.ShowDialogAsync();
-
-                if (result == MessageBoxResult.Primary)
+                var result = System.Windows.MessageBox.Show(
+                    Lang.TitleBarContextMenu_RemoveMessageBox_Content,
+                    Lang.TitleBarContextMenu_RemoveMessageBox_Title,
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+                if (result == System.Windows.MessageBoxResult.Yes)
                 {
                     MainWindow._controller.RemoveInstance(Instance, this);
                     if (Instance.IsShortcutsOnly)
@@ -3973,251 +3926,18 @@ namespace DeskPortals
                         Directory.Delete(Instance.Folder, true);
                     }
                     this.Close();
-
                 }
-            };
+            });
 
-            MenuItem sortByMenuItem = new MenuItem
+            _contextMenuIsOpen = true;
+            try
             {
-                Header = Lang.TitleBarContextMenu_Sortby,
-                Height = 34,
-                Icon = new SymbolIcon(SymbolRegular.ArrowSort20)
-            };
-            nameMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_Name, Height = 34, StaysOpenOnClick = true };
-            dateModifiedMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_DateModified, Height = 34, StaysOpenOnClick = true };
-            dateCreatedMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_DateCreated, Height = 34, StaysOpenOnClick = true };
-            fileTypeMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_FileType, Height = 34, StaysOpenOnClick = true };
-            fileSizeMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_FileSize, Height = 34, StaysOpenOnClick = true };
-            ascendingMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_Ascending, Height = 34, StaysOpenOnClick = true };
-            descendingMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_Descending, Height = 34, StaysOpenOnClick = true };
-
-
-
-            nameMenuItem.Click += async (s, args) =>
-            {
-                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 1) Instance.SortBy = 1;
-                else Instance.SortBy = 2;
-                UpdateIcons();
-                SortItems();
-            };
-            dateModifiedMenuItem.Click += async (s, args) =>
-            {
-                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 3) Instance.SortBy = 3;
-                else Instance.SortBy = 4;
-                UpdateIcons();
-                SortItems();
-            };
-
-            dateCreatedMenuItem.Click += async (s, args) =>
-            {
-                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 5) Instance.SortBy = 5;
-                else Instance.SortBy = 6;
-                UpdateIcons();
-                SortItems();
-            };
-            fileTypeMenuItem.Click += async (s, args) =>
-            {
-                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 7) Instance.SortBy = 7;
-                else Instance.SortBy = 8;
-                UpdateIcons();
-                SortItems();
-            };
-            fileSizeMenuItem.Click += (s, args) =>
-            {
-                if (Instance.SortBy % 2 != 0 && Instance.SortBy != 9) Instance.SortBy = 9;
-                else Instance.SortBy = 10;
-                UpdateIcons();
-                SortItems();
-            };
-
-            ascendingMenuItem.Click += async (s, args) =>
-            {
-                if (Instance.SortBy % 2 == 0) Instance.SortBy -= 1;
-                UpdateIcons();
-                SortItems();
-            };
-
-            descendingMenuItem.Click += async (s, args) =>
-            {
-                if (Instance.SortBy % 2 != 0) Instance.SortBy += 1;
-                UpdateIcons();
-                SortItems();
-            };
-
-            MenuItem FrameInfoItem = new MenuItem
-            {
-                StaysOpenOnClick = true,
-                IsEnabled = false,
-            };
-            TextBlock InfoText = new TextBlock
-            {
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-            };
-
-            InfoText.Inlines.Add(new Run(Lang.TitleBarContextMenu_Info_Files) { Foreground = Brushes.White });
-            InfoText.Inlines.Add(new Run($"{_fileCount}") { Foreground = Brushes.CornflowerBlue });
-            InfoText.Inlines.Add(new Run("\n"));
-
-            InfoText.Inlines.Add(new Run(Lang.TitleBarContextMenu_Info_Folders) { Foreground = Brushes.White });
-            InfoText.Inlines.Add(new Run($"{_folderCount}") { Foreground = Brushes.CornflowerBlue });
-            InfoText.Inlines.Add(new Run("\n"));
-            if (Instance.CheckFolderSize)
-            {
-                InfoText.Inlines.Add(new Run(Lang.TitleBarContextMenu_Info_FolderSize) { Foreground = Brushes.White });
-                InfoText.Inlines.Add(new Run($"{_folderSize}") { Foreground = Brushes.CornflowerBlue });
-                InfoText.Inlines.Add(new Run("\n"));
+                menu.Show(new WindowInteropHelper(this).Handle);
             }
-
-            InfoText.Inlines.Add(new Run(Lang.TitleBarContextMenu_Info_LastUpdated) { Foreground = Brushes.White });
-            InfoText.Inlines.Add(new Run($"{_lastUpdated.ToString("hh:mm tt")}") { Foreground = Brushes.CornflowerBlue });
-
-            FrameInfoItem.Header = InfoText;
-
-            CustomItemOrderMenuItem = new MenuItem
+            finally
             {
-                Header = Lang.TitleBarContextMenu_CustomItemOrder,
-                Height = 36,
-                StaysOpenOnClick = true,
-                Icon = new SymbolIcon { Symbol = SymbolRegular.Star20 }
-            };
-
-            MenuItem CustomItemOrder_Delete_MenuItem = new MenuItem
-            {
-                Header = Lang.TitleBarContextMenu_CustomItemOrder_DeleteOrder,
-                Height = 34,
-                Icon = new SymbolIcon { Symbol = SymbolRegular.Delete20 }
-            };
-            CustomItemOrder_Delete_MenuItem.Click += (s, args) =>
-            {
-                Instance.CustomOrderFiles = null;
-                SortItems();
-            };
-            ToggleSwitch CustomItemOrder_ToggleSwitch = new ToggleSwitch
-            {
-                IsChecked = Instance.EnableCustomItemsOrder,
-                Content = Instance.EnableCustomItemsOrder ? Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable : Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable,
-                Height = 20,
-            };
-            CustomItemOrder_ToggleSwitch.Click += (s, args) =>
-            {
-                Instance.EnableCustomItemsOrder = !Instance.EnableCustomItemsOrder;
-                CustomItemOrder_ToggleSwitch.Content = Instance.EnableCustomItemsOrder ?
-                    Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable : Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable;
-                SortItems();
-            };
-            CustomItemOrderMenuItem.Items.Add(CustomItemOrder_ToggleSwitch);
-            CustomItemOrderMenuItem.Items.Add(CustomItemOrder_Delete_MenuItem);
-
-            folderOrderMenuItem = new MenuItem
-            {
-                Header = Lang.TitleBarContextMenu_Sortby_FolderOrder,
-                Height = 36,
-                StaysOpenOnClick = true,
-                Icon = new SymbolIcon { Symbol = SymbolRegular.Folder20 }
-            };
-
-            folderNoneMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_FolderIder_None, Height = 34, StaysOpenOnClick = true };
-            folderFirstMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_FolderIder_First, Height = 34, StaysOpenOnClick = true };
-            folderLastMenuItem = new MenuItem { Header = Lang.TitleBarContextMenu_Sortby_FolderIder_Last, Height = 34, StaysOpenOnClick = true };
-
-            folderNoneMenuItem.Click += (s, args) =>
-            {
-                Instance.FolderOrder = 0;
-                UpdateIcons();
-                SortItems();
-            };
-            folderFirstMenuItem.Click += (s, args) =>
-            {
-                Instance.FolderOrder = 1;
-                UpdateIcons();
-                SortItems();
-            };
-            folderLastMenuItem.Click += (s, args) =>
-            {
-                Instance.FolderOrder = 2;
-                UpdateIcons();
-                SortItems();
-            };
-
-            UpdateIcons();
-
-            MenuItem openInExplorerMenuItem = new MenuItem
-            {
-                Header = Lang.TitleBarContextMenu_OpenFolder,
-                Icon = new SymbolIcon { Symbol = SymbolRegular.FolderOpen20 }
-            };
-            openInExplorerMenuItem.Visibility = (Instance.Folder == "empty" || string.IsNullOrEmpty(Instance.Folder)) ? Visibility.Collapsed : Visibility.Visible;
-            openInExplorerMenuItem.Click += (_, _) => { OpenFolder(); };
-
-
-            MenuItem changeItemView = new MenuItem
-            {
-                Header = Lang.TitleBarContextMenu_ChangeView
-            };
-            if (showFolder.Visibility == Visibility.Visible)
-            {
-                changeItemView.Header = Lang.TitleBarContextMenu_GridView;
-                changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.Grid20 };
+                _contextMenuIsOpen = false;
             }
-            else
-            {
-                changeItemView.Header = Lang.TitleBarContextMenu_DetailsView;
-                changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.AppsList20 };
-            }
-            changeItemView.Click += (_, _) =>
-            {
-                if (showFolder.Visibility == Visibility.Visible)
-                {
-                    changeItemView.Header = Lang.TitleBarContextMenu_GridView;
-                    changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.Grid20 };
-                    showFolderInGrid.Visibility = Visibility.Visible;
-                    showFolder.Visibility = Visibility.Hidden;
-                    Instance.ShowInGrid = !Instance.ShowInGrid;
-                }
-                else
-                {
-                    Instance.ShowInGrid = !Instance.ShowInGrid;
-                    showFolder.Visibility = Visibility.Visible;
-                    showFolderInGrid.Visibility = Visibility.Hidden;
-                    changeItemView.Header = Lang.TitleBarContextMenu_DetailsView;
-                    changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.AppsList20 };
-                }
-            };
-
-            folderOrderMenuItem.Items.Add(folderNoneMenuItem);
-            folderOrderMenuItem.Items.Add(folderFirstMenuItem);
-            folderOrderMenuItem.Items.Add(folderLastMenuItem);
-
-
-            sortByMenuItem.Items.Add(CustomItemOrderMenuItem);
-            sortByMenuItem.Items.Add(folderOrderMenuItem);
-            sortByMenuItem.Items.Add(new Separator());
-            sortByMenuItem.Items.Add(nameMenuItem);
-            sortByMenuItem.Items.Add(dateModifiedMenuItem);
-            sortByMenuItem.Items.Add(dateCreatedMenuItem);
-            sortByMenuItem.Items.Add(fileTypeMenuItem);
-            sortByMenuItem.Items.Add(fileSizeMenuItem);
-            sortByMenuItem.Items.Add(new Separator());
-            sortByMenuItem.Items.Add(ascendingMenuItem);
-            sortByMenuItem.Items.Add(descendingMenuItem);
-
-            contextMenu.Items.Add(sortByMenuItem);
-            contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(lockFrame);
-            contextMenu.Items.Add(preferredScreen);
-            contextMenu.Items.Add(openInExplorerMenuItem);
-            contextMenu.Items.Add(changeItemView);
-            contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(frameSettings);
-            contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(FrameInfoItem);
-            contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(exitItem);
-
-            contextMenu.IsOpen = true;
         }
 
         private void Window_StateChanged(object sender, EventArgs e)
@@ -4416,7 +4136,6 @@ namespace DeskPortals
             }
 
             if (_contextMenuIsOpen
-                || contextMenu.IsOpen
                 || (_isDragging && (GetAsyncKeyState(0x01) & 0x8000) != 0)) return true;
             if (!_contextMenuIsOpen)
             {
