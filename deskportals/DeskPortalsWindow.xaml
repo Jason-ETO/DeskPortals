@@ -52,12 +52,14 @@
         <local:OffsetConverter x:Key="OffsetConverter"/>
         <local:IconSizeToHeightWidthConverter x:Key="IconSizeToHeightWidthConverter"/>
         <local:ShowDisplayNameToItemWidthConverter x:Key="ShowDisplayNameToItemWidthConverter"/>
+        <local:ItemBackgroundToBorderConverter x:Key="ItemBackgroundToBorderConverter"/>
         <shader:GrayscaleEffect x:Key="ImageGrayscaleEffect" />
         <FontFamily x:Key="ItemFont">Segoe UI</FontFamily>
 
         <!-- DataTemplate to display each file item -->
         <DataTemplate x:Key="FileItemTemplate">
-            <Border Background="{Binding Background}" Margin="4,0,0,5" CornerRadius="5"
+            <Border Background="{Binding Background}" Margin="4,0,0,5" CornerRadius="0"
+            BorderBrush="{Binding Background, Converter={StaticResource ItemBackgroundToBorderConverter}}"
             MouseLeftButtonDown="FileItem_LeftMouseButtonDown"
             MouseEnter="FileItem_MouseEnter" MouseLeave="FileItem_MouseLeave"
             BorderThickness="1" MouseRightButtonDown="FileItem_RightClick">
@@ -78,6 +80,17 @@
                           />
                         <Grid Margin="0,0,0,2" Visibility="{Binding DataContext.Instance.ShowDisplayName, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <Grid Visibility="{Binding IsNotRenaming, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <!-- Desktop-icon text shadow: a black copy 1 px down and right, no effect (no extra render pass). -->
+                                <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-3,0,0"
+                           TextWrapping="Wrap" TextAlignment="Center" 
+                                        FontFamily="{DynamicResource ItemFont}"
+                           TextTrimming="{Binding TextTrimming}"  
+                           HorizontalAlignment="Center" MaxHeight="{Binding MaxHeight}"
+                           Foreground="#B0000000">
+                                    <TextBlock.RenderTransform>
+                                        <TranslateTransform X="1" Y="1"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
                                 <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-3,0,0"
                            TextWrapping="Wrap" TextAlignment="Center" 
                                         FontFamily="{DynamicResource ItemFont}"
