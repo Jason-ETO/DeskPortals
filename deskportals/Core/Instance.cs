@@ -349,7 +349,7 @@ public class Instance : INotifyPropertyChanged
 
     public bool ShowHiddenFiles
     {
-        get => _showHiddenFiles;
+        get => true; // Always on: the hidden-files toggles were removed in the UI review (2026-11-16).
         set
         {
             if (_showHiddenFiles != value)
@@ -361,7 +361,7 @@ public class Instance : INotifyPropertyChanged
     }
     public bool LastAccesedToFirstRow
     {
-        get => _lastAccesedToFirstRow;
+        get => false; // Always off: the last accessed row was removed in the UI review (2026-11-16).
         set
         {
             if (_lastAccesedToFirstRow != value)
@@ -385,7 +385,7 @@ public class Instance : INotifyPropertyChanged
     }
     public bool ShowFileExtension
     {
-        get => _showFileExtension;
+        get => true; // Always on: the file-extension toggles were removed in the UI review (2026-11-16).
         set
         {
             if (_showFileExtension != value)

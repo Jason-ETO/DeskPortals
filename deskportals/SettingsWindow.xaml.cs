@@ -1,5 +1,4 @@
 ﻿using DeskPortals.Core.Config;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -19,12 +18,6 @@ namespace DeskPortals
         public SettingsWindow(InstanceController controller, MainWindow window)
         {
             InitializeComponent();
-
-            DragWinBorder.MouseEnter += (_, _) => DragWinBorder.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
-            DragWinBorder.MouseLeave += (_, _) => DragWinBorder.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
-
-            EQSBorder.MouseEnter += (_, _) => EQSBorder.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
-            EQSBorder.MouseLeave += (_, _) => EQSBorder.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
 
             this.LocationChanged += Window_LocationChanged;
             this.MinHeight = 0;
@@ -139,18 +132,6 @@ namespace DeskPortals
             _window.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;
         }
 
-        private void KofiButtonImage_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            try
-            {
-                ProcessStartInfo sInfo = new ProcessStartInfo($"https://ko-fi.com/J3J61PAH6H") { UseShellExecute = true };
-                _ = Process.Start(sInfo);
-            }
-            catch
-            {
-            }
-        }
-
         private void ReloadAllFramesButton_Click(object sender, RoutedEventArgs e)
         {
             ReloadAllFramesButton.IsEnabled = false;
@@ -163,34 +144,6 @@ namespace DeskPortals
             ReloadAllFramesButton.IsEnabled = true;
         }
 
-        private void DragWinBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            if (e.ClickCount == 2)
-            {
-                try
-                {
-                    ProcessStartInfo sInfo = new ProcessStartInfo($"https://github.com/PinchToDebug/DragWin") { UseShellExecute = true };
-                    _ = Process.Start(sInfo);
-                }
-                catch
-                {
-                }
-            }
-        }
-        private void EQSBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            if (e.ClickCount == 2)
-            {
-                try
-                {
-                    ProcessStartInfo sInfo = new ProcessStartInfo($"https://github.com/PinchToDebug/EverythingQuickSearch") { UseShellExecute = true };
-                    _ = Process.Start(sInfo);
-                }
-                catch
-                {
-                }
-            }
-        }
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new AboutWindow(this.Top, this.Left, this.Height, this.Width);

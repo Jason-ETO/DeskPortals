@@ -118,8 +118,6 @@ namespace DeskPortals
             FileFilterHideRegexTextBox.Text = _instance.FileFilterHideRegex;
             TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
 
-            ShowFileExtensionIconCheckBox.IsChecked = _instance.ShowFileExtensionIcon;
-            ShowHiddenFilesIconCheckBox.IsChecked = _instance.ShowHiddenFilesIcon;
             ShowDisplayNameCheckBox.IsChecked = _instance.ShowDisplayName;
             HideTitleBarIconsWhenInactive_CheckBox.IsChecked = _instance.HideTitleBarIconsWhenInactive;
             SnapWidthToIconWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth;
@@ -129,7 +127,6 @@ namespace DeskPortals
             ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
             FolderOpenInsideFrameCheckBox.IsChecked = _instance.FolderOpenInsideFrame;
             CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
-            ShowLastAccessedToFirstRowCheckBox.IsChecked = _instance.LastAccesedToFirstRow;
 
             TitleTextAutoSuggestionBox.Text = _instance.TitleFontFamily;
             ItemTextAutoSuggestionBox.Text = _instance.ItemFontFamily;
@@ -487,7 +484,6 @@ namespace DeskPortals
                 SnapWidthToIconWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth;
                 SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
 
-                ShowLastAccessedToFirstRowCheckBox.IsChecked = _instance.LastAccesedToFirstRow;
 
 
                 ShowOnVirtualDesktopTextBox.Text = _instance.ShowOnVirtualDesktops != null
@@ -557,22 +553,9 @@ namespace DeskPortals
             this.DialogResult = true;
         }
 
-        private void ShowFileExtensionIconCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.ShowFileExtensionIcon = ShowFileExtensionIconCheckBox.IsChecked ?? false;
-            _frame.UpdateIconVisibility();
-        }
-
-        private void ShowHiddenFilesIconCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.ShowHiddenFilesIcon = ShowHiddenFilesIconCheckBox.IsChecked ?? false;
-            _frame.UpdateIconVisibility();
-        }
-
         private void ShowDisplayNameCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             _instance.ShowDisplayName = ShowDisplayNameCheckBox.IsChecked ?? true;
-            _frame.UpdateIconVisibility();
         }
         private void HideTitleBarIconsWhenInactive_CheckBox_Checked(object sender, RoutedEventArgs e)
         {
@@ -638,16 +621,6 @@ namespace DeskPortals
         private void CheckFolderSizeCheckBox_Uncheckked(object sender, RoutedEventArgs e)
         {
             _instance.CheckFolderSize = false;
-        }
-        private void ShowLastAccessedToFirstRowCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.LastAccesedToFirstRow = true;
-            _frame.SortItems();
-        }
-        private void ShowLastAccessedToFirstRowCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            _instance.LastAccesedToFirstRow = false;
-            _frame.SortItems();
         }
         private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
         {
@@ -773,7 +746,6 @@ namespace DeskPortals
                     ShowShortcutArrowCheckBox.IsChecked = instance.ShowShortcutArrow;
                     FolderOpenInsideFrameCheckBox.IsChecked = instance.FolderOpenInsideFrame;
                     CheckFolderSizeCheckBox.IsChecked = instance.CheckFolderSize;
-                    ShowLastAccessedToFirstRowCheckBox.IsChecked = instance.LastAccesedToFirstRow;
 
                 };
                 contextMenu.Items.Add(menuItem);

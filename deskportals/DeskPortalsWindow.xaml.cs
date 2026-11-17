@@ -553,10 +553,6 @@ namespace DeskPortals
                     await Task.Delay(500, token);
                     if (!token.IsCancellationRequested)
                     {
-                        Dispatcher.Invoke(() =>
-                        {
-                            LoadingProgressRingFade(true);
-                        });
                         foreach (var item in FileItems)
                         {
                             item.Thumbnail = await GetThumbnailAsync(item.FullPath!);
@@ -564,14 +560,6 @@ namespace DeskPortals
                         Dispatcher.Invoke(() =>
                         {
                             FileWrapPanel.Items.Refresh();
-                            Task.Run(async () =>
-                            {
-                                await Task.Delay(200, token);
-                                Dispatcher.Invoke(() =>
-                                {
-                                    LoadingProgressRingFade(false);
-                                });
-                            });
                         });
                     }
                 });
@@ -1620,7 +1608,6 @@ namespace DeskPortals
             }
             else if (!instance.IsFolderMissing)
             {
-                LoadingProgressRing.Visibility = Visibility.Visible;
                 LoadFiles(instance.Folder);
                 title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
 
@@ -1802,19 +1789,6 @@ namespace DeskPortals
             HandleWindowMove(false);
         }
 
-        private void ToggleFileExtension_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            ToggleFileExtension();
-            LoadFiles(_currentFolderPath);
-            UpdateFileExtensionIcon();
-        }
-
-        private void ToggleHiddenFiles_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            ToggleHiddenFiles();
-            LoadFiles(_currentFolderPath);
-            UpdateHiddenFilesIcon();
-        }
         private void OpenFolder()
         {
             try
@@ -1823,29 +1797,6 @@ namespace DeskPortals
             }
             catch
             { }
-        }
-        private void UpdateFileExtensionIcon()
-        {
-            if (Instance.ShowFileExtension)
-            {
-                FileExtensionIcon.Symbol = SymbolRegular.DocumentSplitHint24;
-            }
-            else
-            {
-                FileExtensionIcon.Symbol = SymbolRegular.DocumentSplitHintOff24;
-            }
-        }
-
-        private void UpdateHiddenFilesIcon()
-        {
-            if (Instance.ShowHiddenFiles)
-            {
-                HiddenFilesIcon.Symbol = SymbolRegular.Eye24;
-            }
-            else
-            {
-                HiddenFilesIcon.Symbol = SymbolRegular.EyeOff24;
-            }
         }
         public void AnimateWindowOpacity(double value, double animationSpeed)
         {
@@ -2207,7 +2158,6 @@ namespace DeskPortals
         //    this._keepOnBottom = keepOnBottom;
         //}
 
-        private void ToggleHiddenFiles() => Instance.ShowHiddenFiles = !Instance.ShowHiddenFiles;
         private void ToggleIsLocked()
         {
             Instance.IsLocked = !Instance.IsLocked;
@@ -2236,7 +2186,6 @@ namespace DeskPortals
             this.Width += 1;
             this.Width -= 1;
         }
-        private void ToggleFileExtension() => Instance.ShowFileExtension = !Instance.ShowFileExtension;
 
         // Used by the control API (deskportals-cli). Positions and sizes are in DIPs.
         public void MoveTo(double x, double y)
@@ -2307,13 +2256,11 @@ namespace DeskPortals
                 {
                     return;
                 }
-                LoadingProgressRingFade(true);
 
                 var fileEntries = await Task.Run(() =>
                 {
                     if (loadFiles_cts.IsCancellationRequested)
                     {
-                        LoadingProgressRingFade(false);
                         return new List<FileSystemInfo>();
                     }
                     var dirInfo = new DirectoryInfo(path);
@@ -2337,7 +2284,6 @@ namespace DeskPortals
 
                 if (loadFiles_cts.IsCancellationRequested)
                 {
-                    LoadingProgressRingFade(false);
                     return;
                 }
                 if (Instance.LastAccesedToFirstRow)
@@ -2367,14 +2313,12 @@ namespace DeskPortals
                 {
                     if (loadFiles_cts.IsCancellationRequested)
                     {
-                        LoadingProgressRingFade(false);
                         return;
                     }
                     for (int i = FileItems.Count - 1; i >= 0; i--)  // Remove item that no longer exist
                     {
                         if (loadFiles_cts.IsCancellationRequested)
                         {
-                            LoadingProgressRingFade(false);
                             return;
                         }
                         if (!fileNames.Contains(Path.GetFileName(FileItems[i].FullPath!)))
@@ -2387,7 +2331,6 @@ namespace DeskPortals
                     {
                         if (loadFiles_cts.IsCancellationRequested)
                         {
-                            LoadingProgressRingFade(false);
                             return;
                         }
 
@@ -2471,49 +2414,14 @@ namespace DeskPortals
                         _fileCount += $" ({hiddenCount} hidden)";
                     }
                     SortItems();
-                    await Task.Run(async () =>
-                    {
-                        await Task.Delay(200);
-                        Dispatcher.Invoke(() =>
-                        {
-                            LoadingProgressRingFade(false);
-                        });
-                    });
                     Debug.WriteLine("LOADEDDDDDDDD");
                 });
             }
             catch (OperationCanceledException)
             {
-                LoadingProgressRingFade(false);
                 Debug.WriteLine("LoadFiles was canceled.");
             }
         }
-        private void LoadingProgressRingFade(bool showLoading)
-        {
-            Storyboard fadeOut = (Storyboard)this.Resources["FadeOutLoadingProgressRingStoryboard"];
-            Storyboard fadeIn = (Storyboard)this.Resources["FadeInLoadingProgressRingStoryboard"];
-
-            if (showLoading)
-            {
-                LoadingProgressRing.IsIndeterminate = true;
-                fadeIn.Begin();
-            }
-            else
-            {
-                try
-                {
-                    fadeOut.Completed += (s, e) =>
-                    {
-                        fadeOut.Completed -= (s, e) => { }; // cleanup
-                        LoadingProgressRing.IsIndeterminate = false;
-                    };
-                }
-                catch { }
-
-                fadeOut.Begin();
-            }
-        }
-
         public void TitleBarIconsFadeAnimation(bool show)
         {
             Storyboard fadeIn = (Storyboard)this.Resources["FadeIn_titleBarIcons_Storyboard"];
@@ -2704,7 +2612,6 @@ namespace DeskPortals
                                 DataContext = this;
                                 InitializeFileWatchers();
                                 showFolder.Visibility = Visibility.Visible;
-                                LoadingProgressRing.Visibility = Visibility.Visible;
                                 addFolder.Visibility = Visibility.Hidden;
 
                             }
@@ -2769,7 +2676,6 @@ namespace DeskPortals
                             DataContext = this;
                             InitializeFileWatchers();
                             showFolder.Visibility = Visibility.Visible;
-                            LoadingProgressRing.Visibility = Visibility.Visible;
                             addFolder.Visibility = Visibility.Hidden;
 
                         }
@@ -3638,9 +3544,6 @@ namespace DeskPortals
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            UpdateFileExtensionIcon();
-            UpdateHiddenFilesIcon();
-            UpdateIconVisibility();
             AnimateChevron(_isMinimized, true, 0.01); // When 0 docked window won't open
             KeepWindowBehind();
             bool toBlur = true;
@@ -3916,15 +3819,6 @@ namespace DeskPortals
             {
                 _itemCurrentlyRenaming.IsRenaming = false;
             }
-            ToggleSwitch toggleHiddenFiles = new ToggleSwitch { Content = Lang.TitleBarContextMenu_HiddenFiles };
-            toggleHiddenFiles.Click += (s, args) => { ToggleHiddenFiles(); LoadFiles(_currentFolderPath); };
-
-            ToggleSwitch toggleFileExtension = new ToggleSwitch { Content = Lang.TitleBarContextMenu_FileExtensions };
-            toggleFileExtension.Click += (_, _) => { ToggleFileExtension(); LoadFiles(_currentFolderPath); };
-
-            toggleHiddenFiles.IsChecked = Instance.ShowHiddenFiles;
-            toggleFileExtension.IsChecked = Instance.ShowFileExtension;
-
             MenuItem frameSettings = new MenuItem
             {
                 Header = Lang.TitleBarContextMenu_FrameSettings,
@@ -3949,22 +3843,6 @@ namespace DeskPortals
                     LoadFiles(_currentFolderPath);
                 }
             };
-
-            MenuItem reloadItems = new MenuItem
-            {
-                Header = Lang.TitleBarContextMenu_Reload,
-                Height = 34,
-                Icon = new SymbolIcon(SymbolRegular.ArrowSync20)
-            };
-            reloadItems.Click += (s, args) =>
-            {
-                FileItems.Clear();
-                LoadFiles(Instance.Folder);
-                _currentFolderPath = Instance.Folder;
-                InitializeFileWatchers();
-
-            };
-            reloadItems.Visibility = (Instance.Folder == "empty" || string.IsNullOrEmpty(Instance.Folder)) ? Visibility.Collapsed : Visibility.Visible;
 
             // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
             // then left to right); picking one moves the frame there at the same offset, clamped to fit.
@@ -4302,12 +4180,8 @@ namespace DeskPortals
             contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(lockFrame);
             contextMenu.Items.Add(preferredScreen);
-            contextMenu.Items.Add(reloadItems);
             contextMenu.Items.Add(openInExplorerMenuItem);
             contextMenu.Items.Add(changeItemView);
-            contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(toggleHiddenFiles);
-            contextMenu.Items.Add(toggleFileExtension);
             contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(frameSettings);
             contextMenu.Items.Add(new Separator());
@@ -4526,18 +4400,6 @@ namespace DeskPortals
                 return false;
             }
             return false;
-        }
-
-        public void UpdateIconVisibility()
-        {
-            if (FileExtensionIcon != null)
-            {
-                FileExtensionIconGrid.Visibility = Instance.ShowFileExtensionIcon ? Visibility.Visible : Visibility.Collapsed;
-            }
-            if (HiddenFilesIcon != null)
-            {
-                HiddenFilesIconGrid.Visibility = Instance.ShowHiddenFilesIcon ? Visibility.Visible : Visibility.Collapsed;
-            }
         }
 
         private void Window_MouseLeave(object sender, MouseEventArgs e)
