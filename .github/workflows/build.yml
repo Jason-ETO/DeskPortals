@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write   # replace the 'latest' prerelease on master
     steps:
       - uses: actions/checkout@v7
 
@@ -41,18 +43,22 @@ jobs:
         shell: pwsh
         run: ./ci/smoke-test.ps1 -PublishDir publish
 
-      # continue-on-error: the account's artifact storage is used up for this billing month
-      # (GitHub counts GB-hours over the month). Build, tests, smoke test decide green or red.
-      - uses: actions/upload-artifact@v7
-        continue-on-error: true
-        with:
-          name: deskportals-win-x64
-          path: publish/*.exe
-          if-no-files-found: error
-          retention-days: 7
+      # Builds are shared as files on one 'latest' prerelease, not as artifacts: artifact storage is
+      # counted in GB-hours over the billing month and ran out. PR runs upload nothing.
+      - name: Publish master build as the 'latest' prerelease
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest publish/*.exe --prerelease --target "$GITHUB_SHA" \
+            --title "Latest master build" \
+            --notes "Build ${GITHUB_SHA::7}: $(git log -1 --format=%s)"
 
       - name: Upload smoke test data
-        if: always()
+        if: failure()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:

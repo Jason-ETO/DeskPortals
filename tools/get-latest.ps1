@@ -1,4 +1,5 @@
-# Downloads the latest successful master build (CI artifact deskportals-win-x64) and unpacks it into a folder.
+# Downloads the latest master build (the exe files on the 'latest' prerelease, which CI replaces on each green
+# master build) into a folder.
 # Uses the GitHub login Git already stores (git credential fill), so no separate token is needed.
 # If deskportals is running from that folder, it is stopped, updated and started again.
 #
@@ -26,21 +27,22 @@ if (-not $token) { throw 'No GitHub login stored in Git. Sign in once (for examp
 $headers = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json' }
 $api = "https://api.github.com/repos/$Repo"
 
-$run = (Invoke-RestMethod -Headers $headers "$api/actions/runs?branch=master&event=push&status=success&per_page=1").workflow_runs | Select-Object -First 1
-if (-not $run) { throw 'No successful master build found.' }
-$artifact = (Invoke-RestMethod -Headers $headers "$api/actions/runs/$($run.id)/artifacts").artifacts |
-    Where-Object { $_.name -eq 'deskportals-win-x64' -and -not $_.expired } | Select-Object -First 1
-if (-not $artifact) { throw "Build $($run.head_sha.Substring(0, 7)) has no deskportals-win-x64 artifact (it may have expired)." }
-Write-Host "Build $($run.head_sha.Substring(0, 7)) from $($run.created_at): $($run.display_title)"
+try { $release = Invoke-RestMethod -Headers $headers "$api/releases/tags/latest" }
+catch { throw "No 'latest' prerelease found ($($_.Exception.Message)). CI creates it on each green master build." }
+$assets = @($release.assets | Where-Object { $_.name -like '*.exe' })
+if ($assets.Count -eq 0) { throw "The 'latest' prerelease has no exe files." }
+Write-Host "$($release.body) (published $($release.published_at))"
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) "deskportals-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $temp | Out-Null
 try {
-    $zip = Join-Path $temp 'deskportals-win-x64.zip'
-    Write-Host "Downloading $([math]::Round($artifact.size_in_bytes / 1MB)) MB..."
+    $files = New-Item -ItemType Directory (Join-Path $temp 'files')
     $ProgressPreference = 'SilentlyContinue'
-    Invoke-WebRequest -Headers $headers -Uri $artifact.archive_download_url -OutFile $zip -UseBasicParsing
-    Expand-Archive $zip (Join-Path $temp 'files')
+    $download = @{ Authorization = "Bearer $token"; Accept = 'application/octet-stream' }
+    foreach ($asset in $assets) {
+        Write-Host "Downloading $($asset.name) ($([math]::Round($asset.size / 1MB)) MB)..."
+        Invoke-WebRequest -Headers $download -Uri $asset.url -OutFile (Join-Path $files.FullName $asset.name) -UseBasicParsing
+    }
 
     # Stop a copy running from the target folder so its exe can be replaced.
     $exe = Join-Path $Dest 'deskportals.exe'
