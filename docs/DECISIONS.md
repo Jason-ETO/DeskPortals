@@ -103,6 +103,13 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Every frame always shows hidden files and file extensions, with no setting. The stored values stay in config.json but are ignored.
 - The About window shows one licence line, "Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License.", with no link, because the download ships no LICENSE file.
 
+## Animation lag (2026-11-18)
+
+- File names have no shadow: the two blurred copies behind each name (one blur effect each, re-rendered every animation frame) are removed, and so is Frame Settings' "Text shadow color". The stored value stays in config.json but is ignored.
+- The grayscale shader is attached to the file area only while it has an effect (grayscale on, and strength above 0).
+- Minimize and expand are instant: animating the height of a transparent window lags. "Animation speed" still sets the hover fade.
+- The hover fade (opacity and colours) stays animated; if it still lags after testing, it becomes instant too.
+
 ## Order of work
 
 | # | Branch | Work | Verify |

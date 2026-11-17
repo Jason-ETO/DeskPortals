@@ -542,49 +542,6 @@
                     </Grid>
 
 
-                    <StackPanel Orientation="Horizontal">
-                        <ui:Button x:Name="ListViewFontShadowColorButton" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="1,1,5,0" Icon="{ui:SymbolIcon Color24}" Padding="-10" Click="ListViewFontShadowColorButton_Click">
-                            <ui:Button.Foreground>
-                                <LinearGradientBrush EndPoint="1,1" StartPoint="0.5,0">
-                                    <GradientStop Color="#FFFF5A5A"/>
-                                    <GradientStop Color="#FF5A5AFF" Offset="0.8"/>
-                                    <GradientStop Color="#FF5AFF5A" Offset="0.4"/>
-                                </LinearGradientBrush>
-                            </ui:Button.Foreground>
-                        </ui:Button>
-                        <Label Content="{x:Static prop:Lang.FrameSettings_TextShadowColor}" Height="30"/>
-                    </StackPanel>
-
-                    <Grid>
-                        <Rectangle  Width="20" Height="20" RadiusX="5"   IsHitTestVisible="False" Panel.ZIndex="2" RadiusY="5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,16,0">
-                            <Rectangle.Fill>
-                                <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                    <VisualBrush.Visual>
-                                        <Canvas Width="8" Height="8">
-                                            <Rectangle Width="4" Height="4" Fill="#FF6B6B6B" Canvas.Left="0" Canvas.Top="0"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FF424242" Canvas.Left="4" Canvas.Top="0"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FF424242" Canvas.Left="0" Canvas.Top="4"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FF6B6B6B" Canvas.Left="4" Canvas.Top="4"/>
-                                        </Canvas>
-                                    </VisualBrush.Visual>
-                                </VisualBrush>
-                            </Rectangle.Fill>
-                        </Rectangle>
-
-                        <Rectangle Width="20" Height="20" RadiusX="5" RadiusY="5" Panel.ZIndex="4344"
-                               Fill="{Binding Foreground, ElementName=ListViewFontShadowColorTextBoxIcon}" 
-                               HorizontalAlignment="Right" IsHitTestVisible="False" VerticalAlignment="Top" Margin="0,7,16,0"/>
-
-                        <ui:TextBox x:Name="ListViewFontShadowColorTextBox" PlaceholderText="#000000" Margin="0,0,0,20"  IconPlacement="Right" TextChanged="TextChangedHandler">
-                            <ui:TextBox.Icon>
-                                <ui:SymbolIcon Symbol="Square20" Filled="True" FontSize="30" 
-                                       x:Name="ListViewFontShadowColorTextBoxIcon" 
-                                       Cursor="Hand"
-                                       MouseUp="ListViewFontShadowColorTextBoxIcon_MouseUp" />
-                            </ui:TextBox.Icon>
-                        </ui:TextBox>
-                    </Grid>
-
                     <Label Content="{x:Static prop:Lang.FrameSettings_ShowFilesRegex}" Height="30" />
                     <ui:TextBox x:Name="FileFilterRegexTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler"/>
 
