@@ -1,122 +1,111 @@
-﻿<ui:FluentWindow x:Class="DeskPortals.SettingsWindow"
+﻿<Window x:Class="DeskPortals.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" 
-        xmlns:local="clr-namespace:DeskPortals"
-        xmlns:properties="clr-namespace:DeskPortals.Properties;assembly=deskportals"
         xmlns:prop="clr-namespace:DeskPortals.Properties"
-        ExtendsContentIntoTitleBar="True"
-        mc:Ignorable="d"    
-        Background="#66232323" 
-        WindowStyle="None" 
-        ResizeMode="NoResize"
-        Height="630" 
+        mc:Ignorable="d"
+        Title="{x:Static prop:Lang.DeskPortalsFrameSettings_TitleBarText}"
+        Icon="/ico.png"
         Width="460"
-        Closing="FluentWindow_Closing">
-    <Grid>
-        <StackPanel>
-            <ui:TitleBar Title="{x:Static prop:Lang.DeskPortalsFrameSettings_TitleBarText}" Name="Titlebar" Padding="8,0,0,0" Height="30"  CanMaximize="False" ShowMinimize="False" ApplicationTheme="Dark" ShowMaximize="False" >
-                <ui:TitleBar.Icon>
-                    <ui:ImageIcon Source="/ico.png" Margin="0,0,6,0" />
-                </ui:TitleBar.Icon>
-                <ui:TitleBar.TrailingContent>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:Button x:Name="AboutButton"  Icon="{ui:SymbolIcon Symbol=Info24}" HorizontalAlignment="Right" VerticalAlignment="Top" Grid.Column="2" Margin="0,0,5,0" Height="30" Padding="10,0,10,0" Click="AboutButton_Click"/>
-                    </StackPanel>
-                </ui:TitleBar.TrailingContent>
-            </ui:TitleBar>
-            <StackPanel Orientation="Vertical" Margin="10,25,0,0" >
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
+        Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+        FontFamily="Segoe UI"
+        FontSize="12"
+        Closing="Window_Closing">
+    <!-- A standard Windows dialog (decision 2026-11-18). -->
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SystemLook.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="DialogButton" TargetType="{x:Type Button}">
+                <Setter Property="MinWidth" Value="75"/>
+                <Setter Property="Padding" Value="10,2"/>
+                <Setter Property="Margin" Value="0,0,8,8"/>
+            </Style>
+            <Style x:Key="Key" TargetType="{x:Type Border}">
+                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="2"/>
+                <Setter Property="Padding" Value="5,0"/>
+                <Setter Property="Margin" Value="0,0,4,0"/>
+                <Setter Property="VerticalAlignment" Value="Top"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <StackPanel Margin="12">
+        <GroupBox Header="Frames" Padding="8,8,0,0">
+            <WrapPanel>
+                <Button x:Name="DefaultFrameStyleButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
+                <Button x:Name="ResetDefaultFrameStyleButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ResetDefaultStyle}" Click="ResetDefaultFrameStyleButton_Click"/>
+                <Button x:Name="ReloadAllFramesButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ReloadAllFramesButton}" Click="ReloadAllFramesButton_Click"/>
+                <Button x:Name="ManageFrameButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ManageFrameButton}" Click="ManageFrameButton_Click"/>
+            </WrapPanel>
+        </GroupBox>
+
+        <GroupBox Header="Options" Padding="8" Margin="0,8,0,0">
+            <StackPanel>
+                <CheckBox x:Name="DoubleClickToHideSwitch" Margin="0,0,0,6" Click="DoubleClickToHideSwitch_Click">
+                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_DoubleClickHide}" TextWrapping="Wrap"/>
+                </CheckBox>
+                <CheckBox x:Name="AllowControlCommandsSwitch" Click="AllowControlCommandsSwitch_Click">
+                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_AllowControlCommands}" TextWrapping="Wrap"/>
+                </CheckBox>
             </StackPanel>
+        </GroupBox>
 
-            <StackPanel >
-                <StackPanel Orientation="Horizontal">
-                    <ui:Button x:Name="DefaultFrameStyleButton" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}"  Margin="10,20,0,0" Click="DefaultFrameStyleButton_Click"/>
-                    <ui:Button x:Name="ResetDefaultFrameStyleButton" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ResetDefaultStyle}" Icon="{ui:SymbolIcon ArrowReset24}" Margin="10,20,0,0" Click="ResetDefaultFrameStyleButton_Click" />
+        <GroupBox Header="Shortcuts" Padding="8" Margin="0,8,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="125"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,8">
+                    <Border Style="{StaticResource Key}"><TextBlock Text="ALT"/></Border>
+                    <Border Style="{StaticResource Key}"><TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Drag}"/></Border>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <ui:Button x:Name="ReloadAllFramesButton" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ReloadAllFramesButton}" Click="ReloadAllFramesButton_Click" Margin="10,20,0,0"/>
-                    <ui:Button x:Name="ManageFrameButton" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ManageFrameButton}" Click="ManageFrameButton_Click" Margin="10,20,0,0"/>
+                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_SnapDescription}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ReorderDescription}" TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <ui:ToggleSwitch x:Name="DoubleClickToHideSwitch" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DoubleClickHide}" Margin="10,20,0,0" Click="DoubleClickToHideSwitch_Click"/>
-                <ui:ToggleSwitch x:Name="AllowControlCommandsSwitch" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_AllowControlCommands}" Margin="10,20,0,0" Click="AllowControlCommandsSwitch_Click"/>
-
-                <Separator HorizontalAlignment="Center" Margin="20,10,20,10" Width="461"/>
-
-
-                <StackPanel>
-                    <Grid Margin="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="125"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" Grid.Column="0" HorizontalAlignment="Right">
-                            <Border HorizontalAlignment="Left" Height="25" Background="#FF333333" Padding="8,2" CornerRadius="4"  Margin="0,0,8,0">
-                                <TextBlock Text="ALT"  Foreground="LightGray" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <Border HorizontalAlignment="Left" Height="25" Background="#FF333333" Padding="8,2" CornerRadius="4">
-                                <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Drag}"  Foreground="LightGray" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Grid.Column="1" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_SnapDescription}" TextWrapping="Wrap" Foreground="LightGray" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                            <TextBlock Grid.Column="1" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ReorderDescription}" TextWrapping="Wrap" Foreground="LightGray" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                        </StackPanel>
-
-                    </Grid>
-
-                    <Grid Margin="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="125"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" Grid.Column="0" HorizontalAlignment="Right">
-                            <Border HorizontalAlignment="Left" Height="25" Background="#FF333333" Padding="8,2" CornerRadius="4"  Margin="0,0,8,0">
-                                <TextBlock Text="CTRL" Foreground="LightGray"  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <Border HorizontalAlignment="Left" Height="25" Background="#FF333333" Padding="8,2" CornerRadius="4">
-                                <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Scroll}" Foreground="LightGray"  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ChangeIconSizeDescription}" TextWrapping="Wrap" Foreground="LightGray"  VerticalAlignment="Center" Margin="16,0,0,0"/>
-                    </Grid>
-
-                    <Grid Margin="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="125"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" Grid.Column="0" HorizontalAlignment="Right">
-                            <Border HorizontalAlignment="Left" Height="25" Background="#FF333333" Padding="8,2" CornerRadius="4">
-                                <TextBlock Text="F2" Foreground="LightGray"  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_RenameFilesDescription}" TextWrapping="Wrap" Foreground="LightGray"  VerticalAlignment="Center" Margin="16,0,0,0"/>
-                    </Grid>
-
-                    <Grid Margin="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="125"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Border HorizontalAlignment="Right" Height="25" Background="#FF333333" Padding="8,2" CornerRadius="4" >
-                            <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Scroll}"  Foreground="LightGray" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Grid.Column="1" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ScrollUpDescription}" TextWrapping="Wrap" Foreground="LightGray" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                            <TextBlock Grid.Column="1" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ScrollDownDescription}" TextWrapping="Wrap" Foreground="LightGray" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                        </StackPanel>
-
-                    </Grid>
-
+                <StackPanel Orientation="Horizontal" Grid.Row="1" Margin="0,0,0,8">
+                    <Border Style="{StaticResource Key}"><TextBlock Text="CTRL"/></Border>
+                    <Border Style="{StaticResource Key}"><TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Scroll}"/></Border>
                 </StackPanel>
-            </StackPanel>
-        </StackPanel>
+                <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ChangeIconSizeDescription}" TextWrapping="Wrap"/>
 
+                <StackPanel Orientation="Horizontal" Grid.Row="2" Margin="0,0,0,8">
+                    <Border Style="{StaticResource Key}"><TextBlock Text="F2"/></Border>
+                </StackPanel>
+                <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_RenameFilesDescription}" TextWrapping="Wrap"/>
 
+                <StackPanel Orientation="Horizontal" Grid.Row="3">
+                    <Border Style="{StaticResource Key}"><TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Scroll}"/></Border>
+                </StackPanel>
+                <StackPanel Grid.Row="3" Grid.Column="1">
+                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ScrollUpDescription}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ScrollDownDescription}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
 
-       
-    </Grid>
-</ui:FluentWindow>
+        <DockPanel Margin="0,12,0,0" LastChildFill="False">
+            <Button x:Name="AboutButton" DockPanel.Dock="Left" MinWidth="75" Padding="10,2" Content="About..." Click="AboutButton_Click"/>
+            <Button DockPanel.Dock="Right" MinWidth="75" Padding="10,2" Content="Close" IsCancel="True" IsDefault="True" Click="CloseButton_Click"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

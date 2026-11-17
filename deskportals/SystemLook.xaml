@@ -1,0 +1,30 @@
+<!--
+    Gives a window the standard Windows look (decision 2026-11-18). App.xaml merges the WPF UI dictionaries, whose
+    implicit styles restyle every control in the app. An empty implicit style here is found first, so the control
+    falls back to its default Windows theme style. Merge this into a window's resources.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style TargetType="{x:Type Button}"/>
+    <Style TargetType="{x:Type ToggleButton}"/>
+    <Style TargetType="{x:Type CheckBox}"/>
+    <Style TargetType="{x:Type RadioButton}"/>
+    <Style TargetType="{x:Type TextBox}"/>
+    <Style TargetType="{x:Type PasswordBox}"/>
+    <Style TargetType="{x:Type ComboBox}"/>
+    <Style TargetType="{x:Type ComboBoxItem}"/>
+    <Style TargetType="{x:Type Slider}"/>
+    <Style TargetType="{x:Type Label}"/>
+    <Style TargetType="{x:Type GroupBox}"/>
+    <Style TargetType="{x:Type Separator}"/>
+    <Style TargetType="{x:Type ContextMenu}"/>
+    <Style TargetType="{x:Type MenuItem}"/>
+    <Style TargetType="{x:Type ToolTip}"/>
+    <Style TargetType="{x:Type ScrollViewer}"/>
+    <Style TargetType="{x:Type ScrollBar}"/>
+    <Style TargetType="{x:Type ListBox}"/>
+    <Style TargetType="{x:Type ListBoxItem}"/>
+    <Style TargetType="{x:Type TabControl}"/>
+    <Style TargetType="{x:Type TabItem}"/>
+    <Style TargetType="{x:Type Hyperlink}"/>
+</ResourceDictionary>
