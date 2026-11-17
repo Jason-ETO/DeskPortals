@@ -1640,16 +1640,10 @@ namespace DeskPortals
                 {
                 }
             }
-            if (Instance.ShowInGrid)
-            {
-                showFolder.Visibility = Visibility.Visible;
-                showFolderInGrid.Visibility = Visibility.Hidden;
-            }
-            else
-            {
-                showFolder.Visibility = Visibility.Hidden;
-                showFolderInGrid.Visibility = Visibility.Visible;
-            }
+            _iconsPanel = FileWrapPanel.ItemsPanel;
+            scrollViewer.PreviewMouseWheel += ListView_PreviewMouseWheel;
+            ApplyView();
+            RefreshItemPalette();
             ChangeBackgroundOpacity(Instance.Opacity);
         }
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -3876,13 +3870,11 @@ namespace DeskPortals
             {
                 menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
             }
-            bool gridShown = showFolder.Visibility == Visibility.Visible;
-            menu.Add(gridShown ? Lang.TitleBarContextMenu_GridView : Lang.TitleBarContextMenu_DetailsView, () =>
-            {
-                Instance.ShowInGrid = !Instance.ShowInGrid;
-                showFolderInGrid.Visibility = gridShown ? Visibility.Visible : Visibility.Hidden;
-                showFolder.Visibility = gridShown ? Visibility.Hidden : Visibility.Visible;
-            });
+            // Explorer's views (decision 2026-11-18). ShowInGrid means the icon views; ShowAsList picks List among them.
+            var view = menu.AddSubmenu("View");
+            view.AddRadio("Icons", Instance.ShowInGrid && !Instance.ShowAsList, () => SetView(icons: true, list: false));
+            view.AddRadio("List", Instance.ShowInGrid && Instance.ShowAsList, () => SetView(icons: true, list: true));
+            view.AddRadio("Details", !Instance.ShowInGrid, () => SetView(icons: false, list: false));
             menu.AddSeparator();
             menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
             {
@@ -3935,6 +3927,52 @@ namespace DeskPortals
             finally
             {
                 _contextMenuIsOpen = false;
+            }
+        }
+
+        private ItemsPanelTemplate? _iconsPanel;
+
+        private void SetView(bool icons, bool list)
+        {
+            Instance.ShowInGrid = icons;
+            Instance.ShowAsList = list;
+            ApplyView();
+        }
+
+        // Icons and List share the items control (different template and panel); Details is the list view.
+        private void ApplyView()
+        {
+            bool details = !Instance.ShowInGrid;
+            bool list = !details && Instance.ShowAsList;
+            showFolderInGrid.Visibility = details ? Visibility.Visible : Visibility.Hidden;
+            showFolder.Visibility = details ? Visibility.Hidden : Visibility.Visible;
+            FileWrapPanel.ItemTemplate = (DataTemplate)FindResource(list ? "FileItemListTemplate" : "FileItemTemplate");
+            FileWrapPanel.ItemsPanel = list ? (ItemsPanelTemplate)FindResource("ListItemsPanel") : _iconsPanel;
+            // List fills columns top to bottom, so it scrolls sideways like Explorer's.
+            scrollViewer.VerticalScrollBarVisibility = list ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+            scrollViewer.HorizontalScrollBarVisibility = list ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        }
+
+        private void ListView_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (Instance.ShowInGrid && Instance.ShowAsList)
+            {
+                scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>Applies the current hover and selection colours (FileItem palette, follows the theme).</summary>
+        public void RefreshItemPalette()
+        {
+            Resources["ItemHoverBrush"] = FileItem.HoverBrush;
+            Resources["ItemSelectedBrush"] = FileItem.SelectedBrush;
+            foreach (var item in FileItems)
+            {
+                if (item.IsSelected)
+                {
+                    item.Background = FileItem.SelectedBrush;
+                }
             }
         }
 

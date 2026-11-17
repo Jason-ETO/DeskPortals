@@ -89,6 +89,11 @@ namespace DeskPortals.Util
         private static void ApplyAll()
         {
             SetNativeMenus(IsDark);
+            DeskPortals.Core.FileItem.UsePalette(IsDark);
+            foreach (var frame in MainWindow._controller?._subWindows ?? new List<DeskPortalsWindow>())
+            {
+                frame.RefreshItemPalette();
+            }
             if (TrayMenu != null)
             {
                 ApplyFluent(TrayMenu);

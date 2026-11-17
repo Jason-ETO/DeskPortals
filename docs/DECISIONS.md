@@ -117,6 +117,7 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - The title-bar right-click menu becomes a native Windows menu (Win32), like Explorer's. Toggles become check marks.
 - File items look like Windows desktop icons: same font, size, selection box and text shadow.
 - Settings and Frame Settings become standard Windows 10 dialogs (plain WPF controls, system theme), replacing the WPF UI Fluent look.
+- Views like File Explorer's: Icons, List and Details, chosen from View in the title-bar menu (config: ShowInGrid for the icon views, ShowAsList for List). List shows a 16 px icon and the name in columns filled top to bottom and scrolls sideways. Details has Explorer-style rows and headers. Hover and selection use Explorer's dark-mode greys (#4D4D4D, #777777) in the dark theme and a see-through version of its light blue in the light theme, so white names stay readable on the wallpaper; this replaces the desktop-icon colours.
 - Theme: Settings > Options has Theme (Follow system, Light, Dark), default Follow system (Windows' app mode). It covers Settings, Frame Settings, About, the colour picker, the frame's native menu (and so the file menu) and the tray menu. Frames are not themed. Dark dialogs use own Windows 10 style dark templates (DarkLook.xaml); native menus use the undocumented uxtheme dark mode (Windows 10 1903+).
 
 ## Order of work
