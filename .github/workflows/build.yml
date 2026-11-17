@@ -46,7 +46,10 @@ jobs:
         shell: powershell
         run: ./ci/ui-check.ps1 -PublishDir publish
 
+      # continue-on-error: the account's artifact storage is used up for this billing month
+      # (GitHub counts GB-hours over the month). Build, tests, smoke test decide green or red.
       - uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
           name: deskportals-win-x64
           path: publish/*.exe
@@ -55,6 +58,7 @@ jobs:
 
       - name: Upload smoke test data
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: smoke-test-data
