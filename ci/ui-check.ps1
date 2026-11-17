@@ -100,6 +100,24 @@ function Show-WindowsOver($rect) {
     }
 }
 
+# Minimizes other apps' windows over $rect. Frames stay at desktop level, so a window such as the runner's
+# terminal (it sometimes sits at the top left) covers them and takes their clicks.
+function Clear-WindowsOver($rect) {
+    foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        try {
+            $c = $w.Current
+            if ($c.ProcessId -eq $script:app.Id -or $c.ClassName -in 'Progman', 'WorkerW', 'Shell_TrayWnd') { continue }
+            if (-not $c.BoundingRectangle.IntersectsWith($rect)) { continue }
+            $p = $null
+            if ($w.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$p) -and $p.Current.CanMinimize) {
+                Write-Host "Minimizing '$($c.Name)' (over the frame)"
+                $p.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
+            }
+        } catch { }
+    }
+    Start-Sleep -Milliseconds 500
+}
+
 # Runs $checks; if any of them fails, prints the UI tree they looked at.
 function Section([string]$name, $items, [scriptblock]$checks) {
     $before = $script:failures.Count
@@ -165,9 +183,10 @@ try {
     Check ($null -ne $title) 'frame: Docs title found'
     if ($null -ne $title) {
         $frameWindow = Get-Window $title.El
+        Clear-WindowsOver $frameWindow.Current.BoundingRectangle
         $items = @(Get-Raw $frameWindow)
         Section 'Docs frame' $items {
-            # Retries: once, a passing window over the frame gave a false 100 px. The old icons stay at about 77 px.
+            # Retries for anything else drawn over the frame for a moment. The old icons stay at about 77 px.
             for ($try = 0; $try -lt 3; $try++) {
                 $iconWidth = Get-RightIconWidth $frameWindow $title.El
                 if ($iconWidth -gt 0 -and $iconWidth -le 30) { break }
