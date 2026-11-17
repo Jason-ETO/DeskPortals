@@ -22,6 +22,39 @@ public static class Mouse {
         mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
     }
 }
+// The frame's title-bar menu is a native Win32 menu. UI Automation shows it as an empty pane, so read it with Win32.
+public static class NativeMenu {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr m);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetMenuString(IntPtr m, uint item, System.Text.StringBuilder s, int max, uint flags);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr h, IntPtr m, uint item, out RECT r);
+    // The open popup menu (MN_GETHMENU on the visible #32768 menu window), or zero.
+    public static IntPtr Open() {
+        IntPtr w = IntPtr.Zero;
+        while ((w = FindWindowEx(IntPtr.Zero, w, "#32768", null)) != IntPtr.Zero) {
+            if (IsWindowVisible(w)) return SendMessage(w, 0x01E1, IntPtr.Zero, IntPtr.Zero);
+        }
+        return IntPtr.Zero;
+    }
+    public static string[] Items(IntPtr m) {
+        int n = Math.Max(0, GetMenuItemCount(m));
+        var items = new string[n];
+        for (int i = 0; i < n; i++) {
+            var sb = new System.Text.StringBuilder(256);
+            GetMenuString(m, (uint)i, sb, 256, 0x400);
+            items[i] = sb.ToString();
+        }
+        return items;
+    }
+    public static void ClickItem(IntPtr m, int i) {
+        RECT r;
+        GetMenuItemRect(IntPtr.Zero, m, (uint)i, out r);
+        Mouse.Click((r.L + r.R) / 2, (r.T + r.B) / 2, false);
+    }
+}
 '@
 
 $exe = Join-Path (Resolve-Path $PublishDir) 'deskportals.exe'
@@ -199,24 +232,26 @@ try {
             Check (Has $items { $_.Name -eq 'hidden.txt' }) 'frame: hidden files shown (hidden.txt)'
         }
 
-        # --- Frame title-bar menu ---
+        # --- Frame title-bar menu (native Win32 menu, read with [NativeMenu]) ---
+        $menu = [IntPtr]::Zero
         for ($try = 0; $try -lt 3; $try++) {
             Click-El $title.El $true
-            $settingsItem = Wait-For { $_.Type -eq 'ControlType.MenuItem' -and $_.Name -eq 'Frame Settings' } 5
-            if ($null -ne $settingsItem) { break }
+            $deadline = (Get-Date).AddSeconds(5)
+            do { Start-Sleep -Milliseconds 300; $menu = [NativeMenu]::Open() } while ($menu -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+            if ($menu -ne [IntPtr]::Zero) { break }
         }
-        Check ($null -ne $settingsItem) 'frame menu: Frame Settings still there'
-        if ($null -eq $settingsItem) { Show-WindowsOver $frameWindow.Current.BoundingRectangle }
-        if ($null -ne $settingsItem) {
-            $menu = @(Get-Raw $walker.GetParent($settingsItem.El))
-            Section 'frame menu' $menu {
-                foreach ($name in 'Reload', 'Hidden files', 'File extensions') {
-                    Check (-not (Has $menu { $_.Name -eq $name })) "frame menu: $name gone"
-                }
+        $menuItems = @()
+        if ($menu -ne [IntPtr]::Zero) { $menuItems = @([NativeMenu]::Items($menu)) }
+        $settingsIndex = [Array]::IndexOf([string[]]$menuItems, 'Frame Settings')
+        Check ($settingsIndex -ge 0) 'frame menu: Frame Settings still there'
+        if ($settingsIndex -lt 0) { Write-Host "frame menu items: $($menuItems -join ' | ')"; Show-WindowsOver $frameWindow.Current.BoundingRectangle }
+        if ($settingsIndex -ge 0) {
+            foreach ($name in 'Reload', 'Hidden files', 'File extensions') {
+                Check ($menuItems -notcontains $name) "frame menu: $name gone"
             }
 
             # --- Frame Settings ---
-            Click-El $settingsItem.El
+            [NativeMenu]::ClickItem($menu, $settingsIndex)
             $keep = Wait-For { $_.Id -eq 'HideTitleBarIconsWhenInactive_CheckBox' }
             Check ($null -ne $keep) 'Frame Settings: "Hide icons on inactive window" still there'
             if ($null -ne $keep) {
