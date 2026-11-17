@@ -3892,15 +3892,12 @@ namespace DeskPortals
                     Minimize_MouseLeftButtonDown(null, null);
                 }
                 var dialog = new FrameSettingsDialog(this);
-                dialog.ShowDialog();
-                if (dialog.DialogResult == true)
+                dialog.ShowDialog(); // closing it any way keeps the changes (they apply live)
+                if (itWasMin)
                 {
-                    if (itWasMin)
-                    {
-                        Minimize_MouseLeftButtonDown(null, null);
-                    }
-                    LoadFiles(_currentFolderPath);
+                    Minimize_MouseLeftButtonDown(null, null);
                 }
+                LoadFiles(_currentFolderPath);
             });
 
             menu.AddSeparator();

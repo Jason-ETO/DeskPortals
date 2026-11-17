@@ -1,14 +1,9 @@
 ﻿using DeskPortals.Core.Config;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using Wpf.Ui.Controls;
-using Brushes = System.Windows.Media.Brushes;
-using Color = System.Windows.Media.Color;
-using MenuItem = Wpf.Ui.Controls.MenuItem;
 namespace DeskPortals
 {
-    public partial class SettingsWindow : FluentWindow
+    public partial class SettingsWindow : Window
     {
         InstanceController _controller;
         DeskPortalsWindow _dWindows;
@@ -37,16 +32,13 @@ namespace DeskPortals
 
         private void ManageFrameButton_Click(object sender, RoutedEventArgs e)
         {
-            ManageFrameContextMenu = new ContextMenu();
+            // Standard Windows look: the popup is outside the window's tree, so it gets the reset styles itself.
+            ManageFrameContextMenu = new ContextMenu { PlacementTarget = ManageFrameButton };
+            ManageFrameContextMenu.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = FrameSettingsDialog.SystemLookUri });
             List<MenuItem> menuItems = new List<MenuItem>();
             foreach (var frame in _controller._subWindows)
             {
-                MenuItem menuItem = new MenuItem
-                {
-                    Header = frame.title.Text,
-                    Height = 34,
-                    Icon = new SymbolIcon(SymbolRegular.Window20)
-                };
+                MenuItem menuItem = new MenuItem { Header = frame.title.Text };
 
                 string originalBorderColor = frame.Instance.BorderColor;
                 bool originalBorderState = frame.Instance.BorderEnabled;
@@ -55,20 +47,15 @@ namespace DeskPortals
                 {
                     var dialog = new FrameSettingsDialog(frame);
                     dialog.ShowDialog();
-                    if (dialog.DialogResult == true)
-                    {
-                        frame.LoadFiles(frame._currentFolderPath);
-                    }
+                    frame.LoadFiles(frame._currentFolderPath);
                 };
                 menuItem.MouseEnter += (_, _) =>
                 {
-                    menuItem.Icon.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#7CFF00"));
                     frame.Instance.BorderEnabled = true;
                     frame.Instance.BorderColor = "#7CFF00";
                 };
                 menuItem.MouseLeave += (_, _) =>
                 {
-                    menuItem.Icon.Foreground = Brushes.White;
                     frame.Instance.BorderEnabled = originalBorderState;
                     frame.Instance.BorderColor = originalBorderColor;
                 };
@@ -112,7 +99,7 @@ namespace DeskPortals
             _controller.SaveConfig();
         }
 
-        private void FluentWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             if (_dWindows != null)
             {
@@ -142,6 +129,11 @@ namespace DeskPortals
                     _controller.CheckFrameWindowsLive(true);
             });
             ReloadAllFramesButton.IsEnabled = true;
+        }
+
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
         }
 
         private void AboutButton_Click(object sender, RoutedEventArgs e)
