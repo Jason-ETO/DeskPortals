@@ -59,8 +59,8 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 
 - Branch names: see `CLAUDE.md`.
 - Claude merges a branch into `master` when CI is green.
-- CI: one GitHub Actions job on `windows-latest`. It builds Release, runs the unit tests and uploads the exe(s) as artifacts. Full MSBuild is needed because of the COM references.
-- Distribution: CI artifacts only. Unsigned builds. No auto-update.
+- CI: one GitHub Actions job on `windows-latest`. It builds Release and runs the unit tests. Full MSBuild is needed because of the COM references.
+- Distribution: each green `master` build replaces the exe files on one `latest` prerelease (see "Decisions after the artifact quota"). Unsigned builds. No auto-update.
 
 ## Decisions after step 2
 
@@ -112,3 +112,9 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - ASCII hyphen-minus only in all output and files; no en/em dashes.
 - Minimal, surgical changes; match existing style; no speculative features or abstractions.
 - State assumptions; ask when unclear; define verifiable success criteria per step.
+
+## Decisions after the artifact quota (2026-11-17)
+
+- Cause: GitHub counts artifact storage in GB-hours over the billing month (Free: 500 MB on average). About 5 GB kept for about 12 days used it up; deleting artifacts does not give it back before the cycle resets.
+- Builds are no longer CI artifacts. Each green `master` build replaces the exe files on the `latest` prerelease (release files do not use Actions storage); `tools/get-latest.ps1` downloads from it. PR runs upload nothing; the UI checks (`ci/ui-check.ps1`) test PR builds on the runner instead of a test on Jason's PC.
+- Smoke-test data is uploaded only when a run fails (3 days).
