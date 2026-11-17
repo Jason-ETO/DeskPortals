@@ -13,18 +13,37 @@ namespace DeskPortals.Util
         private const uint TPM_RIGHTBUTTON = 0x0002, TPM_RETURNCMD = 0x0100;
 
         private readonly IntPtr _handle = CreatePopupMenu();
-        private readonly List<Action> _actions; // shared with submenus; command id = index + 1
+        private readonly List<Action> _actions; // shared with submenus; command id = _idBase + index + 1
+        private readonly uint _idBase;
         private readonly bool _isRoot;
 
-        public NativeMenu()
+        public NativeMenu() : this(0)
+        {
+        }
+
+        /// <summary>A menu whose command ids start after idBase, so it can share a menu with other items (the shell's).</summary>
+        public NativeMenu(uint idBase)
         {
             _actions = new List<Action>();
+            _idBase = idBase;
             _isRoot = true;
         }
 
-        private NativeMenu(List<Action> actions)
+        private NativeMenu(List<Action> actions, uint idBase)
         {
             _actions = actions;
+            _idBase = idBase;
+        }
+
+        /// <summary>The Win32 menu handle, for adding other items (ShellContextMenu adds the shell's).</summary>
+        public IntPtr Handle => _handle;
+
+        /// <summary>Runs the item with this command id if it is one of this menu's; returns false otherwise.</summary>
+        public bool TryRun(uint id)
+        {
+            if (id <= _idBase || id > _idBase + (uint)_actions.Count) return false;
+            _actions[(int)(id - _idBase) - 1]();
+            return true;
         }
 
         /// <summary>Adds an item. A null action makes a disabled, information-only item.</summary>
@@ -34,7 +53,7 @@ namespace DeskPortals.Util
             if (onClick != null)
             {
                 _actions.Add(onClick);
-                id = (uint)_actions.Count;
+                id = _idBase + (uint)_actions.Count;
             }
             uint flags = MF_STRING | (isChecked ? MF_CHECKED : 0) | (onClick == null ? MF_GRAYED : 0);
             AppendMenu(_handle, flags, (UIntPtr)id, Escape(text));
@@ -46,14 +65,14 @@ namespace DeskPortals.Util
             Add(text, onClick);
             if (isSelected)
             {
-                uint id = (uint)_actions.Count;
+                uint id = _idBase + (uint)_actions.Count;
                 CheckMenuRadioItem(_handle, id, id, id, MF_BYCOMMAND);
             }
         }
 
         public NativeMenu AddSubmenu(string text)
         {
-            var submenu = new NativeMenu(_actions);
+            var submenu = new NativeMenu(_actions, _idBase);
             AppendMenu(_handle, MF_POPUP, (UIntPtr)(ulong)submenu._handle, Escape(text));
             return submenu;
         }
@@ -66,10 +85,7 @@ namespace DeskPortals.Util
             GetCursorPos(out POINT point);
             uint id = TrackPopupMenuEx(_handle, TPM_RETURNCMD | TPM_RIGHTBUTTON, point.X, point.Y, owner, IntPtr.Zero);
             PostMessage(owner, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero); // lets the menu close cleanly
-            if (id > 0)
-            {
-                _actions[(int)id - 1]();
-            }
+            TryRun(id);
         }
 
         public void Dispose()

@@ -71,24 +71,28 @@ namespace DeskPortals.Util
 
             if (S_OK == nResult)
             {
-                _oContextMenu = (IContextMenu)Marshal.GetTypedObjectForIUnknown(pUnknownContextMenu, typeof(IContextMenu));
-
-                IntPtr pUnknownContextMenu2 = IntPtr.Zero;
-                if (S_OK == Marshal.QueryInterface(pUnknownContextMenu, ref IID_IContextMenu2, out pUnknownContextMenu2))
-                {
-                    _oContextMenu2 = (IContextMenu2)Marshal.GetTypedObjectForIUnknown(pUnknownContextMenu2, typeof(IContextMenu2));
-                }
-                IntPtr pUnknownContextMenu3 = IntPtr.Zero;
-                if (S_OK == Marshal.QueryInterface(pUnknownContextMenu, ref IID_IContextMenu3, out pUnknownContextMenu3))
-                {
-                    _oContextMenu3 = (IContextMenu3)Marshal.GetTypedObjectForIUnknown(pUnknownContextMenu3, typeof(IContextMenu3));
-                }
-
+                SetContextMenuInterfaces(pUnknownContextMenu);
                 return true;
             }
             else
             {
                 return false;
+            }
+        }
+
+        private void SetContextMenuInterfaces(IntPtr pUnknownContextMenu)
+        {
+            _oContextMenu = (IContextMenu)Marshal.GetTypedObjectForIUnknown(pUnknownContextMenu, typeof(IContextMenu));
+
+            IntPtr pUnknownContextMenu2 = IntPtr.Zero;
+            if (S_OK == Marshal.QueryInterface(pUnknownContextMenu, ref IID_IContextMenu2, out pUnknownContextMenu2))
+            {
+                _oContextMenu2 = (IContextMenu2)Marshal.GetTypedObjectForIUnknown(pUnknownContextMenu2, typeof(IContextMenu2));
+            }
+            IntPtr pUnknownContextMenu3 = IntPtr.Zero;
+            if (S_OK == Marshal.QueryInterface(pUnknownContextMenu, ref IID_IContextMenu3, out pUnknownContextMenu3))
+            {
+                _oContextMenu3 = (IContextMenu3)Marshal.GetTypedObjectForIUnknown(pUnknownContextMenu3, typeof(IContextMenu3));
             }
         }
         #endregion
@@ -458,6 +462,50 @@ namespace DeskPortals.Util
                 ReleaseAll();
                 ContextMenuClosed?.Invoke();
             }
+        }
+        #endregion
+
+        #region ShowFolderBackgroundMenu()
+        /// <summary>
+        /// Shows Explorer's menu for a folder's empty space (Paste, New, Properties and so on, from the folder's
+        /// view object), below the caller's own items in <paramref name="ownItems"/> (decision 2026-11-18).
+        /// ownItems' command ids must start above CMD_LAST. Disposes ownItems.
+        /// </summary>
+        internal void ShowFolderBackgroundMenu(IntPtr handleOwner, string folderPath, Point pointScreen, NativeMenu ownItems)
+        {
+            ReleaseAll();
+            LocalWindowsHook hook = new LocalWindowsHook(HookType.WH_CALLWNDPROC);
+            hook.HookInvoked += new LocalWindowsHook.HookEventHandler(WindowsHookInvoked);
+            uint nSelected = 0;
+            try
+            {
+                IntPtr pMenu = ownItems.Handle;
+                _oParentFolder = GetParentFolder(folderPath);
+                _strParentFolder = folderPath;
+                IntPtr pUnknownContextMenu = IntPtr.Zero;
+                if (_oParentFolder != null &&
+                    S_OK == _oParentFolder.CreateViewObject(handleOwner, ref IID_IContextMenu, out pUnknownContextMenu))
+                {
+                    SetContextMenuInterfaces(pUnknownContextMenu);
+                    _oContextMenu.QueryContextMenu(pMenu, (uint)GetMenuItemCount(pMenu), CMD_FIRST, CMD_LAST, CMF.NORMAL);
+                }
+
+                hook.Install();
+                nSelected = TrackPopupMenuEx(pMenu, TPM.RETURNCMD, pointScreen.X, pointScreen.Y, handleOwner, IntPtr.Zero);
+                if (nSelected >= CMD_FIRST && nSelected <= CMD_LAST && _oContextMenu != null)
+                {
+                    InvokeCommand(_oContextMenu, nSelected, folderPath, pointScreen);
+                }
+            }
+            finally
+            {
+                hook.Uninstall();
+                ReleaseAll();
+                ContextMenuClosed?.Invoke();
+            }
+            // The caller's own items run after the menu and the shell objects are gone.
+            ownItems.TryRun(nSelected);
+            ownItems.Dispose();
         }
         #endregion
 
@@ -1168,7 +1216,7 @@ namespace DeskPortals.Util
             [PreserveSig]
             Int32 CreateViewObject(
                 IntPtr hwndOwner,
-                Guid riid,
+                ref Guid riid,
                 out IntPtr ppv);
 
             // Retrieves the attributes of one or more file objects or subfolders. 
