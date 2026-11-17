@@ -2500,6 +2500,18 @@ namespace DeskPortals
                 }
             }
         }
+        // Folders always open inside the frame (decision 2026-11-18), in grid and details view.
+        private void OpenFolderInFrame(string path)
+        {
+            _currentFolderPath = path;
+            PathToBackButton.Visibility = _currentFolderPath == Instance.Folder
+                ? Visibility.Collapsed : Visibility.Visible;
+            Search.Margin = PathToBackButton.Visibility == Visibility.Visible ?
+                            new Thickness(PathToBackButton.Width + 4, 0, 0, 0) : new Thickness(0, 0, 0, 0);
+            InitializeFileWatchers();
+            FileItems.Clear();
+            LoadFiles(path);
+        }
         private void FileListView_DoubleClick(object sender, MouseButtonEventArgs e)
         {
             if (sender is not ListView listView)
@@ -2514,7 +2526,14 @@ namespace DeskPortals
             {
                 try
                 {
-                    Process.Start(new ProcessStartInfo(clickedItem.FullPath!) { UseShellExecute = true });
+                    if (clickedItem.IsFolder)
+                    {
+                        OpenFolderInFrame(clickedItem.FullPath!);
+                    }
+                    else
+                    {
+                        Process.Start(new ProcessStartInfo(clickedItem.FullPath!) { UseShellExecute = true });
+                    }
                 }
                 catch
                 {
@@ -2765,16 +2784,9 @@ namespace DeskPortals
             {
                 try
                 {
-                    if (Instance.FolderOpenInsideFrame && clickedItem.IsFolder)
+                    if (clickedItem.IsFolder)
                     {
-                        _currentFolderPath = clickedItem.FullPath;
-                        PathToBackButton.Visibility = _currentFolderPath == Instance.Folder
-                            ? Visibility.Collapsed : Visibility.Visible;
-                        Search.Margin = PathToBackButton.Visibility == Visibility.Visible ?
-                                        new Thickness(PathToBackButton.Width + 4, 0, 0, 0) : new Thickness(0, 0, 0, 0);
-                        InitializeFileWatchers();
-                        FileItems.Clear();
-                        LoadFiles(clickedItem.FullPath);
+                        OpenFolderInFrame(clickedItem.FullPath!);
                     }
                     else
                     {
@@ -4507,9 +4519,10 @@ namespace DeskPortals
                 Instance.IsFolderMissing = false;
                 _currentFolderPath = Instance.Folder;
                 Instance.Name = Path.GetFileName(folderDialog.SelectedPath);
+                Instance.TitleText = ""; // A new folder always shows its own name (decision 2026-11-18).
                 MainWindow._controller.SaveConfig();
                 LoadFiles(_currentFolderPath);
-                title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                title.Text = Instance.Name;
                 PathToBackButton.Visibility = Visibility.Collapsed;
                 missingFolderGrid.Visibility = Visibility.Hidden;
                 InitializeFileWatchers();

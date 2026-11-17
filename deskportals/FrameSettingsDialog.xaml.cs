@@ -123,7 +123,6 @@ namespace DeskPortals
             SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
             AutoExpandonCursorCheckBox.IsChecked = _instance.AutoExpandonCursor;
             ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
-            FolderOpenInsideFrameCheckBox.IsChecked = _instance.FolderOpenInsideFrame;
             CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
 
             TitleTextAutoSuggestionBox.Text = _instance.TitleFontFamily;
@@ -396,7 +395,6 @@ namespace DeskPortals
                 _instance.AnimationSpeed = _originalInstance.AnimationSpeed;
                 _instance.AutoExpandonCursor = _originalInstance.AutoExpandonCursor;
                 _instance.ShowShortcutArrow = _originalInstance.ShowShortcutArrow;
-                _instance.FolderOpenInsideFrame = _originalInstance.FolderOpenInsideFrame;
                 _instance.CheckFolderSize = _originalInstance.CheckFolderSize;
                 _instance.HideTitleBarIconsWhenInactive = _originalInstance.HideTitleBarIconsWhenInactive;
                 _instance.SnapWidthToIconWidth = _originalInstance.SnapWidthToIconWidth;
@@ -468,7 +466,6 @@ namespace DeskPortals
 
                 AutoExpandonCursorCheckBox.IsChecked = _instance.AutoExpandonCursor;
                 ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
-                FolderOpenInsideFrameCheckBox.IsChecked = _instance.FolderOpenInsideFrame;
                 CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
 
                 HideTitleBarIconsWhenInactive_CheckBox.IsChecked = _instance.HideTitleBarIconsWhenInactive;
@@ -599,14 +596,6 @@ namespace DeskPortals
         {
             _instance.ShowShortcutArrow = false;
         }
-        private void FolderOpenInsideFrameCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.FolderOpenInsideFrame = true;
-        }
-        private void FolderOpenInsideFrameCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            _instance.FolderOpenInsideFrame = false;
-        }
         private void CheckFolderSizeCheckBox_Checkked(object sender, RoutedEventArgs e)
         {
             _instance.CheckFolderSize = true;
@@ -627,11 +616,11 @@ namespace DeskPortals
                 _instance.Folder = folderDialog.SelectedPath;
                 _frame._currentFolderPath = _instance.Folder;
                 _instance.Name = Path.GetFileName(folderDialog.SelectedPath);
+                _instance.TitleText = ""; // A new folder always shows its own name (decision 2026-11-18).
                 MainWindow._controller.SaveConfig();
                 _frame.LoadFiles(_frame._currentFolderPath);
-                _frame.title.Text = _instance.TitleText == "" ? _instance.Name : _instance.TitleText;
-                _instance.TitleText = _instance.TitleText;
-                TitleTextBox.Text = _instance.TitleText;
+                _frame.title.Text = _instance.Name;
+                TitleTextBox.Text = "";
                 // DataContext = this;
                 _frame.InitializeFileWatchers();
                 _frame.PathToBackButton.Visibility = Visibility.Collapsed;
@@ -726,7 +715,6 @@ namespace DeskPortals
                     TitleTextAlignmentComboBox.SelectedIndex = (int)instance.TitleTextAlignment;
                     AutoExpandonCursorCheckBox.IsChecked = instance.AutoExpandonCursor;
                     ShowShortcutArrowCheckBox.IsChecked = instance.ShowShortcutArrow;
-                    FolderOpenInsideFrameCheckBox.IsChecked = instance.FolderOpenInsideFrame;
                     CheckFolderSizeCheckBox.IsChecked = instance.CheckFolderSize;
 
                 };
