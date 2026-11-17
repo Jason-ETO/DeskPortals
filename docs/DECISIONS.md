@@ -110,6 +110,14 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Minimize and expand are instant: animating the height of a transparent window lags. "Animation speed" still sets the hover fade.
 - The hover fade (opacity and colours) stays animated; if it still lags after testing, it becomes instant too.
 
+## Frame behaviour and system look (2026-11-18)
+
+- Change folder (and Pick folder for a missing folder) always resets the title to the new folder's name, even a custom title.
+- Double-clicking a folder always opens it inside the frame, in grid and details view. The "Open folder inside window" setting is removed; the stored value is ignored.
+- The title-bar right-click menu becomes a native Windows menu (Win32), like Explorer's. Toggles become check marks.
+- File items look like Windows desktop icons: same font, size, selection box and text shadow.
+- Settings and Frame Settings become standard Windows 10 dialogs (plain WPF controls, system theme), replacing the WPF UI Fluent look.
+
 ## Order of work
 
 | # | Branch | Work | Verify |

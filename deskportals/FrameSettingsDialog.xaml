@@ -281,9 +281,6 @@
                         <TextBlock Text="{x:Static prop:Lang.FrameSettings_CheckFolderSize}" TextWrapping="Wrap"/>
                     </CheckBox>
 
-                    <CheckBox x:Name="FolderOpenInsideFrameCheckBox" Margin="-11,0,0,0" Checked="FolderOpenInsideFrameCheckBox_Checked" Unchecked="FolderOpenInsideFrameCheckBox_Unchecked">
-                        <TextBlock Text="{x:Static prop:Lang.FrameSettings_FolderOpenInsideFrame}" TextWrapping="Wrap"/>
-                    </CheckBox>
 
 
                 </StackPanel>
