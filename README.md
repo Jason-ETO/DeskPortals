@@ -49,7 +49,7 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 
 ## 🚀 Quick Start
 
-1. Download the `deskportals-win-x64` artifact from the latest successful [build](https://github.com/Jason-ETO/deskportals/actions/workflows/build.yml) on `master`. Or, from a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\get-latest.ps1`: it uses Git's stored GitHub login, unpacks the build into `%LOCALAPPDATA%\Programs\deskportals` (`-Dest` for another folder) and restarts deskportals if it was running from there.
+1. Download `deskportals.exe` and `deskportals-cli.exe` from the [`latest` prerelease](https://github.com/Jason-ETO/deskportals/releases/tag/latest), which CI replaces on each green build of `master`. Or, from a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\get-latest.ps1`: it uses Git's stored GitHub login, copies the build into `%LOCALAPPDATA%\Programs\deskportals` (`-Dest` for another folder) and restarts deskportals if it was running from there.
 2. Run `deskportals.exe`. Do not run it as administrator (this breaks drag-drop from Explorer).
 3. Drag a folder into the frame.
 
