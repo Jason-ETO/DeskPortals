@@ -2,13 +2,13 @@
 # The build needs the .NET 8 Desktop Runtime to run (no Visual Studio, no Windows SDK).
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build-local.ps1
-#   powershell -ExecutionPolicy Bypass -File tools\build-local.ps1 -Dest D:\Tools\deskportals-test
+#   powershell -ExecutionPolicy Bypass -File tools\build-local.ps1 -Dest D:\Desktop\deskportals-win-x64\deskportals-test
 #
 # Get the SDK once (about 285 MB, no admin rights):
-#   & ([scriptblock]::Create((iwr -UseBasicParsing https://dot.net/v1/dotnet-install.ps1))) -Channel 8.0 -InstallDir D:\Tools\dotnet -NoPath
+#   & ([scriptblock]::Create((iwr -UseBasicParsing https://dot.net/v1/dotnet-install.ps1))) -Channel 8.0 -InstallDir D:\Desktop\deskportals-win-x64\dotnet -NoPath
 param(
     [string]$Dest = (Join-Path $PSScriptRoot '..\artifacts\local'),
-    [string]$Dotnet = 'D:\Tools\dotnet\dotnet.exe'
+    [string]$Dotnet = 'D:\Desktop\deskportals-win-x64\dotnet\dotnet.exe'
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Dotnet)) { $Dotnet = 'dotnet' }
