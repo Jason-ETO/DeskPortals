@@ -15,8 +15,6 @@ namespace DeskPortals
 {
     public partial class FrameSettingsDialog : Window
     {
-        // The reset styles for popups, which sit outside the window's tree (see SystemLook.xaml).
-        internal static readonly Uri SystemLookUri = new Uri("pack://application:,,,/deskportals;component/SystemLook.xaml");
         private DeskPortalsWindow _frame;
         private Instance _instance;
         private Instance _originalInstance;
@@ -34,15 +32,12 @@ namespace DeskPortals
         private bool _isValidShowOnVirtualDesktops = true;
         private bool _isReverting = false;
         private bool _initDone = false;
-        private Brush _borderBrush;
-        private Brush _backgroundBrush;
         public ObservableCollection<string> FontList;
 
         public FrameSettingsDialog(DeskPortalsWindow frame)
         {
             InitializeComponent();
-            _backgroundBrush = TitleBarColorTextBox.Background;
-            _borderBrush = TitleBarColorTextBox.BorderBrush;
+            DeskPortals.Util.Theme.Apply(this);
             // DataContext = this;
             _originalInstance = new Instance(frame.Instance, frame.Instance.SettingDefault);
             _frame = frame;
@@ -321,8 +316,8 @@ namespace DeskPortals
             try
             {
                 new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(colorText));
-                tb.BorderBrush = _borderBrush;
-                tb.Background = _backgroundBrush;
+                tb.ClearValue(System.Windows.Controls.Control.BorderBrushProperty); // back to the theme's colours
+                tb.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
                 return true;
             }
             catch
@@ -341,8 +336,8 @@ namespace DeskPortals
                 {
                     new System.Text.RegularExpressions.Regex(regexText);
                 }
-                tb.BorderBrush = _borderBrush;
-                tb.Background = _backgroundBrush;
+                tb.ClearValue(System.Windows.Controls.Control.BorderBrushProperty); // back to the theme's colours
+                tb.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
                 return true;
             }
             catch
@@ -693,8 +688,6 @@ namespace DeskPortals
                     IdleOpacityLabel.Content = instance.IdleOpacity * 100 + "%";
                     IconSizeSlider.Value = instance.IconSize / 4;
                     IconSizeLabel.Content = instance.IconSize;
-                    _backgroundBrush = TitleBarColorTextBox.Background;
-                    _borderBrush = TitleBarColorTextBox.BorderBrush;
                     TitleBarColorTextBox.Text = instance.TitleBarColor;
                     TitleTextColorTextBox.Text = instance.TitleTextColor;
                     ListViewBackgroundColorTextBox.Text = instance.ListViewBackgroundColor;
@@ -718,7 +711,7 @@ namespace DeskPortals
                 };
                 contextMenu.Items.Add(menuItem);
             }
-            contextMenu.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = SystemLookUri });
+            contextMenu.Resources.MergedDictionaries.Add(DeskPortals.Util.Theme.Look());
             contextMenu.PlacementTarget = ChangeStyleDropDownButton;
             contextMenu.IsOpen = true;
         }

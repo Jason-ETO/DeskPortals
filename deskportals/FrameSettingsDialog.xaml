@@ -16,20 +16,13 @@
         Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
         FontFamily="Segoe UI"
         FontSize="12">
-    <!-- A standard Windows dialog (decision 2026-11-18). Changes apply live; Revert undoes them. -->
+    <!-- A standard Windows dialog (decision 2026-11-18), light or dark (Util/Theme.cs). Changes apply live; Revert undoes them. -->
     <Window.Title>
         <MultiBinding StringFormat="{}{0} - {1}">
             <Binding Source="{x:Static prop:Lang.FrameSettings_TitleBarText}"/>
             <Binding Path="Folder"/>
         </MultiBinding>
     </Window.Title>
-    <Window.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="SystemLook.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Window.Resources>
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12,12,12,4">
             <Button x:Name="ChangeStyleDropDownButton" Content="{x:Static prop:Lang.FrameSettings_ChangeStyle}" MinWidth="75" Padding="10,2" Margin="0,0,8,0" Click="ChangeStyleDropDownButton_Click"/>

@@ -13,6 +13,7 @@ namespace DeskPortals
         public SettingsWindow(InstanceController controller, MainWindow window)
         {
             InitializeComponent();
+            DeskPortals.Util.Theme.Apply(this);
 
             this.LocationChanged += Window_LocationChanged;
             this.MinHeight = 0;
@@ -22,6 +23,8 @@ namespace DeskPortals
             // if (_controller.reg.KeyExistsRoot("blurBackground")) blurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
             DoubleClickToHideSwitch.IsChecked = _controller.Config.Settings.DoubleClickToHide;
             AllowControlCommandsSwitch.IsChecked = _controller.Config.Settings.AllowWriteCommands;
+            ThemeComboBox.SelectedItem = ThemeComboBox.Items.Cast<ComboBoxItem>()
+                .FirstOrDefault(i => (string)i.Tag == _controller.Config.Settings.Theme) ?? ThemeComboBox.Items[0];
         }
 
         private void blurToggle_CheckChanged(object sender, System.Windows.RoutedEventArgs e)
@@ -34,7 +37,7 @@ namespace DeskPortals
         {
             // Standard Windows look: the popup is outside the window's tree, so it gets the reset styles itself.
             ManageFrameContextMenu = new ContextMenu { PlacementTarget = ManageFrameButton };
-            ManageFrameContextMenu.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = FrameSettingsDialog.SystemLookUri });
+            ManageFrameContextMenu.Resources.MergedDictionaries.Add(DeskPortals.Util.Theme.Look());
             List<MenuItem> menuItems = new List<MenuItem>();
             foreach (var frame in _controller._subWindows)
             {
@@ -129,6 +132,16 @@ namespace DeskPortals
                     _controller.CheckFrameWindowsLive(true);
             });
             ReloadAllFramesButton.IsEnabled = true;
+        }
+
+        private void ThemeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_controller == null || ThemeComboBox.SelectedItem is not ComboBoxItem item) return;
+            string theme = (string)item.Tag;
+            if (theme == _controller.Config.Settings.Theme) return;
+            _controller.Config.Settings.Theme = theme;
+            _controller.SaveConfig();
+            DeskPortals.Util.Theme.Set(theme);
         }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)

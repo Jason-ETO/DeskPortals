@@ -16,17 +16,9 @@
         FontFamily="Segoe UI"
         FontSize="12"
         Closing="Window_Closing">
-    <!-- A standard Windows dialog (decision 2026-11-18). -->
+    <!-- A standard Windows dialog (decision 2026-11-18), light or dark (Util/Theme.cs). -->
     <Window.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="SystemLook.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-            <Style x:Key="DialogButton" TargetType="{x:Type Button}">
-                <Setter Property="MinWidth" Value="75"/>
-                <Setter Property="Padding" Value="10,2"/>
-                <Setter Property="Margin" Value="0,0,8,8"/>
-            </Style>
             <Style x:Key="Key" TargetType="{x:Type Border}">
                 <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"/>
@@ -42,10 +34,10 @@
     <StackPanel Margin="12">
         <GroupBox Header="Frames" Padding="8,8,0,0">
             <WrapPanel>
-                <Button x:Name="DefaultFrameStyleButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
-                <Button x:Name="ResetDefaultFrameStyleButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ResetDefaultStyle}" Click="ResetDefaultFrameStyleButton_Click"/>
-                <Button x:Name="ReloadAllFramesButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ReloadAllFramesButton}" Click="ReloadAllFramesButton_Click"/>
-                <Button x:Name="ManageFrameButton" Style="{StaticResource DialogButton}" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ManageFrameButton}" Click="ManageFrameButton_Click"/>
+                <Button x:Name="DefaultFrameStyleButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
+                <Button x:Name="ResetDefaultFrameStyleButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ResetDefaultStyle}" Click="ResetDefaultFrameStyleButton_Click"/>
+                <Button x:Name="ReloadAllFramesButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ReloadAllFramesButton}" Click="ReloadAllFramesButton_Click"/>
+                <Button x:Name="ManageFrameButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ManageFrameButton}" Click="ManageFrameButton_Click"/>
             </WrapPanel>
         </GroupBox>
 
@@ -57,6 +49,14 @@
                 <CheckBox x:Name="AllowControlCommandsSwitch" Click="AllowControlCommandsSwitch_Click">
                     <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_AllowControlCommands}" TextWrapping="Wrap"/>
                 </CheckBox>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Label Content="Theme:" Padding="0" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="ThemeComboBox" Width="140" SelectionChanged="ThemeComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Follow system" Tag="System"/>
+                        <ComboBoxItem Content="Light" Tag="Light"/>
+                        <ComboBoxItem Content="Dark" Tag="Dark"/>
+                    </ComboBox>
+                </StackPanel>
             </StackPanel>
         </GroupBox>
 

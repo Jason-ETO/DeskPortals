@@ -78,6 +78,7 @@ Each frame remembers its monitor (by EDID fingerprint) and its position on that 
 - Type while focused to search.
 - Scroll content with the mouse wheel.
 - Right-click the title bar for options and customization.
+- Settings > Options > Theme switches the dialogs and menus between light, dark and following Windows.
 
 ## 📝 Important
 

@@ -57,6 +57,8 @@ namespace DeskPortals
             AutorunToggle.IsChecked = startOnLogin;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) BlurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
             DoubleClickToHide = _controller.Config.Settings.DoubleClickToHide;
+            DeskPortals.Util.Theme.TrayMenu = TrayIcon.Menu;
+            DeskPortals.Util.Theme.Set(_controller.Config.Settings.Theme);
             _controller.Control = new ControlService(_controller);
             _controller.Control.Start();
             if (_controller.StartupProblems.Count > 0)

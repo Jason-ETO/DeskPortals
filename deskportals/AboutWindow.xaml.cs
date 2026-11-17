@@ -8,6 +8,7 @@ namespace DeskPortals
         public AboutWindow(double top, double left, double height, double width)
         {
             InitializeComponent();
+            DeskPortals.Util.Theme.ApplyFluent(this);
             this.Width = width / 2;
             this.Left = left + (width - this.Width) / 2;
             this.Top = top + (height - this.Height) / 2;
