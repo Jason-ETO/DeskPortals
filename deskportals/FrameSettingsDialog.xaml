@@ -10,7 +10,7 @@
         Icon="/ico.png"
         ResizeMode="CanResize"
         Height="920"
-        Width="1147"
+        Width="1190"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
@@ -67,8 +67,8 @@
                         <StackPanel>
 
                             <StackPanel Orientation="Horizontal" >
-                                <CheckBox x:Name="BorderEnabledCheckBox" Margin="0,0,-5,0" Checked="BorderEnabledCheckBox_Checked"  Unchecked="BorderEnabledCheckBox_Checked"/>
-                                <Button x:Name="BorderColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,7,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="BorderColorButton_Click"/>
+                                <CheckBox x:Name="BorderEnabledCheckBox" Margin="0,0,4,0" VerticalAlignment="Center" Checked="BorderEnabledCheckBox_Checked"  Unchecked="BorderEnabledCheckBox_Checked"/>
+                                <Button x:Name="BorderColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="BorderColorButton_Click"/>
                                 <Label Content="{x:Static prop:Lang.FrameSettings_BorderColor}"  VerticalAlignment="Center"/>
                             </StackPanel>
                             <Grid>
@@ -96,8 +96,8 @@
                                 <CheckBox x:Name="ActiveBorderEnabledCheckBox" 
                                       Checked="ActiveBorderEnabledCheckBox_Checked"
                                       Unchecked="ActiveBorderEnabledCheckBox_Checked"
-                                      Margin="0,0,-5,0" />
-                                <Button x:Name="ActiveBorderColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,7,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveBorderColorButton_Click"/>
+                                      Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <Button x:Name="ActiveBorderColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveBorderColorButton_Click"/>
                                 <Label Content="{x:Static prop:Lang.FrameSettings_ActiveColor}"  VerticalAlignment="Center" />
                             </StackPanel>
                             <Grid>
@@ -130,7 +130,7 @@
                     <Border CornerRadius="2" BorderThickness="1" Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <Button x:Name="FilesBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,1,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="FilesBackgroundColorButton_Click"/>
+                                <Button x:Name="FilesBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="FilesBackgroundColorButton_Click"/>
                                 <Label Content="{x:Static prop:Lang.FrameSettings_BackgroundColor}" Height="30"/>
                             </StackPanel>
                             <Grid>
@@ -158,8 +158,8 @@
                                 <CheckBox x:Name="ActiveBackgroundEnabledCheckBox" 
                                       Checked="ActiveBackgroundEnabledCheckBox_Checked"
                                       Unchecked="ActiveBackgroundEnabledCheckBox_Checked"
-                                      Margin="0,0,-5,0" />
-                                <Button x:Name="ActiveBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,7,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveBackgroundColorButton_Click"/>
+                                      Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <Button x:Name="ActiveBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveBackgroundColorButton_Click"/>
                                 <Label Content="{x:Static prop:Lang.FrameSettings_ActiveColor}"  VerticalAlignment="Center" />
                             </StackPanel>
                             <Grid>
@@ -218,7 +218,7 @@
                     <Label Content="{x:Static prop:Lang.FrameSettings_CategoryTitleBar}" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="0,0,0,20" Height="50"  FontWeight="Bold" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" VerticalAlignment="Bottom" />
 
                     <StackPanel Orientation="Horizontal">
-                        <Button x:Name="TitleBarColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,1,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleBarColorButton_Click"/>
+                        <Button x:Name="TitleBarColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleBarColorButton_Click"/>
                         <Label Content="{x:Static prop:Lang.FrameSettings_BackgroundColor}" Height="30"/>
                     </StackPanel>
 
@@ -252,7 +252,7 @@
 
 
                             <StackPanel Orientation="Horizontal">
-                                <Button x:Name="TitleTextColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,1,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleTextColorButton_Click"/>
+                                <Button x:Name="TitleTextColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleTextColorButton_Click"/>
                                 <Label Content="{x:Static prop:Lang.FrameSettings_TextColor}" Height="30"/>
                             </StackPanel>
 
@@ -280,8 +280,8 @@
                                 <CheckBox x:Name="ActiveTitleTextEnabledCheckBox" 
                               Checked="ActiveTitleTextEnabledCheckBox_Checked"
                               Unchecked="ActiveTitleTextEnabledCheckBox_Checked"
-                              Margin="0,0,-5,0" />
-                                <Button x:Name="ActiveTitleTextColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,7,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveTitleTextColorButton_Click"/>
+                              Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <Button x:Name="ActiveTitleTextColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveTitleTextColorButton_Click"/>
                                 <Label Content="{x:Static prop:Lang.FrameSettings_ActiveColor}"  VerticalAlignment="Center" />
                             </StackPanel>
                             <Grid>
@@ -349,7 +349,7 @@
                         </Label.Foreground>
                     </Label>
                     <StackPanel Orientation="Horizontal">
-                        <Button x:Name="ListViewFontColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="1,1,5,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ListViewFontColorButton_Click"/>
+                        <Button x:Name="ListViewFontColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ListViewFontColorButton_Click"/>
                         <Label Content="{x:Static prop:Lang.FrameSettings_TextColor}" Height="30"/>
                     </StackPanel>
 
