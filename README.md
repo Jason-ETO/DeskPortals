@@ -54,6 +54,8 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 2. Run `deskportals.exe`. Do not run it as administrator (this breaks drag-drop from Explorer).
 3. Drag a folder into the frame.
 
+To test a branch before CI publishes it, build it locally with the .NET 8 SDK (no Visual Studio needed): `powershell -ExecutionPolicy Bypass -File tools\build-local.ps1`. The script's header shows how to install the SDK.
+
 ## 🛠️ Control
 
 - Settings are stored in `%APPDATA%\deskportals\config.json`.

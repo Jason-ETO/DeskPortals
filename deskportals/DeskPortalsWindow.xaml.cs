@@ -2,7 +2,6 @@
 using DeskPortals.Properties;
 using DeskPortals.Shaders;
 using DeskPortals.Util;
-using IWshRuntimeLibrary;
 using Microsoft.Win32;
 using Microsoft.WindowsAPICodePack.Shell;
 using System.Collections;
@@ -2789,8 +2788,9 @@ namespace DeskPortals
             string folder = !string.IsNullOrEmpty(shortcutFolder) ? shortcutFolder : Path.GetDirectoryName(filePath);
             string shortcutPath = Path.Combine(folder, Path.GetFileNameWithoutExtension(filePath) + ".lnk");
 
-            WshShell shell = new WshShell();
-            IWshShortcut shortcut = (IWshShortcut)shell.CreateShortcut(shortcutPath);
+            // Late-bound WScript.Shell: a COMReference needs full MSBuild, so "dotnet build" could not build the app.
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic shortcut = shell.CreateShortcut(shortcutPath);
 
             shortcut.TargetPath = filePath;
             shortcut.WorkingDirectory = Path.GetDirectoryName(filePath);
