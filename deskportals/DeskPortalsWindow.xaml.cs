@@ -97,6 +97,7 @@ namespace DeskPortals
         private bool _isDragging = false;
         private bool _mouseIsOver;
         private bool _contextMenuIsOpen = false;
+
         private bool _fixIsOnBottomInit = true;
         private bool _didFixIsOnBottom = false;
         private bool _isMinimized = false;
@@ -3070,7 +3071,7 @@ namespace DeskPortals
                 {
                     if (!fileItem.IsSelected)
                     {
-                        currentBorder.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
+                        currentBorder.Background = FileItem.HoverBrush;
                     }
                 }
             }
@@ -3120,7 +3121,7 @@ namespace DeskPortals
 
                 if (_canChangeItemPosition && _isDragging && !fileItem.IsSelected)
                 {
-                    fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                    fileItem.Background = (fileItem.IsSelected ? FileItem.SelectedHoverBrush : FileItem.HoverBrush);
 
                     fileItem.IsMoveBarVisible = true;
                 }
@@ -3133,27 +3134,27 @@ namespace DeskPortals
                     _dropIntoFolderPath = fileItem.FullPath + "\\";
                     if (showFolderInGrid.Visibility == Visibility.Visible)
                     {
-                        border.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
+                        border.Background = FileItem.HoverBrush;
                     }
                     else
                     {
-                        fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                        fileItem.Background = (fileItem.IsSelected ? FileItem.SelectedHoverBrush : FileItem.HoverBrush);
                     }
                 }
                 else if (!_dragdropIntoFolder)
                 {
                     if (showFolderInGrid.Visibility == Visibility.Visible)
                     {
-                        border.Background = fileItem.IsSelected ? new SolidColorBrush(Color.FromArgb(15, 255, 255, 255)) : Brushes.Transparent;
+                        border.Background = fileItem.IsSelected ? FileItem.HoverBrush : Brushes.Transparent;
                     }
                     else
                     {
-                        fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                        fileItem.Background = (fileItem.IsSelected ? FileItem.SelectedHoverBrush : FileItem.HoverBrush);
                     }
                 }
                 if (showFolderInGrid.Visibility == Visibility.Visible && !fileItem.IsSelected && fileItem.IsFolder)
                 {
-                    border.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                    border.Background = (fileItem.IsSelected ? FileItem.SelectedHoverBrush : FileItem.HoverBrush);
                 }
             }
         }
@@ -3172,15 +3173,15 @@ namespace DeskPortals
                 _dropIntoFolderPath = "";
                 if (!fileItem.IsSelected)
                 {
-                    fileItem.Background = fileItem.IsSelected ? new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)) : Brushes.Transparent;
+                    fileItem.Background = fileItem.IsSelected ? FileItem.SelectedBrush : Brushes.Transparent;
                 }
                 else
                 {
-                    fileItem.Background = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255));
+                    fileItem.Background = FileItem.SelectedBrush;
                 }
                 if (showFolderInGrid.Visibility == Visibility.Visible && !fileItem.IsSelected /*&& !fileItem.IsFolder*/)
                 {
-                    border.Background = fileItem.IsSelected ? new SolidColorBrush(Color.FromArgb(15, 255, 255, 255)) : Brushes.Transparent;
+                    border.Background = fileItem.IsSelected ? FileItem.HoverBrush : Brushes.Transparent;
                 }
             }
         }
