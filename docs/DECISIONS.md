@@ -118,3 +118,10 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Cause: GitHub counts artifact storage in GB-hours over the billing month (Free: 500 MB on average). About 5 GB kept for about 12 days used it up; deleting artifacts does not give it back before the cycle resets.
 - Builds are no longer CI artifacts. Each green `master` build replaces the exe files on the `latest` prerelease (release files do not use Actions storage); `tools/get-latest.ps1` downloads from it. PR runs upload nothing; the UI checks (`ci/ui-check.ps1`) test PR builds on the runner instead of a test on Jason's PC.
 - Smoke-test data is uploaded only when a run fails (3 days).
+
+## Claude usage meter (2026-11-17)
+
+- A new frame kind shows Claude plan usage on the desktop: two bars (5-hour and weekly limit) with the used percent, the reset time and the time of the last update.
+- Data source: the only documented one is the Claude Code status line input (`rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` and `resets_at`; Pro/Max only, present after the first API response of a session). A status line script on Jason's PC writes them to `%APPDATA%\deskportals\claude-usage.json`; the meter frame reads that file.
+- Values are only as fresh as the last turn of a Claude Code session on the PC. Cloud sessions use the same limits but cannot update the file.
+- Planned without a decision: the script lives in `tools/` and the Local session sets it up; atomic writes; the frame shows "no data" when the file is missing and greys out a window whose reset time has passed; the meter frame moves, locks and parks like other frames and appears in state.json and the CLI as a frame of kind `meter`.
