@@ -308,15 +308,27 @@ try {
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
             Check (Wait-Path $newFolder $false) 'keys: Ctrl+Z removes the new folder'
         }
-        $null = Click-Item $frameWindow 'a.txt'
+        $clicked = Click-Item $frameWindow 'a.txt'
+        # Diagnostics, printed if the paste fails: where the keyboard is, and what Ctrl+C put on the clipboard.
+        Add-Type -AssemblyName System.Windows.Forms
+        $diag = @("a.txt clicked: $clicked")
+        try { [System.Windows.Forms.Clipboard]::SetText('ui-check marker') } catch { $diag += "marker: $($_.Exception.Message)" }
+        try {
+            $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+            $diag += "focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
+        } catch { $diag += "focus: $($_.Exception.Message)" }
         [Kbd]::Press(0x11, 0x43)         # Ctrl+C
+        Start-Sleep -Milliseconds 500
+        try {
+            $d = [System.Windows.Forms.Clipboard]::GetDataObject()
+            $diag += "after Ctrl+C: $($d.GetFormats() -join ', '); text='$([System.Windows.Forms.Clipboard]::GetText())'"
+        } catch { $diag += "after Ctrl+C: $($_.Exception.Message)" }
         [Kbd]::Press(0x11, 0x56)         # Ctrl+V
         $made = Wait-Path $copy $true
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
         if (-not $made) {
-            # Diagnostics: the app's errors and what the clipboard holds.
+            $diag | ForEach-Object { Write-Host "  $_" }
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
-            try { Add-Type -AssemblyName System.Windows.Forms; Write-Host "  clipboard formats: $([System.Windows.Forms.Clipboard]::GetDataObject().GetFormats() -join ', ')" } catch { Write-Host "  clipboard: $($_.Exception.Message)" }
         }
         if ($made) {
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
