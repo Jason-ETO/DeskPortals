@@ -21,7 +21,7 @@
          MouseLeftButtonDown="Window_MouseLeftButtonDown"
          IsTabStop="False" Loaded="Window_Loaded"
          AllowDrop="True" Drop="Window_Drop" 
-         DragEnter="Window_DragEnter" DragLeave="Window_DragLeave"
+         DragEnter="Window_DragEnter" DragLeave="Window_DragLeave" DragOver="Window_DragOver"
          FontSize="12"
          MinHeight="30" 
          MouseLeftButtonUp="Window_MouseLeftButtonUp"

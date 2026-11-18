@@ -29,8 +29,9 @@ public static class Mouse {
         System.Threading.Thread.Sleep(100);
         for (int i = 1; i <= 10; i++) {
             SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
-            System.Threading.Thread.Sleep(30);
+            System.Threading.Thread.Sleep(60);
         }
+        System.Threading.Thread.Sleep(200);
         mouse_event(0x0004u, 0, 0, 0, UIntPtr.Zero);
         System.Threading.Thread.Sleep(100);
     }
@@ -267,6 +268,9 @@ function Get-RightIconWidth($window, $title) {
 $hidden = Join-Path $docs 'hidden.txt'
 Set-Content $hidden 'x'
 (Get-Item $hidden).Attributes = 'Hidden'
+# A subfolder to drop onto (drop rules check).
+$sub = Join-Path $docs 'sub'
+New-Item -ItemType Directory -Force $sub | Out-Null
 
 # Turn the removed title-bar icons on in config.json: the old app then draws them; the cleaned-up app ignores the keys.
 $configPath = Join-Path $env:APPDATA 'deskportals\config.json'
@@ -421,6 +425,43 @@ try {
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
             Show-Screenshot $frameWindow
         }
+
+        # --- Drop rules (decision 2026-11-19): a drop on the same drive moves; Ctrl+Z moves it back ---
+        $aTxt = Join-Path $docs 'a.txt'
+        $inSub = Join-Path $sub 'a.txt'
+        $from = Get-VisibleItem $frameWindow 'a.txt'
+        $to = Get-VisibleItem $frameWindow 'sub'
+        Check ($null -ne $from -and $null -ne $to) 'drop: a.txt and the sub folder shown'
+        if ($null -ne $from -and $null -ne $to) {
+            Click-El $from                   # select just a.txt
+            Start-Sleep -Milliseconds 500
+            $f = $from.Current.BoundingRectangle; $t = $to.Current.BoundingRectangle
+            [Mouse]::Drag([int]($f.X + $f.Width / 2), [int]($f.Y + $f.Height / 2), [int]($t.X + $t.Width / 2), [int]($t.Y + $t.Height / 2))
+            $moved = Wait-Path $inSub $true
+            Check ($moved -and -not (Test-Path -LiteralPath $aTxt)) 'drop: dragging a.txt onto sub moves it there'
+            if (-not $moved) {
+                try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+                Show-Screenshot $frameWindow
+            }
+            if ($moved) {
+                # The move shows Windows' progress window, which holds the keyboard until it closes; then the
+                # keyboard goes back to the frame that owns it. Press Ctrl+Z after that, as a person would.
+                $byClass = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'OperationStatusWindow')
+                $deadline = (Get-Date).AddSeconds(10)
+                while ($null -ne $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $byClass) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+                Start-Sleep -Milliseconds 300
+                $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+                $focus = "'$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
+                [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
+                $back = Wait-Path $aTxt $true
+                Check $back 'drop: Ctrl+Z moves a.txt back'
+                if (-not $back) {
+                    Write-Host "  focus before Ctrl+Z: $focus"
+                    try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+                    Show-Screenshot $frameWindow
+                }
+            }
+        }
     }
 
     # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
@@ -485,6 +526,8 @@ finally {
     Get-Process deskportals -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item $hidden -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $docs 'New folder'), (Join-Path $docs 'a - Copy.txt') -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path (Join-Path $docs 'a.txt')) -and (Test-Path (Join-Path $sub 'a.txt'))) { Move-Item (Join-Path $sub 'a.txt') $docs }
+    Remove-Item $sub -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($script:failures.Count -gt 0) {
