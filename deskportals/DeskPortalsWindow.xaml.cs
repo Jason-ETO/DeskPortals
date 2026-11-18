@@ -123,7 +123,6 @@ namespace DeskPortals
         private ICollectionView _collectionView;
         private CancellationTokenSource _cts = new CancellationTokenSource();
         private CancellationTokenSource loadFilesCancellationToken = new CancellationTokenSource();
-        private CancellationTokenSource _changeIconSizeCts = new CancellationTokenSource();
         private CancellationTokenSource _adjustPositionCts;
         public DeskPortalsWindow WonRight = null;
         public DeskPortalsWindow WonLeft = null;
@@ -523,78 +522,6 @@ namespace DeskPortals
                 _bringForwardForMove = false;
                 return -1;
             }
-            if (msg == 0x020A && (GetAsyncKeyState(0x11) & 0x8000) != 0) // WM_MOUSEWHEEL && control down
-            {
-                _changeIconSizeCts.Cancel();
-                _changeIconSizeCts = new CancellationTokenSource();
-                var token = _changeIconSizeCts.Token;
-                int delta = (short)((int)wParam >> 16);
-                if (delta < 0) Instance.IconSize -= 4;
-                else if (delta > 0) Instance.IconSize += 4;
-                Task.Run(async () =>
-                {
-                    await Task.Delay(500, token);
-                    if (!token.IsCancellationRequested)
-                    {
-                        foreach (var item in FileItems)
-                        {
-                            item.Thumbnail = await GetThumbnailAsync(item.FullPath!);
-                        }
-                        Dispatcher.Invoke(() =>
-                        {
-                            FileWrapPanel.Items.Refresh();
-                        });
-                    }
-                });
-                handled = true;
-                return 4;
-            }
-
-
-            else if (msg == 0x020A && Mouse.GetPosition(this).Y <= titleBar.Height)
-            {
-
-                int delta = (short)((int)wParam >> 16);
-                if (delta > 0 && !_isTopmost)
-                {
-                    // TODO: redo this when proper PDI scaling is merged
-                    Debug.WriteLine("Bring frame above other windows");
-                    _isTopmost = true;
-                    var dpi = VisualTreeHelper.GetDpi(this);
-
-                    SetParent(new WindowInteropHelper(this).Handle, IntPtr.Zero);
-
-                    SetWindowPos(new WindowInteropHelper(this).Handle,
-                        IntPtr.Zero,
-                        (int)(Instance.PosX * dpi.DpiScaleX),
-                         (int)(Instance.PosY * dpi.DpiScaleY),
-                        0,
-                        0,
-                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-
-                    this.Height = Instance.Height;
-                    this.Width = Instance.Width;
-
-                    BackgroundType(true);
-                    this.Activate();
-                    this.Show();
-                    this.Topmost = true;
-                }
-                else if (delta < 0 && _isTopmost)
-                {
-                    Debug.WriteLine("Push frame behind other windows");
-                    _isTopmost = false;
-                    this.Topmost = false;
-                    BackgroundType(false);
-                    SetAsDesktopChild();
-
-                    HandleWindowMove(true);
-                    // force redraw
-                    this.Width += 1;
-                    this.Width -= 1;
-                }
-            }
-
             if (msg == 0x0201) // WM_LBUTTONDOWN
             {
                 _isLeftButtonDown = true;
@@ -651,38 +578,6 @@ namespace DeskPortals
 
                 }
             }
-            if (msg == 0x0100 && wParam.ToInt32() == 0x71) // F2 down
-            {
-                if (_itemUnderCursor != null)
-                {
-                    if (_itemCurrentlyRenaming != null)
-                    {
-                        _itemCurrentlyRenaming.IsRenaming = false;
-                    }
-                    _itemCurrentlyRenaming = _itemUnderCursor;
-                    _itemCurrentlyRenaming.IsRenaming = true;
-                    DependencyObject container;
-                    if (Instance.ShowInGrid)
-                    {
-                        container = FileWrapPanel.ItemContainerGenerator.ContainerFromItem(_itemCurrentlyRenaming);
-                    }
-                    else
-                    {
-                        container = FileListView.ItemContainerGenerator.ContainerFromItem(_itemCurrentlyRenaming);
-                        FileListView.SelectedItem = _itemCurrentlyRenaming;
-                    }
-                    var renameTextBox = FindParentOrChild<TextBox>(container);
-                    renameTextBox!.Text = _itemCurrentlyRenaming.Name;
-                    _isRenaming = true;
-                    renameTextBox.Focus();
-
-                    var text = renameTextBox.Text;
-                    var dotIndex = text.LastIndexOf('.');
-                    if (dotIndex <= 0) renameTextBox.SelectAll();
-                    else renameTextBox.Select(0, dotIndex);
-                }
-            }
-
             if (msg == 0x0214) // WM_SIZING
             {
                 int edge = wParam.ToInt32();
@@ -856,8 +751,7 @@ namespace DeskPortals
                 structure.flags |= 4U;
                 Marshal.StructureToPtr<Interop.WINDOWPOS>(structure, lParam, false);
             }
-            if (msg == 0x0003 &&  // WM_MOVE
-                ((GetAsyncKeyState(0xA4) & 0x8000) == 0 && (GetAsyncKeyState(0xA5) & 0x8000) == 0)) // left and right alt isn't down
+            if (msg == 0x0003) // WM_MOVE
             {
                 _isIngrid = false;
 
@@ -871,99 +765,8 @@ namespace DeskPortals
                     WonLeft.HandleWindowMove(false);
                 }
             }
-            if (_isLeftButtonDown &&
-                ((GetAsyncKeyState(0xA4) & 0x8000) != 0 || (GetAsyncKeyState(0xA5) & 0x8000) != 0) && // left or right is alt down
-                msg == 0x0003) // WM_MOVE
-            {
-                SnapToGrid();
-            }
 
             return IntPtr.Zero;
-        }
-        private void SnapToGrid()
-        {
-            IntPtr hwnd = new WindowInteropHelper(this).Handle;
-
-            Interop.RECT windowRect;
-            Interop.GetWindowRect(hwnd, out windowRect);
-
-            int windowLeft = windowRect.Left;
-            int windowTop = windowRect.Top;
-            int windowRight = windowRect.Right;
-            int windowBottom = windowRect.Bottom;
-
-            var mainWindow = Application.Current.MainWindow as MainWindow;
-            if (mainWindow == null) return;
-
-            int newWindowLeft = windowLeft;
-            int newWindowTop = windowTop;
-            int newWindowBottom = windowBottom;
-            foreach (var otherWindow in MainWindow._controller._subWindows)
-            {
-                if (otherWindow == this) continue;
-
-                IntPtr otherHwnd = new WindowInteropHelper(otherWindow).Handle;
-                Interop.RECT otherWindowRect;
-                Interop.GetWindowRect(otherHwnd, out otherWindowRect);
-
-                int otherLeft = otherWindowRect.Left;
-                int otherTop = otherWindowRect.Top;
-                int otherRight = otherWindowRect.Right;
-                int otherBottom = otherWindowRect.Bottom;
-                bool didSnap = false;
-                if (Math.Abs(windowLeft - otherRight) <= _gridSnapDistance && Math.Abs(windowTop - otherTop) <= titleBar.Height)
-                {
-                    newWindowLeft = otherRight + _gridSnapDistance;
-                    newWindowTop = otherTop;
-                    if (_grabbedOnLeft) didSnap = true;
-                }
-                else if (Math.Abs(windowRight - otherLeft) <= _gridSnapDistance && Math.Abs(windowTop - otherTop) <= titleBar.Height)
-                {
-                    newWindowLeft = otherLeft - (windowRight - windowLeft) - _gridSnapDistance;
-                    newWindowTop = otherTop;
-                    if (_grabbedOnLeft) didSnap = true;
-                }
-                if (_grabbedOnLeft && !didSnap)
-                {
-                    if (Math.Abs(windowTop - otherBottom) <= _gridSnapDistance && Math.Abs(windowLeft - otherLeft) <= _snapDistance)
-                    {
-                        newWindowTop = otherBottom + _gridSnapDistance;
-                        newWindowLeft = otherLeft;
-
-                    }
-                    else if (Math.Abs(windowBottom - otherTop) <= _gridSnapDistance && Math.Abs(windowLeft - otherLeft) <= _snapDistance)
-                    {
-                        newWindowTop = otherTop - (windowBottom - windowTop) - _gridSnapDistance;
-                        newWindowLeft = otherLeft;
-                    }
-                }
-
-                if (Math.Abs(windowRight - otherRight) <= _gridSnapDistance && Math.Abs(windowTop - otherBottom) <= _snapDistance)
-                {
-                    newWindowTop = otherBottom + _gridSnapDistance;
-                    newWindowLeft = otherRight - (windowRight - windowLeft);
-                }
-                else if (Math.Abs(windowRight - otherRight) <= _gridSnapDistance && Math.Abs(windowBottom - otherTop) <= _snapDistance)
-                {
-                    newWindowTop = otherTop - (windowBottom - windowTop) - _gridSnapDistance;
-                    newWindowLeft = otherRight - (windowRight - windowLeft);
-                }
-            }
-
-            if (newWindowLeft != windowLeft || newWindowTop != windowTop || newWindowBottom != windowBottom)
-            {
-                POINT pt = new POINT { X = newWindowLeft, Y = newWindowTop };
-                ScreenToClient(GetParent(hwnd), ref pt);
-                SetWindowPos(hwnd, IntPtr.Zero, pt.X, pt.Y, 0, 0,
-                             SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-
-                HandleWindowMove(false);
-                _isIngrid = true;
-            }
-            else
-            {
-                _isIngrid = false;
-            }
         }
         public void HandleWindowMove(bool initWindow)
         {
@@ -2795,10 +2598,6 @@ namespace DeskPortals
             {
                 if (dragBorder.DataContext is FileItem fileItem)
                 {
-                    if (((GetAsyncKeyState(0xA4) & 0x8000) != 0 || (GetAsyncKeyState(0xA5) & 0x8000) != 0))
-                    {
-                        _draggedItem = fileItem;
-                    }
                     _isDragging = true;
                     DataObject data = new DataObject(DataFormats.FileDrop, new string[] { fileItem.FullPath! });
                     DragDrop.DoDragDrop(dragBorder, data, DragDropEffects.Copy | DragDropEffects.Move);
@@ -3102,16 +2901,7 @@ namespace DeskPortals
             if (sender is Border border && border.DataContext is FileItem fileItem)
             {
                 _itemUnderCursor = fileItem;
-                if (Instance.EnableCustomItemsOrder && ((GetAsyncKeyState(0xA4) & 0x8000) != 0 ||
-                    (GetAsyncKeyState(0xA5) & 0x8000) != 0)) // Left or right ALT is down
-                {
-                    //  fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
-                    _canChangeItemPosition = true;
-                }
-                else
-                {
-                    _canChangeItemPosition = false;
-                }
+                _canChangeItemPosition = false; // Alt + drag reordering was removed (decision 2026-11-18)
 
                 if (_canChangeItemPosition && _isDragging && !fileItem.IsSelected)
                 {
@@ -3846,6 +3636,8 @@ namespace DeskPortals
                 _isLocked = !_isLocked;
                 ToggleIsLocked();
             });
+            // The frame's edge (border); its colour is set in Frame Settings (decision 2026-11-18).
+            menu.Add("Show edge", () => Instance.BorderEnabled = !Instance.BorderEnabled, Instance.BorderEnabled);
 
             // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
             // then left to right); picking one moves the frame there at the same offset, clamped to fit.
@@ -4208,14 +4000,6 @@ namespace DeskPortals
         private void SymbolIcon_MouseEnter(object sender, MouseEventArgs e)
         {
             InfoFlyout.IsOpen = true;
-        }
-
-        private void scrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
-        {
-            if (Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl))
-            {
-                e.Handled = true;
-            }
         }
 
         private void RenameTextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
