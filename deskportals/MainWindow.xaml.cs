@@ -100,10 +100,6 @@ namespace DeskPortals
         {
             _controller.AddInstance();
         }
-        private void addUsageMeter_Click(object sender, RoutedEventArgs e)
-        {
-            _controller.AddMeter();
-        }
         private void Window_Initialized(object sender, EventArgs e)
         {
             this.ShowInTaskbar = false;

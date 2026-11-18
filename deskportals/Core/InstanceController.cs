@@ -154,23 +154,6 @@ public class InstanceController
         _subWindowsPtr.Add(new WindowInteropHelper(subWindow).Handle);
         InitDetails();
     }
-    /// <summary>Adds a Claude usage meter frame (tray menu). Any number of meters may exist.</summary>
-    public void AddMeter()
-    {
-        var instance = new Instance("empty", false) { Kind = FrameKind.Meter, Folder = "" };
-        instance.Name = "Usage meter";
-        instance.Width = 240;
-        instance.Height = 170;
-        Instances.Add(instance);
-        var subWindow = new DeskPortalsWindow(instance);
-        subWindow.ChangeBackgroundOpacity(instance.Opacity);
-        _subWindows.Add(subWindow);
-        subWindow.Show();
-        _subWindowsPtr.Add(new WindowInteropHelper(subWindow).Handle);
-        InitDetails();
-        Monitors.AssignFromPosition(subWindow);
-        SaveConfig();
-    }
     public void RemoveInstance(Instance instance, DeskPortalsWindow window)
     {
         Instances.Remove(instance);
@@ -250,7 +233,7 @@ public class InstanceController
             foreach (var frame in Config.Frames)
             {
                 Instance temp = Instance.FromConfig(frame);
-                if (!temp.IsMeter && !Path.Exists(temp.Folder))
+                if (!Path.Exists(temp.Folder))
                 {
                     temp.IsFolderMissing = true;
                 }

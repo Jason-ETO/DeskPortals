@@ -551,51 +551,6 @@
                         </Grid>
                     </Border>
 
-                    <!-- Claude usage meter (frame kind "meter"); filled in by DeskPortalsWindow.Meter.cs. -->
-                    <Grid x:Name="meterPanel" Visibility="Collapsed" Margin="12,40,12,8">
-                        <StackPanel x:Name="meterContent" VerticalAlignment="Top">
-                            <Grid x:Name="meterFiveHourRow" Margin="0,0,0,10">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="5-hour" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                                <TextBlock x:Name="meterFiveHourPercent" AutomationProperties.AutomationId="MeterFiveHourPercent" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                                <Grid Grid.Row="1" Height="8" Margin="0,4,0,3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition x:Name="meterFiveHourUsed" Width="0*"/>
-                                        <ColumnDefinition x:Name="meterFiveHourFree" Width="1*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.ColumnSpan="2" CornerRadius="4" Background="#33FFFFFF"/>
-                                    <Border x:Name="meterFiveHourBar" CornerRadius="4"/>
-                                </Grid>
-                                <TextBlock x:Name="meterFiveHourReset" AutomationProperties.AutomationId="MeterFiveHourReset" Grid.Row="2" FontSize="11" Opacity="0.8"/>
-                            </Grid>
-                            <Grid x:Name="meterSevenDayRow" Margin="0,0,0,10">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Weekly" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                                <TextBlock x:Name="meterSevenDayPercent" AutomationProperties.AutomationId="MeterSevenDayPercent" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                                <Grid Grid.Row="1" Height="8" Margin="0,4,0,3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition x:Name="meterSevenDayUsed" Width="0*"/>
-                                        <ColumnDefinition x:Name="meterSevenDayFree" Width="1*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.ColumnSpan="2" CornerRadius="4" Background="#33FFFFFF"/>
-                                    <Border x:Name="meterSevenDayBar" CornerRadius="4"/>
-                                </Grid>
-                                <TextBlock x:Name="meterSevenDayReset" AutomationProperties.AutomationId="MeterSevenDayReset" Grid.Row="2" FontSize="11" Opacity="0.8"/>
-                            </Grid>
-                            <TextBlock x:Name="meterAsOf" AutomationProperties.AutomationId="MeterAsOf" FontSize="11" Opacity="0.6"/>
-                        </StackPanel>
-                        <TextBlock x:Name="meterNoData" AutomationProperties.AutomationId="MeterNoData" Text="no data" Visibility="Collapsed"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Opacity="0.8"/>
-                    </Grid>
-
                 </Grid>
             </Border>
             <Border x:Name="WindowBorder" 
