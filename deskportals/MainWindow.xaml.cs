@@ -51,13 +51,14 @@ namespace DeskPortals
         {
             InitializeComponent();
 
-            versionHeader.Header += " " + Process.GetCurrentProcess().MainModule!.FileVersionInfo.FileVersion!.ToString();
             _controller = new InstanceController();
             _controller.InitInstances();
             startOnLogin = _controller.Config.Settings.StartOnLogin;
             AutorunToggle.IsChecked = startOnLogin;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) BlurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
             DoubleClickToHide = _controller.Config.Settings.DoubleClickToHide;
+            DeskPortals.Util.Theme.TrayMenu = TrayIcon.Menu;
+            DeskPortals.Util.Theme.Set(_controller.Config.Settings.Theme);
             _controller.Control = new ControlService(_controller);
             _controller.Control.Start();
             if (_controller.StartupProblems.Count > 0)
@@ -178,18 +179,6 @@ namespace DeskPortals
             _controller.Config.Settings.StartOnLogin = (bool)AutorunToggle.IsChecked!;
             _controller.SaveConfig();
         }
-        private void visitGithub_Buton_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                ProcessStartInfo sInfo = new ProcessStartInfo($"https://github.com/Jason-ETO/deskportals") { UseShellExecute = true };
-                _ = Process.Start(sInfo);
-            }
-            catch
-            {
-            }
-        }
-
         private void ExitApp(object sender, RoutedEventArgs e)
         {
             Application.Current.Shutdown();

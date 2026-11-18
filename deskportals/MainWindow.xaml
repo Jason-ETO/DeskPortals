@@ -16,11 +16,6 @@
                    TooltipText="deskportals" >
         <tray:NotifyIcon.Menu>
             <ContextMenu MinWidth="65">
-                <MenuItem Name="versionHeader" Header="version" FontSize="10" IsEnabled="False" HorizontalAlignment="Center" Background="{x:Null}" FontFamily="Segoe Print"/>
-
-                <ui:MenuItem x:Name="visitGithub_Buton" Header="{x:Static prop:Lang.TrayContextMenu_VisitGithub}" Click="visitGithub_Buton_Click" Icon="{ui:SymbolIcon Symbol=Link20}" />
-                <Separator Margin="0,3,0,3"/>
-
                 <ui:ToggleSwitch x:Name="AutorunToggle" Content="{x:Static prop:Lang.TrayContextMenu_StartOnLogin}"
                              Checked="AutorunToggle_CheckChanged"  Unchecked="AutorunToggle_CheckChanged"  />
                 <!--<ui:ToggleSwitch x:Name="BlurToggle" Content="Enable blur"

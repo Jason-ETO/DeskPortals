@@ -17,15 +17,11 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 - Instant search *(just type when the cursor is over the frame)*
 - Fully customizable colors
 - Background colors with transparency
-- Toggle hidden files and file extensions
-- Rearrange items with `ALT` + drag
-- Sticky + lockable frames (hold `ALT` to stick with gap)
+- Shows hidden files and file extensions
+- Sticky + lockable frames
 - Open/close frame toggle
-- `CTRL`+`SCROLL` resize icons
-- Bring to front with `SCROLL` on the title bar
 - Lightweight and fast (~75MB RAM usage)
 - Sorting options (by name, date, type, etc.)
-- First row for last accessed items
 - Regex search and item filtering
 - Option to display per virtual desktop
 - Double click on desktop to hide frames
@@ -53,6 +49,8 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 1. Download `deskportals.exe` and `deskportals-cli.exe` from the [`latest` prerelease](https://github.com/Jason-ETO/deskportals/releases/tag/latest), which CI replaces on each green build of `master`. Or, from a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\get-latest.ps1`: it uses Git's stored GitHub login, copies the build into `%LOCALAPPDATA%\Programs\deskportals` (`-Dest` for another folder) and restarts deskportals if it was running from there.
 2. Run `deskportals.exe`. Do not run it as administrator (this breaks drag-drop from Explorer).
 3. Drag a folder into the frame.
+
+To test a branch before CI publishes it, build it locally with the .NET 8 SDK (no Visual Studio needed): `powershell -ExecutionPolicy Bypass -File tools\build-local.ps1`. The script's header shows how to install the SDK.
 
 ## 🛠️ Control
 
@@ -94,6 +92,7 @@ Limits are reported only for Pro and Max plans, after the first reply of a sessi
 - Type while focused to search.
 - Scroll content with the mouse wheel.
 - Right-click the title bar for options and customization.
+- Settings > Options > Theme switches the dialogs and menus between light, dark and following Windows.
 
 ## 📝 Important
 

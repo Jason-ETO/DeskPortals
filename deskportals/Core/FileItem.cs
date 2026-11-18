@@ -73,6 +73,18 @@ namespace DeskPortals.Core
             }
         }
 
+        // Hover and selection colours, like Windows desktop icons (decision 2026-11-18). The item's border is
+        // the same colour, twice as opaque (ItemBackgroundToBorderConverter).
+        public static readonly SolidColorBrush HoverBrush = Frozen(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
+        public static readonly SolidColorBrush SelectedBrush = Frozen(Color.FromArgb(0x55, 0x99, 0xD1, 0xFF));
+        public static readonly SolidColorBrush SelectedHoverBrush = Frozen(Color.FromArgb(0x70, 0x99, 0xD1, 0xFF));
+        private static SolidColorBrush Frozen(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
         public bool IsSelected
         {
             get => _isSelected;
@@ -81,7 +93,7 @@ namespace DeskPortals.Core
                 if (_isSelected != value)
                 {
                     _isSelected = value;
-                    Background = _isSelected ? new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)) : Brushes.Transparent;
+                    Background = _isSelected ? SelectedBrush : Brushes.Transparent;
 
                     // int.MaxValue for full height, 70 for 4 lines
                     // MaxHeight = _isSelected ? 70 : 40;

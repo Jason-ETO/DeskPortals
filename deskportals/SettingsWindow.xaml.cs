@@ -1,15 +1,9 @@
 ﻿using DeskPortals.Core.Config;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using Wpf.Ui.Controls;
-using Brushes = System.Windows.Media.Brushes;
-using Color = System.Windows.Media.Color;
-using MenuItem = Wpf.Ui.Controls.MenuItem;
 namespace DeskPortals
 {
-    public partial class SettingsWindow : FluentWindow
+    public partial class SettingsWindow : Window
     {
         InstanceController _controller;
         DeskPortalsWindow _dWindows;
@@ -19,12 +13,7 @@ namespace DeskPortals
         public SettingsWindow(InstanceController controller, MainWindow window)
         {
             InitializeComponent();
-
-            DragWinBorder.MouseEnter += (_, _) => DragWinBorder.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
-            DragWinBorder.MouseLeave += (_, _) => DragWinBorder.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
-
-            EQSBorder.MouseEnter += (_, _) => EQSBorder.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
-            EQSBorder.MouseLeave += (_, _) => EQSBorder.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
+            DeskPortals.Util.Theme.Apply(this);
 
             this.LocationChanged += Window_LocationChanged;
             this.MinHeight = 0;
@@ -34,6 +23,8 @@ namespace DeskPortals
             // if (_controller.reg.KeyExistsRoot("blurBackground")) blurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
             DoubleClickToHideSwitch.IsChecked = _controller.Config.Settings.DoubleClickToHide;
             AllowControlCommandsSwitch.IsChecked = _controller.Config.Settings.AllowWriteCommands;
+            ThemeComboBox.SelectedItem = ThemeComboBox.Items.Cast<ComboBoxItem>()
+                .FirstOrDefault(i => (string)i.Tag == _controller.Config.Settings.Theme) ?? ThemeComboBox.Items[0];
         }
 
         private void blurToggle_CheckChanged(object sender, System.Windows.RoutedEventArgs e)
@@ -44,16 +35,13 @@ namespace DeskPortals
 
         private void ManageFrameButton_Click(object sender, RoutedEventArgs e)
         {
-            ManageFrameContextMenu = new ContextMenu();
+            // Standard Windows look: the popup is outside the window's tree, so it gets the reset styles itself.
+            ManageFrameContextMenu = new ContextMenu { PlacementTarget = ManageFrameButton };
+            ManageFrameContextMenu.Resources.MergedDictionaries.Add(DeskPortals.Util.Theme.Look());
             List<MenuItem> menuItems = new List<MenuItem>();
             foreach (var frame in _controller._subWindows)
             {
-                MenuItem menuItem = new MenuItem
-                {
-                    Header = frame.title.Text,
-                    Height = 34,
-                    Icon = new SymbolIcon(SymbolRegular.Window20)
-                };
+                MenuItem menuItem = new MenuItem { Header = frame.title.Text };
 
                 string originalBorderColor = frame.Instance.BorderColor;
                 bool originalBorderState = frame.Instance.BorderEnabled;
@@ -62,20 +50,15 @@ namespace DeskPortals
                 {
                     var dialog = new FrameSettingsDialog(frame);
                     dialog.ShowDialog();
-                    if (dialog.DialogResult == true)
-                    {
-                        frame.LoadFiles(frame._currentFolderPath);
-                    }
+                    frame.LoadFiles(frame._currentFolderPath);
                 };
                 menuItem.MouseEnter += (_, _) =>
                 {
-                    menuItem.Icon.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#7CFF00"));
                     frame.Instance.BorderEnabled = true;
                     frame.Instance.BorderColor = "#7CFF00";
                 };
                 menuItem.MouseLeave += (_, _) =>
                 {
-                    menuItem.Icon.Foreground = Brushes.White;
                     frame.Instance.BorderEnabled = originalBorderState;
                     frame.Instance.BorderColor = originalBorderColor;
                 };
@@ -119,7 +102,7 @@ namespace DeskPortals
             _controller.SaveConfig();
         }
 
-        private void FluentWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             if (_dWindows != null)
             {
@@ -139,18 +122,6 @@ namespace DeskPortals
             _window.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;
         }
 
-        private void KofiButtonImage_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            try
-            {
-                ProcessStartInfo sInfo = new ProcessStartInfo($"https://ko-fi.com/J3J61PAH6H") { UseShellExecute = true };
-                _ = Process.Start(sInfo);
-            }
-            catch
-            {
-            }
-        }
-
         private void ReloadAllFramesButton_Click(object sender, RoutedEventArgs e)
         {
             ReloadAllFramesButton.IsEnabled = false;
@@ -163,34 +134,21 @@ namespace DeskPortals
             ReloadAllFramesButton.IsEnabled = true;
         }
 
-        private void DragWinBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void ThemeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (e.ClickCount == 2)
-            {
-                try
-                {
-                    ProcessStartInfo sInfo = new ProcessStartInfo($"https://github.com/PinchToDebug/DragWin") { UseShellExecute = true };
-                    _ = Process.Start(sInfo);
-                }
-                catch
-                {
-                }
-            }
+            if (_controller == null || ThemeComboBox.SelectedItem is not ComboBoxItem item) return;
+            string theme = (string)item.Tag;
+            if (theme == _controller.Config.Settings.Theme) return;
+            _controller.Config.Settings.Theme = theme;
+            _controller.SaveConfig();
+            DeskPortals.Util.Theme.Set(theme);
         }
-        private void EQSBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
-            if (e.ClickCount == 2)
-            {
-                try
-                {
-                    ProcessStartInfo sInfo = new ProcessStartInfo($"https://github.com/PinchToDebug/EverythingQuickSearch") { UseShellExecute = true };
-                    _ = Process.Start(sInfo);
-                }
-                catch
-                {
-                }
-            }
+            Close();
         }
+
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new AboutWindow(this.Top, this.Left, this.Height, this.Width);

@@ -44,6 +44,11 @@ jobs:
         run: ./ci/smoke-test.ps1 -PublishDir publish
 
       # Runs after the smoke test and reuses its config.json. Windows PowerShell for UI Automation.
+      - name: UI checks (tray, Settings, About, frame menu, Frame Settings)
+        shell: powershell
+        run: ./ci/ui-check.ps1 -PublishDir publish
+
+      # Adds a meter frame to the config.json left by the smoke test and restores it afterwards.
       - name: Usage meter check (status line script, meter frame)
         shell: powershell
         run: ./ci/meter-check.ps1 -PublishDir publish

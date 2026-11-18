@@ -85,8 +85,8 @@
                     </LinearGradientBrush>
                 </Rectangle.Fill>
             </Rectangle>
-            <TextBlock Text="Hue" Foreground="LightGray" FontSize="12" Canvas.Top="266" HorizontalAlignment="Center" Height="13" VerticalAlignment="Top" Canvas.Left="-1" Width="25"/>
-            <TextBlock x:Name="OpacityPercentageTB" Text="Opacity" Foreground="LightGray" FontSize="12" Canvas.Top="320" Height="17" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+            <TextBlock Text="Hue" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" FontSize="12" Canvas.Top="266" HorizontalAlignment="Center" Height="13" VerticalAlignment="Top" Canvas.Left="-1" Width="25"/>
+            <TextBlock x:Name="OpacityPercentageTB" Text="Opacity" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" FontSize="12" Canvas.Top="320" Height="17" HorizontalAlignment="Center" VerticalAlignment="Top"/>
 
             <Ellipse Width="25" Height="25"  StrokeThickness="2.5" Fill="Transparent" x:Name="RectSelector" Stroke="White" IsHitTestVisible="False">
                 <Ellipse.Effect>

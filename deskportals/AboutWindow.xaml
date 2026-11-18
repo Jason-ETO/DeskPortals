@@ -42,27 +42,7 @@
                 <Separator Margin="0,8" Width="auto" />
 
              
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <TextBlock Text="© 2026 "
-                               HorizontalAlignment="Center"
-                               Opacity="0.75"/>
-                    <TextBlock x:Name="Profile_TextBlock" Text="PinchToDebug"
-                               HorizontalAlignment="Center" 
-                               Opacity="0.75"
-                               Cursor="Hand"
-                               MouseEnter="Profile_TextBlock_MouseEnter"
-                               MouseLeave="Profile_TextBlock_MouseLeave"
-                               MouseLeftButtonUp="Profile_TextBlock_MouseLeftButtonUp">
-                        <TextBlock.ToolTip>
-                            <ToolTip MaxWidth="400" Placement="Top" HorizontalAlignment="Center" >
-                                <TextBlock Text="https://github.com/PinchToDebug" Margin="0" Padding="0" />
-                            </ToolTip>
-                        </TextBlock.ToolTip>
-                    </TextBlock>
-                </StackPanel>
-                
-                <TextBlock Text="Licensed under the MIT License"
-                           Margin="0,4,0,0"
+                <TextBlock Text="Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License."
                            FontSize="12"
                            Opacity="0.75"
                            HorizontalAlignment="Center"/>

@@ -2,20 +2,18 @@ using Microsoft.Win32;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
-using Wpf.Ui.Controls;
 using Color = System.Windows.Media.Color;
 using DeskPortals.ColorPicker;
 using System.IO;
 using System.Drawing.Text;
 using System.Collections.ObjectModel;
-using TextBox = Wpf.Ui.Controls.TextBox;
 using Brush = System.Windows.Media.Brush;
 using WindowsDesktop;
 using System.Windows.Controls;
-using MenuItem = Wpf.Ui.Controls.MenuItem;
+using TextBox = System.Windows.Controls.TextBox;
 namespace DeskPortals
 {
-    public partial class FrameSettingsDialog : FluentWindow
+    public partial class FrameSettingsDialog : Window
     {
         private DeskPortalsWindow _frame;
         private Instance _instance;
@@ -31,19 +29,15 @@ namespace DeskPortals
         private bool _isValidFileFilterHideRegex = true;
         private bool _isValidListViewBackgroundColor = true;
         private bool _isValidListViewFontColor = true;
-        private bool _isValidListViewFontShadowColor = true;
         private bool _isValidShowOnVirtualDesktops = true;
         private bool _isReverting = false;
         private bool _initDone = false;
-        private Brush _borderBrush;
-        private Brush _backgroundBrush;
         public ObservableCollection<string> FontList;
 
         public FrameSettingsDialog(DeskPortalsWindow frame)
         {
             InitializeComponent();
-            _backgroundBrush = TitleBarColorTextBox.Background;
-            _borderBrush = TitleBarColorTextBox.BorderBrush;
+            DeskPortals.Util.Theme.Apply(this);
             // DataContext = this;
             _originalInstance = new Instance(frame.Instance, frame.Instance.SettingDefault);
             _frame = frame;
@@ -99,7 +93,6 @@ namespace DeskPortals
             TitleTextColorTextBox.Text = _instance.TitleTextColor;
             ListViewBackgroundColorTextBox.Text = _instance.ListViewBackgroundColor;
             ListViewFontColorTextBox.Text = _instance.ListViewFontColor;
-            ListViewFontShadowColorTextBox.Text = _instance.ListViewFontShadowColor;
             BorderColorTextBox.Text = _instance.BorderColor;
             ActiveBorderColorTextBox.Text = _instance.ActiveBorderColor;
             ActiveBackgroundColorTextBox.Text = _instance.ActiveBackgroundColor;
@@ -109,7 +102,7 @@ namespace DeskPortals
             ActiveBackgroundEnabledCheckBox.IsChecked = _instance.ActiveBackgroundEnabled;
             ActiveTitleTextEnabledCheckBox.IsChecked = _instance.ActiveTitleTextEnabled;
             TitleTextBox.Text = _instance.TitleText ?? _instance.Name;
-            TitleFontSizeNumberBox.Value = _instance.TitleFontSize;
+            TitleFontSizeNumberBox.Text = (_instance.TitleFontSize).ToString();
             if (!_instance.SettingDefault)
             {
                 _originalInstance.TitleText = TitleTextBox.Text;
@@ -118,8 +111,6 @@ namespace DeskPortals
             FileFilterHideRegexTextBox.Text = _instance.FileFilterHideRegex;
             TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
 
-            ShowFileExtensionIconCheckBox.IsChecked = _instance.ShowFileExtensionIcon;
-            ShowHiddenFilesIconCheckBox.IsChecked = _instance.ShowHiddenFilesIcon;
             ShowDisplayNameCheckBox.IsChecked = _instance.ShowDisplayName;
             HideTitleBarIconsWhenInactive_CheckBox.IsChecked = _instance.HideTitleBarIconsWhenInactive;
             SnapWidthToIconWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth;
@@ -127,9 +118,7 @@ namespace DeskPortals
             SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
             AutoExpandonCursorCheckBox.IsChecked = _instance.AutoExpandonCursor;
             ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
-            FolderOpenInsideFrameCheckBox.IsChecked = _instance.FolderOpenInsideFrame;
             CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
-            ShowLastAccessedToFirstRowCheckBox.IsChecked = _instance.LastAccesedToFirstRow;
 
             TitleTextAutoSuggestionBox.Text = _instance.TitleFontFamily;
             ItemTextAutoSuggestionBox.Text = _instance.ItemFontFamily;
@@ -141,15 +130,15 @@ namespace DeskPortals
             double scrollViewerMargin = titleBarHeight + 5;
             _frame.scrollViewer.Margin = new Thickness(0, scrollViewerMargin, 0, 0);
 
-            TitleFontSizeNumberBox.ValueChanged += (sender, args) =>
+            TitleFontSizeNumberBox.TextChanged += (sender, args) =>
             {
-                if (args.NewValue.HasValue)
+                if (double.TryParse(TitleFontSizeNumberBox.Text, out double size) && size >= 8 && size <= 72)
                 {
-                    _instance.TitleFontSize = args.NewValue.Value;
-                    _frame.title.FontSize = args.NewValue.Value;
+                    _instance.TitleFontSize = size;
+                    _frame.title.FontSize = size;
                     _frame.title.TextWrapping = TextWrapping.Wrap;
 
-                    double titleBarHeight = Math.Max(30, args.NewValue.Value * 1.5);
+                    double titleBarHeight = Math.Max(30, size * 1.5);
                     _frame.titleBar.Height = titleBarHeight;
 
                     double scrollViewerMargin = titleBarHeight + 5;
@@ -165,8 +154,8 @@ namespace DeskPortals
                 FontList.Add(font.Name);
             }
 
-            TitleTextAutoSuggestionBox.OriginalItemsSource = FontList;
-            TitleTextAutoSuggestionBox.TextChanged += (sender, args) =>
+            TitleTextAutoSuggestionBox.ItemsSource = FontList;
+            TitleTextAutoSuggestionBox.AddHandler(System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent, new TextChangedEventHandler((sender, args) =>
             {
                 if (TitleTextAutoSuggestionBox.Text != null)
                 {
@@ -178,9 +167,9 @@ namespace DeskPortals
                     _frame.title.FontFamily = new System.Windows.Media.FontFamily(TitleTextAutoSuggestionBox.Text);
 
                 }
-            };
-            ItemTextAutoSuggestionBox.OriginalItemsSource = FontList;
-            ItemTextAutoSuggestionBox.TextChanged += (sender, args) =>
+            }));
+            ItemTextAutoSuggestionBox.ItemsSource = FontList;
+            ItemTextAutoSuggestionBox.AddHandler(System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent, new TextChangedEventHandler((sender, args) =>
             {
                 if (ItemTextAutoSuggestionBox.Text != null)
                 {
@@ -191,7 +180,7 @@ namespace DeskPortals
                 {
                     _frame.Resources["ItemFont"] = new System.Windows.Media.FontFamily(ItemTextAutoSuggestionBox.Text);
                 }
-            };
+            }));
             _initDone = true;
         }
 
@@ -259,13 +248,12 @@ namespace DeskPortals
             _isValidTitleTextAlignment = TitleTextAlignmentComboBox.SelectedIndex >= 0;
             _isValidListViewBackgroundColor = TryParseColor(string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text, ListViewBackgroundColorTextBox);
             _isValidListViewFontColor = TryParseColor(string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text, ListViewFontColorTextBox);
-            _isValidListViewFontShadowColor = TryParseColor(string.IsNullOrEmpty(ListViewFontShadowColorTextBox.Text) ? "#000000" : ListViewFontShadowColorTextBox.Text, ListViewFontShadowColorTextBox);
 
             _isValidShowOnVirtualDesktops = ValidateVirtualDesktop(ShowOnVirtualDesktopTextBox.Text);
 
             if (_isValidTitleBarColor && _isValidTitleTextColor && _isValidTitleTextAlignment &&
                 _isValidBorderColor && _isValidActiveBorderColor && _isValidActiveBackgroundColor && _isValidActiveTitleTextColor && _isValidFileFilterRegex && _isValidFileFilterHideRegex &&
-                _isValidListViewBackgroundColor && _isValidListViewFontColor && _isValidListViewFontShadowColor &&
+                _isValidListViewBackgroundColor && _isValidListViewFontColor &&
                 _isValidShowOnVirtualDesktops)
             {
                 _instance.TitleBarColor = string.IsNullOrEmpty(TitleBarColorTextBox.Text) ? "#0C000000" : TitleBarColorTextBox.Text;
@@ -286,9 +274,8 @@ namespace DeskPortals
 
                 _instance.ListViewBackgroundColor = string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text;
                 _instance.ListViewFontColor = string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text;
-                _instance.ListViewFontShadowColor = string.IsNullOrEmpty(ListViewFontShadowColorTextBox.Text) ? "#000000" : ListViewFontShadowColorTextBox.Text;
                 _instance.Opacity = ((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)).A;
-                _instance.TitleFontSize = TitleFontSizeNumberBox.Value ?? 12;
+                _instance.TitleFontSize = ParseTitleFontSize();
 
                 var parts = ShowOnVirtualDesktopTextBox.Text
                     .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -313,15 +300,14 @@ namespace DeskPortals
                 _frame.WindowBackground.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)); ;
 
 
-                TitleBarColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleBarColor));
-                TitleTextColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
-                ListViewBackgroundColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor));
-                ListViewFontColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewFontColor));
-                ListViewFontShadowColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewFontShadowColor));
-                BorderColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(BorderColorTextBox.Text, BorderColorTextBox) ? _instance.BorderColor : "#FFFFFF"));
-                ActiveBorderColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) ? _instance.ActiveBorderColor : "#FFFFFF"));
-                ActiveBackgroundColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) ? _instance.ActiveBackgroundColor : "#FFFFFF"));
-                ActiveTitleTextColorTextBox.Icon!.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveTitleTextColorTextBox.Text, ActiveTitleTextColorTextBox) ? _instance.ActiveTitleTextColor : "#FFFFFF"));
+                TitleBarColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleBarColor));
+                TitleTextColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
+                ListViewBackgroundColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor));
+                ListViewFontColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewFontColor));
+                BorderColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(BorderColorTextBox.Text, BorderColorTextBox) ? _instance.BorderColor : "#FFFFFF"));
+                ActiveBorderColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) ? _instance.ActiveBorderColor : "#FFFFFF"));
+                ActiveBackgroundColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) ? _instance.ActiveBackgroundColor : "#FFFFFF"));
+                ActiveTitleTextColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveTitleTextColorTextBox.Text, ActiveTitleTextColorTextBox) ? _instance.ActiveTitleTextColor : "#FFFFFF"));
             }
         }
 
@@ -330,8 +316,8 @@ namespace DeskPortals
             try
             {
                 new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(colorText));
-                tb.BorderBrush = _borderBrush;
-                tb.Background = _backgroundBrush;
+                tb.ClearValue(System.Windows.Controls.Control.BorderBrushProperty); // back to the theme's colours
+                tb.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
                 return true;
             }
             catch
@@ -350,8 +336,8 @@ namespace DeskPortals
                 {
                     new System.Text.RegularExpressions.Regex(regexText);
                 }
-                tb.BorderBrush = _borderBrush;
-                tb.Background = _backgroundBrush;
+                tb.ClearValue(System.Windows.Controls.Control.BorderBrushProperty); // back to the theme's colours
+                tb.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
                 return true;
             }
             catch
@@ -365,17 +351,10 @@ namespace DeskPortals
         private async void RevertButton_Click(object sender, RoutedEventArgs e)
         {
 
-            var dialog = new Wpf.Ui.Controls.MessageBox
-            {
-                Title = "Confirm",
-                Content = "Are you sure you want to revert it?",
-                PrimaryButtonText = "Yes",
-                CloseButtonText = "No"
-            };
+            var result = System.Windows.MessageBox.Show(this, "Are you sure you want to revert it?", "Confirm",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
 
-            var result = await dialog.ShowDialogAsync();
-
-            if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
+            if (result == MessageBoxResult.Yes)
             {
                 _isReverting = true;
                 _instance.TitleBarColor = _originalInstance.TitleBarColor;
@@ -394,7 +373,6 @@ namespace DeskPortals
                 _instance.TitleTextAlignment = _originalInstance.TitleTextAlignment;
                 _instance.ListViewBackgroundColor = _originalInstance.ListViewBackgroundColor;
                 _instance.ListViewFontColor = _originalInstance.ListViewFontColor;
-                _instance.ListViewFontShadowColor = _originalInstance.ListViewFontShadowColor;
                 _instance.Opacity = _originalInstance.Opacity;
                 _instance.TitleFontSize = _originalInstance.TitleFontSize;
                 _instance.TitleFontFamily = _originalInstance.TitleFontFamily;
@@ -405,7 +383,6 @@ namespace DeskPortals
                 _instance.AnimationSpeed = _originalInstance.AnimationSpeed;
                 _instance.AutoExpandonCursor = _originalInstance.AutoExpandonCursor;
                 _instance.ShowShortcutArrow = _originalInstance.ShowShortcutArrow;
-                _instance.FolderOpenInsideFrame = _originalInstance.FolderOpenInsideFrame;
                 _instance.CheckFolderSize = _originalInstance.CheckFolderSize;
                 _instance.HideTitleBarIconsWhenInactive = _originalInstance.HideTitleBarIconsWhenInactive;
                 _instance.SnapWidthToIconWidth = _originalInstance.SnapWidthToIconWidth;
@@ -442,8 +419,8 @@ namespace DeskPortals
                 IconSizeSlider.Value = _instance.IconSize / 4;
                 IconSizeLabel.Content = _instance.IconSize;
 
-                PositionX_NumberBox.Value = _originalInstance.PosX;
-                PositionY_NumberBox.Value = _originalInstance.PosY;
+                PositionX_NumberBox.Text = (_originalInstance.PosX).ToString();
+                PositionY_NumberBox.Text = (_originalInstance.PosY).ToString();
 
                 _instance.Folder = _originalInstance.Folder;
                 _instance.Name = _originalInstance.Name;
@@ -471,14 +448,12 @@ namespace DeskPortals
                 TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
                 ListViewBackgroundColorTextBox.Text = _instance.ListViewBackgroundColor;
                 ListViewFontColorTextBox.Text = _instance.ListViewFontColor;
-                ListViewFontShadowColorTextBox.Text = _instance.ListViewFontShadowColor;
-                TitleFontSizeNumberBox.Value = _instance.TitleFontSize;
+                TitleFontSizeNumberBox.Text = (_instance.TitleFontSize).ToString();
                 TitleTextAutoSuggestionBox.Text = _instance.TitleFontFamily;
                 ItemTextAutoSuggestionBox.Text = _instance.ItemFontFamily;
 
                 AutoExpandonCursorCheckBox.IsChecked = _instance.AutoExpandonCursor;
                 ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
-                FolderOpenInsideFrameCheckBox.IsChecked = _instance.FolderOpenInsideFrame;
                 CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
 
                 HideTitleBarIconsWhenInactive_CheckBox.IsChecked = _instance.HideTitleBarIconsWhenInactive;
@@ -487,7 +462,6 @@ namespace DeskPortals
                 SnapWidthToIconWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth;
                 SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
 
-                ShowLastAccessedToFirstRowCheckBox.IsChecked = _instance.LastAccesedToFirstRow;
 
 
                 ShowOnVirtualDesktopTextBox.Text = _instance.ShowOnVirtualDesktops != null
@@ -552,27 +526,19 @@ namespace DeskPortals
             OpenColorPicker(TitleBarColorTextBox);
         }
 
-        private void Titlebar_CloseClicked(TitleBar sender, RoutedEventArgs args)
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
             this.DialogResult = true;
         }
 
-        private void ShowFileExtensionIconCheckBox_Checked(object sender, RoutedEventArgs e)
+        private double ParseTitleFontSize()
         {
-            _instance.ShowFileExtensionIcon = ShowFileExtensionIconCheckBox.IsChecked ?? false;
-            _frame.UpdateIconVisibility();
-        }
-
-        private void ShowHiddenFilesIconCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.ShowHiddenFilesIcon = ShowHiddenFilesIconCheckBox.IsChecked ?? false;
-            _frame.UpdateIconVisibility();
+            return double.TryParse(TitleFontSizeNumberBox.Text, out double size) ? Math.Clamp(size, 8, 72) : 12;
         }
 
         private void ShowDisplayNameCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             _instance.ShowDisplayName = ShowDisplayNameCheckBox.IsChecked ?? true;
-            _frame.UpdateIconVisibility();
         }
         private void HideTitleBarIconsWhenInactive_CheckBox_Checked(object sender, RoutedEventArgs e)
         {
@@ -623,14 +589,6 @@ namespace DeskPortals
         {
             _instance.ShowShortcutArrow = false;
         }
-        private void FolderOpenInsideFrameCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.FolderOpenInsideFrame = true;
-        }
-        private void FolderOpenInsideFrameCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            _instance.FolderOpenInsideFrame = false;
-        }
         private void CheckFolderSizeCheckBox_Checkked(object sender, RoutedEventArgs e)
         {
             _instance.CheckFolderSize = true;
@@ -638,16 +596,6 @@ namespace DeskPortals
         private void CheckFolderSizeCheckBox_Uncheckked(object sender, RoutedEventArgs e)
         {
             _instance.CheckFolderSize = false;
-        }
-        private void ShowLastAccessedToFirstRowCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.LastAccesedToFirstRow = true;
-            _frame.SortItems();
-        }
-        private void ShowLastAccessedToFirstRowCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            _instance.LastAccesedToFirstRow = false;
-            _frame.SortItems();
         }
         private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
         {
@@ -661,11 +609,11 @@ namespace DeskPortals
                 _instance.Folder = folderDialog.SelectedPath;
                 _frame._currentFolderPath = _instance.Folder;
                 _instance.Name = Path.GetFileName(folderDialog.SelectedPath);
+                _instance.TitleText = ""; // A new folder always shows its own name (decision 2026-11-18).
                 MainWindow._controller.SaveConfig();
                 _frame.LoadFiles(_frame._currentFolderPath);
-                _frame.title.Text = _instance.TitleText == "" ? _instance.Name : _instance.TitleText;
-                _instance.TitleText = _instance.TitleText;
-                TitleTextBox.Text = _instance.TitleText;
+                _frame.title.Text = _instance.Name;
+                TitleTextBox.Text = "";
                 // DataContext = this;
                 _frame.InitializeFileWatchers();
                 _frame.PathToBackButton.Visibility = Visibility.Collapsed;
@@ -675,16 +623,6 @@ namespace DeskPortals
         private void ListViewFontColorButton_Click(object sender, RoutedEventArgs e)
         {
             OpenColorPicker(ListViewFontColorTextBox);
-        }
-
-        private void ListViewFontShadowColorButton_Click(object sender, RoutedEventArgs e)
-        {
-            OpenColorPicker(ListViewFontShadowColorTextBox);
-        }
-
-        private void ListViewFontShadowColorTextBoxIcon_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            OpenColorPicker(ListViewFontShadowColorTextBox);
         }
 
         private void ListViewFontColorTextBoxIcon_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -750,13 +688,10 @@ namespace DeskPortals
                     IdleOpacityLabel.Content = instance.IdleOpacity * 100 + "%";
                     IconSizeSlider.Value = instance.IconSize / 4;
                     IconSizeLabel.Content = instance.IconSize;
-                    _backgroundBrush = TitleBarColorTextBox.Background;
-                    _borderBrush = TitleBarColorTextBox.BorderBrush;
                     TitleBarColorTextBox.Text = instance.TitleBarColor;
                     TitleTextColorTextBox.Text = instance.TitleTextColor;
                     ListViewBackgroundColorTextBox.Text = instance.ListViewBackgroundColor;
                     ListViewFontColorTextBox.Text = instance.ListViewFontColor;
-                    ListViewFontShadowColorTextBox.Text = instance.ListViewFontShadowColor;
                     BorderColorTextBox.Text = instance.BorderColor;
                     ActiveBorderColorTextBox.Text = instance.ActiveBorderColor;
                     ActiveBackgroundColorTextBox.Text = instance.ActiveBackgroundColor;
@@ -765,22 +700,22 @@ namespace DeskPortals
                     ActiveBorderEnabledCheckBox.IsChecked = instance.ActiveBorderEnabled;
                     ActiveBackgroundEnabledCheckBox.IsChecked = instance.ActiveBackgroundEnabled;
                     ActiveTitleTextEnabledCheckBox.IsChecked = instance.ActiveTitleTextEnabled;
-                    TitleFontSizeNumberBox.Value = instance.TitleFontSize;
+                    TitleFontSizeNumberBox.Text = (instance.TitleFontSize).ToString();
                     TitleTextAutoSuggestionBox.Text = instance.TitleFontFamily;
                     ItemTextAutoSuggestionBox.Text = instance.ItemFontFamily;
                     TitleTextAlignmentComboBox.SelectedIndex = (int)instance.TitleTextAlignment;
                     AutoExpandonCursorCheckBox.IsChecked = instance.AutoExpandonCursor;
                     ShowShortcutArrowCheckBox.IsChecked = instance.ShowShortcutArrow;
-                    FolderOpenInsideFrameCheckBox.IsChecked = instance.FolderOpenInsideFrame;
                     CheckFolderSizeCheckBox.IsChecked = instance.CheckFolderSize;
-                    ShowLastAccessedToFirstRowCheckBox.IsChecked = instance.LastAccesedToFirstRow;
 
                 };
                 contextMenu.Items.Add(menuItem);
             }
-            ChangeStyleDropDownButton.Flyout = contextMenu;
+            contextMenu.Resources.MergedDictionaries.Add(DeskPortals.Util.Theme.Look());
+            contextMenu.PlacementTarget = ChangeStyleDropDownButton;
+            contextMenu.IsOpen = true;
         }
-        private async void ChangePosition(object sender, NumberBoxValueChangedEventArgs args)
+        private async void ChangePosition(object sender, TextChangedEventArgs args)
         {
             await _frame.AdjustPositionAsync();
         }

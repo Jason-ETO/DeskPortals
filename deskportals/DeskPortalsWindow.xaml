@@ -36,14 +36,6 @@
             <DoubleAnimation Storyboard.TargetProperty="Height" Duration="0:0:0.2" />
         </Storyboard>
 
-        <Storyboard x:Key="FadeOutLoadingProgressRingStoryboard">
-            <DoubleAnimation Storyboard.TargetName="LoadingProgressRing" Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.4"/>
-        </Storyboard>
-
-        <Storyboard x:Key="FadeInLoadingProgressRingStoryboard">
-            <DoubleAnimation Storyboard.TargetName="LoadingProgressRing" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
-        </Storyboard>
-
         <Storyboard x:Key="FadeIn_titleBarIcons_Storyboard">
             <DoubleAnimation Storyboard.TargetName="titleBarIcons" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.1"/>
         </Storyboard>
@@ -60,12 +52,14 @@
         <local:OffsetConverter x:Key="OffsetConverter"/>
         <local:IconSizeToHeightWidthConverter x:Key="IconSizeToHeightWidthConverter"/>
         <local:ShowDisplayNameToItemWidthConverter x:Key="ShowDisplayNameToItemWidthConverter"/>
+        <local:ItemBackgroundToBorderConverter x:Key="ItemBackgroundToBorderConverter"/>
         <shader:GrayscaleEffect x:Key="ImageGrayscaleEffect" />
         <FontFamily x:Key="ItemFont">Segoe UI</FontFamily>
 
         <!-- DataTemplate to display each file item -->
         <DataTemplate x:Key="FileItemTemplate">
-            <Border Background="{Binding Background}" Margin="4,0,0,5" CornerRadius="5"
+            <Border Background="{Binding Background}" Margin="4,0,0,5" CornerRadius="0"
+            BorderBrush="{Binding Background, Converter={StaticResource ItemBackgroundToBorderConverter}}"
             MouseLeftButtonDown="FileItem_LeftMouseButtonDown"
             MouseEnter="FileItem_MouseEnter" MouseLeave="FileItem_MouseLeave"
             BorderThickness="1" MouseRightButtonDown="FileItem_RightClick">
@@ -86,25 +80,16 @@
                           />
                         <Grid Margin="0,0,0,2" Visibility="{Binding DataContext.Instance.ShowDisplayName, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <Grid Visibility="{Binding IsNotRenaming, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-2.5,0,0"
+                                <!-- Desktop-icon text shadow: a black copy 1 px down and right, no effect (no extra render pass). -->
+                                <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-3,0,0"
                            TextWrapping="Wrap" TextAlignment="Center" 
-                                 FontFamily="{DynamicResource ItemFont}"
-                           TextTrimming="{Binding TextTrimming}" 
-                           HorizontalAlignment="Center" MaxHeight="{Binding MaxHeight}" 
-                           Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                    <TextBlock.Effect>
-                                        <BlurEffect Radius="2" KernelType="Box"/>
-                                    </TextBlock.Effect>
-                                </TextBlock>
-                                <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-2.5,0,0"
                                         FontFamily="{DynamicResource ItemFont}"
-                           TextWrapping="Wrap" TextAlignment="Center" 
                            TextTrimming="{Binding TextTrimming}"  
-                             HorizontalAlignment="Center" MaxHeight="{Binding MaxHeight}" 
-                             Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                    <TextBlock.Effect>
-                                        <BlurEffect Radius="2" KernelType="Box"/>
-                                    </TextBlock.Effect>
+                           HorizontalAlignment="Center" MaxHeight="{Binding MaxHeight}"
+                           Foreground="#B0000000">
+                                    <TextBlock.RenderTransform>
+                                        <TranslateTransform X="1" Y="1"/>
+                                    </TextBlock.RenderTransform>
                                 </TextBlock>
                                 <TextBlock FontSize="12" Text="{Binding DisplayName}" Padding="1.8,0,1.8,0" Margin="0,-3,0,0"
                            TextWrapping="Wrap" TextAlignment="Center" 
@@ -181,21 +166,6 @@
                         </Button>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,0,0">
-                            <ui:ProgressRing  x:Name="LoadingProgressRing" Visibility="Hidden" IsIndeterminate="False" Height="18" Width="18" Foreground="{Binding ElementName=title, Path=Foreground}"/>
-                            <Grid Cursor="Hand" MouseLeftButtonDown="ToggleHiddenFiles_MouseLeftButtonDown" Width="30" Background="#02000000" Name="HiddenFilesIconGrid">
-                                <ui:SymbolIcon x:Name="HiddenFilesIcon" Symbol="Eye48" Foreground="{Binding ElementName=title, Path=Foreground}" Width="20" Height="20" FontSize="20">
-                                    <ui:SymbolIcon.RenderTransform>
-                                        <ScaleTransform x:Name="HiddenFilesScale" ScaleX="1" ScaleY="1" CenterX="0.5" CenterY="0.5" />
-                                    </ui:SymbolIcon.RenderTransform>
-                                </ui:SymbolIcon>
-                            </Grid>
-                            <Grid Cursor="Hand" MouseLeftButtonDown="ToggleFileExtension_MouseLeftButtonDown" Width="30" Background="#02000000" Name="FileExtensionIconGrid">
-                                <ui:SymbolIcon x:Name="FileExtensionIcon" Symbol="Document48" Foreground="{Binding ElementName=title, Path=Foreground}" Width="20" Height="20" FontSize="20">
-                                    <ui:SymbolIcon.RenderTransform>
-                                        <ScaleTransform x:Name="FileExtensionScale" ScaleX="1" ScaleY="1" CenterX="0.5" CenterY="0.5" />
-                                    </ui:SymbolIcon.RenderTransform>
-                                </ui:SymbolIcon>
-                            </Grid>
                             <Grid Cursor="Hand" MouseLeftButtonDown="Minimize_MouseLeftButtonDown" Width="30" Background="#02000000">
                                 <ui:SymbolIcon x:Name="ChevronIcon" Symbol="ChevronDown48" Foreground="{Binding ElementName=title, Path=Foreground}" Width="20" Height="20" FontSize="20">
                                     <ui:SymbolIcon.RenderTransform>
@@ -233,10 +203,10 @@
                     </Grid>
                 </Grid>
             </Border>
-            <Border Effect="{StaticResource ImageGrayscaleEffect}" >
+            <Border x:Name="GrayscaleHost">
                 <Grid>
                     <Grid x:Name="showFolder">
-                        <ui:DynamicScrollViewer Focusable="False" ScrollChanged="scrollViewer_ScrollChanged" x:Name="scrollViewer" IsTabStop="False" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0" >
+                        <ui:DynamicScrollViewer Focusable="False" x:Name="scrollViewer" IsTabStop="False" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0" >
                             <ItemsControl Margin="6,5,0,5" Focusable="False" x:Name="FileWrapPanel" IsTabStop="False" ItemsSource="{Binding FileItems}" ItemTemplate="{StaticResource FileItemTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -291,15 +261,6 @@
                                                             <TextBlock FontSize="12" 
                                                                        Text="{Binding DisplayName}" 
                                                                        TextTrimming="CharacterEllipsis" 
-                                                                       TextWrapping="NoWrap" 
-                                                                       Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                                <TextBlock.Effect>
-                                                                    <BlurEffect Radius="2.5" KernelType="Box"/>
-                                                                </TextBlock.Effect>
-                                                            </TextBlock>
-                                                            <TextBlock FontSize="12" 
-                                                                       Text="{Binding DisplayName}" 
-                                                                       TextTrimming="CharacterEllipsis" 
                                                                        Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
 
                                                         </Grid>
@@ -350,14 +311,6 @@
                                                         <ColumnDefinition  MaxWidth="{Binding ActualWidth, ElementName=DateModifiedGridColumn}"/>
                                                     </Grid.ColumnDefinitions>
                                                     <Grid Grid.Column="0">
-                                                        <TextBlock FontSize="12"
-                                                                   Text="{Binding DateModified}" 
-                                                                   TextTrimming="CharacterEllipsis" 
-                                                                   Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                            <TextBlock.Effect>
-                                                                <BlurEffect Radius="2.5" KernelType="Box"/>
-                                                            </TextBlock.Effect>
-                                                        </TextBlock>
                                                         <TextBlock FontSize="12" Text="{Binding DateModified}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
@@ -371,15 +324,6 @@
                                             <DataTemplate >
                                                 <StackPanel Margin="0,00,00,17" >
                                                     <Canvas HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="{Binding ActualWidth, ElementName=SizeGridColumn}" >
-                                                        <TextBlock FontSize="12" 
-                                                                   Text="{Binding DisplaySize}"
-                                                                   Foreground="{Binding DataContext.Instance.ListViewFontShadowColor, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                   Canvas.Right="{Binding ActualWidth, ElementName=SizeGridColumn, Converter={StaticResource OffsetConverter}}"
-                                                                   VerticalAlignment="Center">
-                                                            <TextBlock.Effect>
-                                                                <BlurEffect Radius="2.5" KernelType="Box"/>
-                                                            </TextBlock.Effect>
-                                                        </TextBlock>
                                                         <TextBlock FontSize="12" Text="{Binding DisplaySize}"
                                                                    Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                    Canvas.Right="{Binding ActualWidth, ElementName=SizeGridColumn, Converter={StaticResource OffsetConverter}}"
@@ -584,8 +528,6 @@
                 <Grid.Margin>
                     <MultiBinding Converter="{StaticResource TitleTextAlignmentToMarginConverter}">
                         <Binding Path="Instance.TitleTextAlignment"/>
-                        <Binding ElementName="HiddenFilesIconGrid" Path="Visibility"/>
-                        <Binding ElementName="FileExtensionIconGrid" Path="Visibility"/>
                     </MultiBinding>
                 </Grid.Margin>
                 <Grid.Height>

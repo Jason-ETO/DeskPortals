@@ -19,23 +19,9 @@
 
   <ItemGroup>
     <None Remove="ico.png" />
-    <None Remove="Icon\DragWin.ico" />
-    <None Remove="Icon\EverythingQuickSearch.ico" />
     <None Remove="Icon\ico.png" />
     <None Remove="Icon\support_me_on_kofi_badge_dark.png" />
     <None Remove="Shaders\GrayscaleEffect.ps" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <COMReference Include="IWshRuntimeLibrary">
-      <WrapperTool>tlbimp</WrapperTool>
-      <VersionMinor>0</VersionMinor>
-      <VersionMajor>1</VersionMajor>
-      <Guid>f935dc20-1cf0-11d0-adb9-00c04fd58a0b</Guid>
-      <Lcid>0</Lcid>
-      <Isolated>false</Isolated>
-      <EmbedInteropTypes>true</EmbedInteropTypes>
-    </COMReference>
   </ItemGroup>
 
   <ItemGroup>
@@ -53,8 +39,6 @@
 
   <ItemGroup>
     <Content Include="Icon\Ico.ico" />
-    <Resource Include="Icon\DragWin.ico" />
-    <Resource Include="Icon\EverythingQuickSearch.ico" />
     <Resource Include="Icon\support_me_on_kofi_badge_dark.png" />
   </ItemGroup>
 

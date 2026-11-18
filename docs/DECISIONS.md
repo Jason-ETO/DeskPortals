@@ -97,6 +97,29 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Preferred screen: a frame's preferred screen is its home monitor (the existing assignment). The title-bar right-click menu has a "Preferred screen" submenu listing the screens in `state` order with the current one marked; an unplugged preferred screen shows as disconnected. Picking a screen moves the frame there at the same offset, clamped to fit. Dragging to another screen still changes it. The menu text is English in all languages.
 - Location profiles: each frame keeps a profile (monitor, offset, width, height) per display setup. A setup is the set of connected screens (EDID ids) with each one's resolution and scaling. When the setup changes without the user moving the frame, its last position and size are saved for the old setup and its saved profile for the new setup is restored. A setup seen for the first time uses the rules above (home screen at its offset, parked or clamped). A move by hand, a CLI move or resize, or a Preferred screen pick changes only the current setup, so a parked frame moved by hand still returns to its screen when the old setup comes back. The last setup is stored in config.json, so a change while the app is closed is handled at the next start.
 
+## UI review (2026-11-16)
+
+- Removed: the tray menu's version item and Visit github; the frame's loading ring, hidden-files icon and file-extension icon; the last accessed row and its Frame Settings checkbox; Reload, Hidden files and File extensions in the frame menu; the Settings window footer (Ko-fi, DragWin and Everything Quick Search tiles, "Made with").
+- Every frame always shows hidden files and file extensions, with no setting. The stored values stay in config.json but are ignored.
+- The About window shows one licence line, "Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License.", with no link, because the download ships no LICENSE file.
+
+## Animation lag (2026-11-18)
+
+- File names have no shadow: the two blurred copies behind each name (one blur effect each, re-rendered every animation frame) are removed, and so is Frame Settings' "Text shadow color". The stored value stays in config.json but is ignored.
+- The grayscale shader is attached to the file area only while it has an effect (grayscale on, and strength above 0).
+- Minimize and expand are instant: animating the height of a transparent window lags. "Animation speed" still sets the hover fade.
+- The hover fade (opacity and colours) stays animated; if it still lags after testing, it becomes instant too.
+
+## Frame behaviour and system look (2026-11-18)
+
+- Change folder (and Pick folder for a missing folder) always resets the title to the new folder's name, even a custom title.
+- Double-clicking a folder always opens it inside the frame, in grid and details view. The "Open folder inside window" setting is removed; the stored value is ignored.
+- The title-bar right-click menu becomes a native Windows menu (Win32), like Explorer's. Toggles become check marks.
+- File items look like Windows desktop icons: same font, size, selection box and text shadow.
+- Settings and Frame Settings become standard Windows 10 dialogs (plain WPF controls, system theme), replacing the WPF UI Fluent look.
+- Shortcuts removed: the Settings Shortcuts box, Alt while moving a frame (stick with a gap), Alt + drag (reorder items), Ctrl + scroll (icon size), F2 (rename) and scroll on the title bar (bring forward / send back). Ctrl-click and Shift-click selection, typing to search and renaming from the menu stay. Existing custom item orders can still be switched on or off and deleted.
+- Theme: Settings > Options has Theme (Follow system, Light, Dark), default Follow system (Windows' app mode). It covers Settings, Frame Settings, About, the colour picker, the frame's native menu (and so the file menu) and the tray menu. Frames are not themed. Dark dialogs use own Windows 10 style dark templates (DarkLook.xaml); native menus use the undocumented uxtheme dark mode (Windows 10 1903+).
+
 ## Order of work
 
 | # | Branch | Work | Verify |
@@ -126,4 +149,4 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Values are only as fresh as the last turn of a Claude Code session on the PC. Cloud sessions use the same limits but cannot update the file.
 - Planned without a decision: the script lives in `tools/` and the Local session sets it up; atomic writes; the frame shows "no data" when the file is missing and greys out a window whose reset time has passed; the meter frame moves, locks and parks like other frames and appears in state.json and the CLI as a frame of kind `meter`.
 - Adding a meter (Jason, 2026-11-17): tray menu item "Add usage meter" (English in all languages); any number of meter frames; removed with the frame menu's Remove like other frames.
-- Planned without a decision: a meter's title-bar menu has only Lock, Preferred screen and Remove (no folder items, no Frame Settings). The file stores times as Unix seconds (`fiveHour`, `sevenDay`: `usedPercentage`, `resetsAt`; `updatedAt`); the meter shows times on a 24-hour clock in English ("resets 14:30", "Tue 09:00" for other days). A bar turns red from 90%. CI checks the script and the meter in `ci/meter-check.ps1` (UI Automation), because `ci/ui-check.ps1` is still on the held PR #29.
+- Planned without a decision: a meter's title-bar menu has only Lock, Preferred screen and Remove (no folder items, no Frame Settings). The file stores times as Unix seconds (`fiveHour`, `sevenDay`: `usedPercentage`, `resetsAt`; `updatedAt`); the meter shows times on a 24-hour clock in English ("resets 14:30", "Tue 09:00" for other days). A bar turns red from 90%. CI checks the script and the meter in its own `ci/meter-check.ps1` (UI Automation, after `ci/ui-check.ps1`), which adds a meter frame to config.json and restores the file afterwards.

@@ -10,27 +10,15 @@ namespace DeskPortals
     {
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
-            if (values.Length >= 3 &&
-                values[0] is System.Windows.HorizontalAlignment alignment &&
-                values[1] is Visibility vis1 &&
-                values[2] is Visibility vis2)
+            if (values.Length >= 1 &&
+                values[0] is System.Windows.HorizontalAlignment alignment)
             {
-                int visibleCount = 0;
-                int margin = 0;
                 switch (alignment)
                 {
                     case HorizontalAlignment.Left:
                         return new Thickness(10,0,0,0);
                     case HorizontalAlignment.Right:
-                        if (vis1 == Visibility.Visible) visibleCount++;
-                        if (vis2 == Visibility.Visible) visibleCount++;
-                        margin = visibleCount switch
-                        {
-                            1 => 60,
-                            2 => 90,
-                            _ => 30
-                        };
-                        return new Thickness(0, 0, margin, 0);
+                        return new Thickness(0, 0, 30, 0); // room for the minimize chevron
                     case HorizontalAlignment.Center:
                         return new Thickness(0, 0, 0, 0);
                     default:

@@ -27,6 +27,9 @@ public sealed class AppSettings
 
     /// <summary>Display setup when frames were last placed (LocationProfiles.SetupKey); null until the first placement.</summary>
     public string? LastSetup { get; set; }
+
+    /// <summary>Look of the dialogs and menus: "System" (follow Windows), "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "System";
 }
 
 /// <summary>Default style for new frames. Each property name matches the frame property it sets.</summary>
