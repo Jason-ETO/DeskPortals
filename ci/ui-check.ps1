@@ -191,12 +191,33 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
     return (Test-Path -LiteralPath $path) -eq $exists
 }
 
-# Clicks the item called $name in a frame window (raw view: item names sit inside templates); true when found.
+# The on-screen item (icon tile or row) for a name, or $null. The icon view's labels have no position of their
+# own, so the item around them is used; the hidden details view lists the same names off screen.
+function Get-VisibleItem($window, [string]$name) {
+    foreach ($label in @(Get-Raw $window) | Where-Object { $_.Name -eq $name }) {
+        $el = $label.El
+        while ($null -ne $el -and $el.Current.ControlType.ProgrammaticName -notin 'ControlType.DataItem', 'ControlType.ListItem', 'ControlType.Window') {
+            $el = $walker.GetParent($el)
+        }
+        if ($null -eq $el -or $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Window') { continue }
+        if (-not $el.Current.IsOffscreen -and -not $el.Current.BoundingRectangle.IsEmpty) { return $el }
+    }
+    return $null
+}
+
+# Waits until the frame no longer shows an item that was removed on disk. Until then the items after it sit one
+# place further on, and a click meant for one of them lands on its neighbour.
+function Wait-Unlisted($window, [string]$name, [int]$seconds = 5) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ($null -ne (Get-VisibleItem $window $name) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+}
+
+# Clicks the item called $name in a frame window; true when found.
 function Click-Item($window, [string]$name, [int]$seconds = 8) {
     $deadline = (Get-Date).AddSeconds($seconds)
     do {
-        $item = @(Get-Raw $window) | Where-Object { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty } | Select-Object -First 1
-        if ($null -ne $item) { Click-El $item.El; Start-Sleep -Milliseconds 500; return $true }
+        $item = Get-VisibleItem $window $name
+        if ($null -ne $item) { Click-El $item; Start-Sleep -Milliseconds 500; return $true }
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $deadline)
     return $false
@@ -320,15 +341,52 @@ try {
             [Kbd]::Press(0x1B)           # Esc ends the rename of the new folder
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
             Check (Wait-Path $newFolder $false) 'keys: Ctrl+Z removes the new folder'
+            Wait-Unlisted $frameWindow 'New folder'
         }
-        $null = Click-Item $frameWindow 'a.txt'
+        $clicked = Click-Item $frameWindow 'a.txt'
+        # Diagnostics, printed if the paste fails: where the keyboard is, and what Ctrl+C put on the clipboard.
+        Add-Type -AssemblyName System.Windows.Forms
+        $diag = @("a.txt clicked: $clicked")
+        $diag += 'a.txt', 'hidden.txt' | ForEach-Object { $v = Get-VisibleItem $frameWindow $_; "item '$_' on screen at $(if ($v) { $v.Current.BoundingRectangle } else { 'none' })" }
+        try { [System.Windows.Forms.Clipboard]::SetText('ui-check marker') } catch { $diag += "marker: $($_.Exception.Message)" }
+        try {
+            $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+            $diag += "focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
+        } catch { $diag += "focus: $($_.Exception.Message)" }
         [Kbd]::Press(0x11, 0x43)         # Ctrl+C
+        Start-Sleep -Milliseconds 500
+        try {
+            $d = [System.Windows.Forms.Clipboard]::GetDataObject()
+            $diag += "after Ctrl+C: files=$([System.Windows.Forms.Clipboard]::GetFileDropList() -join '|')"
+            $effect = $d.GetData('Preferred DropEffect')
+            if ($effect -is [System.IO.MemoryStream]) { $diag += "Preferred DropEffect: $((New-Object System.IO.BinaryReader $effect).ReadInt32())" }
+        } catch { $diag += "after Ctrl+C: $($_.Exception.Message)" }
+        try {
+            $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+            $diag += "focus after Ctrl+C: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' class=$($f.ClassName) pid=$($f.ProcessId)"
+        } catch { $diag += "focus after Ctrl+C: $($_.Exception.Message)" }
         [Kbd]::Press(0x11, 0x56)         # Ctrl+V
         $made = Wait-Path $copy $true
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
+        if (-not $made) {
+            $diag | ForEach-Object { Write-Host "  $_" }
+            # A screenshot of the frame, as base64 PNG in the log (artifacts are not used).
+            try {
+                $r = $frameWindow.Current.BoundingRectangle
+                $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+                $g.Dispose()
+                $ms = New-Object System.IO.MemoryStream
+                $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+                Write-Host "FRAME-PNG-BEGIN $([Convert]::ToBase64String($ms.ToArray())) FRAME-PNG-END"
+            } catch { Write-Host "  screenshot: $($_.Exception.Message)" }
+            try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+        }
         if ($made) {
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
             Check (Wait-Path $copy $false) 'keys: Ctrl+Z removes the copy'
+            Wait-Unlisted $frameWindow 'a - Copy.txt'
             $null = Click-Item $frameWindow 'a.txt'
             [Kbd]::Press(0x11, 0x43)
             [Kbd]::Press(0x11, 0x56)

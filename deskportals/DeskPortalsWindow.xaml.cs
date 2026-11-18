@@ -4036,10 +4036,15 @@ namespace DeskPortals
             return true;
         }
 
+        // Counts key presses (not modifier keys) in the frame, so a rename that starts late can tell it is stale.
+        private int _keyPresses;
+
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (_isRenaming || _contextMenuIsOpen) return;
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
+                or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin)) _keyPresses++;
+            if (_isRenaming || _contextMenuIsOpen) return;
             var mods = Keyboard.Modifiers;
             bool ctrl = (mods & ModifierKeys.Control) != 0;
             bool shift = (mods & ModifierKeys.Shift) != 0;
@@ -4342,8 +4347,12 @@ namespace DeskPortals
             if (path == null) return;
             _undo.Push(() => FileOps.Recycle(hwnd, new[] { path }));
             // The file watcher adds the folder shortly; then select it and rename it, as Explorer does.
+            // A key pressed meanwhile (Esc, Ctrl+Z, ...) or the folder being gone cancels the rename: a late
+            // rename box would otherwise take the keyboard from the keys that follow.
+            int presses = _keyPresses;
             for (int i = 0; i < 20; i++)
             {
+                if (_keyPresses != presses || !Directory.Exists(path)) return;
                 var item = FileItems.FirstOrDefault(f => string.Equals(f.FullPath, path, StringComparison.OrdinalIgnoreCase));
                 if (item != null)
                 {
