@@ -313,6 +313,11 @@ try {
         [Kbd]::Press(0x11, 0x56)         # Ctrl+V
         $made = Wait-Path $copy $true
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
+        if (-not $made) {
+            # Diagnostics: the app's errors and what the clipboard holds.
+            try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+            try { Add-Type -AssemblyName System.Windows.Forms; Write-Host "  clipboard formats: $([System.Windows.Forms.Clipboard]::GetDataObject().GetFormats() -join ', ')" } catch { Write-Host "  clipboard: $($_.Exception.Message)" }
+        }
         if ($made) {
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
             Check (Wait-Path $copy $false) 'keys: Ctrl+Z removes the copy'
