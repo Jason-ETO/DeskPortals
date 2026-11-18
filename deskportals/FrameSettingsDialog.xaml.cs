@@ -17,7 +17,6 @@ namespace DeskPortals
     {
         private DeskPortalsWindow _frame;
         private Instance _instance;
-        private Instance _originalInstance;
         private bool _isValidTitleBarColor = false;
         private bool _isValidTitleTextColor = false;
         private bool _isValidTitleTextAlignment = true;
@@ -30,7 +29,6 @@ namespace DeskPortals
         private bool _isValidListViewBackgroundColor = true;
         private bool _isValidListViewFontColor = true;
         private bool _isValidShowOnVirtualDesktops = true;
-        private bool _isReverting = false;
         private bool _initDone = false;
         public ObservableCollection<string> FontList;
 
@@ -39,7 +37,6 @@ namespace DeskPortals
             InitializeComponent();
             DeskPortals.Util.Theme.Apply(this);
             // DataContext = this;
-            _originalInstance = new Instance(frame.Instance, frame.Instance.SettingDefault);
             _frame = frame;
             _instance = frame.Instance;
             DataContext = _instance;
@@ -77,16 +74,7 @@ namespace DeskPortals
                     ? string.Join(",", _instance.ShowOnVirtualDesktops)
                     : string.Empty;
             }
-            _originalInstance.ShowOnVirtualDesktops = _instance.ShowOnVirtualDesktops;
-            _originalInstance.AnimationSpeed = _instance.AnimationSpeed;
-            _originalInstance.IdleOpacity = _instance.IdleOpacity;
-            _originalInstance.IconSize = _instance.IconSize;
-            _originalInstance.HideTitleBarIconsWhenInactive = _instance.HideTitleBarIconsWhenInactive;
-            _originalInstance.SnapWidthToIconWidth = _instance.SnapWidthToIconWidth;
-            _originalInstance.SnapWidthToIconWidth_PlusScrollbarWidth = _instance.SnapWidthToIconWidth_PlusScrollbarWidth;
-            _originalInstance.ShowShortcutArrow = _instance.ShowShortcutArrow;
 
-            _originalInstance.MaxGrayScaleStrength = _instance.MaxGrayScaleStrength;
 
 
             TitleBarColorTextBox.Text = _instance.TitleBarColor;
@@ -103,10 +91,6 @@ namespace DeskPortals
             ActiveTitleTextEnabledCheckBox.IsChecked = _instance.ActiveTitleTextEnabled;
             TitleTextBox.Text = _instance.TitleText ?? _instance.Name;
             TitleFontSizeNumberBox.Text = (_instance.TitleFontSize).ToString();
-            if (!_instance.SettingDefault)
-            {
-                _originalInstance.TitleText = TitleTextBox.Text;
-            }
             FileFilterRegexTextBox.Text = _instance.FileFilterRegex;
             FileFilterHideRegexTextBox.Text = _instance.FileFilterHideRegex;
             TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
@@ -227,7 +211,6 @@ namespace DeskPortals
         }
         private void ValidateSettings()
         {
-            if (_isReverting) return;
             _instance.AnimationSpeed = AnimationSpeedSlider.Value * 0.25;
             AnimationSpeedLabel.Content = _instance.AnimationSpeed == 0 ? "OFF" : "x" + _instance.AnimationSpeed;
             _instance.IdleOpacity = IdleOpacitySlider.Value == 0 ? 0.002 :(IdleOpacitySlider.Value / 10);
@@ -295,7 +278,7 @@ namespace DeskPortals
                 }
                 _frame.titleBar.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleBarColor));
                 _frame.title.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
-                _frame.title.Text = TitleTextBox.Text == "" ? _instance.Name : _instance.TitleText;
+                _frame.UpdateTitle();
 
                 _frame.WindowBackground.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)); ;
 
@@ -348,139 +331,6 @@ namespace DeskPortals
             }
         }
 
-        private async void RevertButton_Click(object sender, RoutedEventArgs e)
-        {
-
-            var result = System.Windows.MessageBox.Show(this, "Are you sure you want to revert it?", "Confirm",
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-
-            if (result == MessageBoxResult.Yes)
-            {
-                _isReverting = true;
-                _instance.TitleBarColor = _originalInstance.TitleBarColor;
-                _instance.TitleTextColor = _originalInstance.TitleTextColor;
-                _instance.BorderColor = _originalInstance.BorderColor;
-                _instance.ActiveBorderColor = _originalInstance.ActiveBorderColor;
-                _instance.ActiveBackgroundColor = _originalInstance.ActiveBackgroundColor;
-                _instance.ActiveTitleTextColor = _originalInstance.ActiveTitleTextColor;
-                _instance.BorderEnabled = _originalInstance.BorderEnabled;
-                _instance.ActiveBorderEnabled = _originalInstance.ActiveBorderEnabled;
-                _instance.ActiveBackgroundEnabled = _originalInstance.ActiveBackgroundEnabled;
-                _instance.ActiveTitleTextEnabled = _originalInstance.ActiveTitleTextEnabled;
-                _instance.TitleText = _originalInstance.TitleText == "" ? _originalInstance.Name : _originalInstance.TitleText;
-                _instance.FileFilterRegex = _originalInstance.FileFilterRegex;
-                _instance.FileFilterHideRegex = _originalInstance.FileFilterHideRegex;
-                _instance.TitleTextAlignment = _originalInstance.TitleTextAlignment;
-                _instance.ListViewBackgroundColor = _originalInstance.ListViewBackgroundColor;
-                _instance.ListViewFontColor = _originalInstance.ListViewFontColor;
-                _instance.Opacity = _originalInstance.Opacity;
-                _instance.TitleFontSize = _originalInstance.TitleFontSize;
-                _instance.TitleFontFamily = _originalInstance.TitleFontFamily;
-                _instance.ItemFontFamily = _originalInstance.ItemFontFamily;
-                _instance.ShowOnVirtualDesktops = _originalInstance.ShowOnVirtualDesktops;
-                _instance.IdleOpacity = _originalInstance.IdleOpacity;
-                _instance.IconSize = _originalInstance.IconSize;
-                _instance.AnimationSpeed = _originalInstance.AnimationSpeed;
-                _instance.AutoExpandonCursor = _originalInstance.AutoExpandonCursor;
-                _instance.ShowShortcutArrow = _originalInstance.ShowShortcutArrow;
-                _instance.CheckFolderSize = _originalInstance.CheckFolderSize;
-                _instance.HideTitleBarIconsWhenInactive = _originalInstance.HideTitleBarIconsWhenInactive;
-                _instance.SnapWidthToIconWidth = _originalInstance.SnapWidthToIconWidth;
-                _instance.SnapWidthToIconWidth_PlusScrollbarWidth = _originalInstance.SnapWidthToIconWidth_PlusScrollbarWidth;
-                SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
-
-                _instance.MaxGrayScaleStrength = _originalInstance.MaxGrayScaleStrength;
-                _instance.GrayScaleEnabled = _originalInstance.GrayScaleEnabled;
-                _instance.GrayScaleEnabled_InactiveOnly = _originalInstance.GrayScaleEnabled_InactiveOnly;
-
-                _instance.LastAccesedToFirstRow = _originalInstance.LastAccesedToFirstRow;
-
-                if (_originalInstance.Folder != _instance.Folder)
-                {
-                    _instance.Folder = _originalInstance.Folder;
-                    _frame._currentFolderPath = _originalInstance.Folder;
-                    _instance.Name = Path.GetFileName(_originalInstance.Name);
-
-                    _frame.title.Text = TitleTextBox.Text == "" ? _instance.Name : _instance.TitleText;
-
-                    MainWindow._controller.SaveConfig();
-                    _frame.LoadFiles(_frame._currentFolderPath);
-                    _frame.InitializeFileWatchers();
-
-                }
-
-
-                _frame.TitleBarIconsFadeAnimation(!_instance.HideTitleBarIconsWhenInactive);
-                AnimationSpeedSlider.Value = _originalInstance.AnimationSpeed * 4;
-                AnimationSpeedLabel.Content = _originalInstance.AnimationSpeed == 0.0 ? "OFF" : "x" + _originalInstance.AnimationSpeed;
-                IdleOpacitySlider.Value = _instance.IdleOpacity * 10;
-                _frame.AnimateWindowOpacity(_instance.IdleOpacity, _instance.AnimationSpeed);
-                IdleOpacityLabel.Content = _instance.IdleOpacity * 100 + "%";
-                IconSizeSlider.Value = _instance.IconSize / 4;
-                IconSizeLabel.Content = _instance.IconSize;
-
-                PositionX_NumberBox.Text = (_originalInstance.PosX).ToString();
-                PositionY_NumberBox.Text = (_originalInstance.PosY).ToString();
-
-                _instance.Folder = _originalInstance.Folder;
-                _instance.Name = _originalInstance.Name;
-                _instance.TitleText = _originalInstance.TitleText;
-
-                TitleBarColorTextBox.Text = _instance.TitleBarColor;
-                TitleTextColorTextBox.Text = _instance.TitleTextColor;
-                BorderColorTextBox.Text = _instance.BorderColor;
-                ActiveBorderColorTextBox.Text = _instance.ActiveBorderColor;
-                ActiveBackgroundColorTextBox.Text = _instance.ActiveBackgroundColor;
-                ActiveTitleTextColorTextBox.Text = _instance.ActiveTitleTextColor;
-                BorderEnabledCheckBox.IsChecked = _instance.BorderEnabled;
-                ActiveBorderEnabledCheckBox.IsChecked = _instance.ActiveBorderEnabled;
-                ActiveBackgroundEnabledCheckBox.IsChecked = _instance.ActiveBackgroundEnabled;
-                ActiveTitleTextEnabledCheckBox.IsChecked = _instance.ActiveTitleTextEnabled;
-
-                GrayScaleEnabled_CheckBox.IsChecked = _instance.GrayScaleEnabled;
-                GrayScaleEnabled_InactiveOnly_CheckBox.IsChecked = _instance.GrayScaleEnabled_InactiveOnly;
-                MaxGrayScaleStrengthSlider.Value = _instance.MaxGrayScaleStrength * 10;
-
-                TitleTextBox.Text = _instance.TitleText ?? _instance.Name;
-                FileFilterRegexTextBox.Text = _instance.FileFilterRegex;
-                FileFilterHideRegexTextBox.Text = _instance.FileFilterHideRegex;
-
-                TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
-                ListViewBackgroundColorTextBox.Text = _instance.ListViewBackgroundColor;
-                ListViewFontColorTextBox.Text = _instance.ListViewFontColor;
-                TitleFontSizeNumberBox.Text = (_instance.TitleFontSize).ToString();
-                TitleTextAutoSuggestionBox.Text = _instance.TitleFontFamily;
-                ItemTextAutoSuggestionBox.Text = _instance.ItemFontFamily;
-
-                AutoExpandonCursorCheckBox.IsChecked = _instance.AutoExpandonCursor;
-                ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
-                CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
-
-                HideTitleBarIconsWhenInactive_CheckBox.IsChecked = _instance.HideTitleBarIconsWhenInactive;
-
-                SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth_PlusScrollbarWidth;
-                SnapWidthToIconWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth;
-                SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
-
-
-
-                ShowOnVirtualDesktopTextBox.Text = _instance.ShowOnVirtualDesktops != null
-                      ? string.Join(",", _instance.ShowOnVirtualDesktops)
-                      : string.Empty;
-                if (_instance.ShowOnVirtualDesktops != null && !_instance.ShowOnVirtualDesktops.Contains(Array.IndexOf(VirtualDesktop.GetDesktops(), VirtualDesktop.Current) + 1))
-                {
-                    _frame.Hide();
-                }
-                else
-                {
-                    _frame.Show();
-                    this.Activate();
-                }
-                _isReverting = false;
-                ValidateSettings();
-            }
-
-        }
         private void OpenColorPicker(System.Windows.Controls.TextBox textbox)
         {
             ColorCard.Children.Clear();
@@ -612,7 +462,7 @@ namespace DeskPortals
                 _instance.TitleText = ""; // A new folder always shows its own name (decision 2026-11-18).
                 MainWindow._controller.SaveConfig();
                 _frame.LoadFiles(_frame._currentFolderPath);
-                _frame.title.Text = _instance.Name;
+                _frame.UpdateTitle();
                 TitleTextBox.Text = "";
                 // DataContext = this;
                 _frame.InitializeFileWatchers();

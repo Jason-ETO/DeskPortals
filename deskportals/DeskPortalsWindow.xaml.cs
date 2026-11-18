@@ -544,7 +544,7 @@ namespace DeskPortals
                 HandleRightClick(rootVisual, lParam);
                 handled = true;
             }
-            if (msg == 0x0205) // WM_RBUTTONUP
+            if (msg == 0x0205 && !Instance.IsMeter) // WM_RBUTTONUP; a meter has no folder menu
             {
                 int x = lParam.ToInt32() & 0xFFFF;
                 int y = (lParam.ToInt32() >> 16) & 0xFFFF;
@@ -569,7 +569,19 @@ namespace DeskPortals
                         {
                             _itemCurrentlyRenaming.IsRenaming = false;
                         }
-                        scm.ShowContextMenu(windowHelper.Handle, new DirectoryInfo(_currentFolderPath), drawingPoint, true);
+                        // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh
+                        // on top like Explorer's (decision 2026-11-18).
+                        scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own =>
+                        {
+                            AddViewMenu(own);
+                            AddSortMenu(own);
+                            own.Add("Refresh", () =>
+                            {
+                                FileItems.Clear();
+                                LoadFiles(_currentFolderPath);
+                                InitializeFileWatchers();
+                            });
+                        });
                         handled = true;
                     }
                     catch
@@ -1400,13 +1412,13 @@ namespace DeskPortals
             else if (!instance.IsFolderMissing)
             {
                 LoadFiles(instance.Folder);
-                title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                UpdateTitle();
 
                 DataContext = this;
             }
             else if (instance.IsFolderMissing)
             {
-                title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                UpdateTitle();
                 DataContext = this;
                 missingFolderGrid.Visibility = Visibility.Visible;
             }
@@ -1447,21 +1459,10 @@ namespace DeskPortals
                 {
                 }
             }
-            if (Instance.IsMeter)
-            {
-                showFolder.Visibility = Visibility.Hidden;
-                showFolderInGrid.Visibility = Visibility.Hidden;
-            }
-            else if (Instance.ShowInGrid)
-            {
-                showFolder.Visibility = Visibility.Visible;
-                showFolderInGrid.Visibility = Visibility.Hidden;
-            }
-            else
-            {
-                showFolder.Visibility = Visibility.Hidden;
-                showFolderInGrid.Visibility = Visibility.Visible;
-            }
+            _iconsPanel = FileWrapPanel.ItemsPanel;
+            scrollViewer.PreviewMouseWheel += ListView_PreviewMouseWheel;
+            ApplyView();
+            RefreshItemPalette();
             ChangeBackgroundOpacity(Instance.Opacity);
         }
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -1867,7 +1868,7 @@ namespace DeskPortals
                     _currentFolderPath = Instance.Folder;
                     Instance.Name = Path.GetFileName(e.Name!);
                     MainWindow._controller.SaveConfig();
-                    title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                    UpdateTitle();
                     PathToBackButton.Visibility = Visibility.Collapsed;
                     missingFolderGrid.Visibility = Visibility.Hidden;
                     foreach (var item in FileItems)
@@ -2308,6 +2309,32 @@ namespace DeskPortals
             InitializeFileWatchers();
             FileItems.Clear();
             LoadFiles(path);
+            UpdateTitle();
+        }
+
+        /// <summary>
+        /// Shows the name of the folder the frame is showing, so the title follows opening a subfolder, going back
+        /// and renames (decision 2026-11-18). At the frame's own folder a custom title (Frame Settings) still wins;
+        /// a file frame keeps its name, since its folder is an internal shortcuts folder.
+        /// </summary>
+        public void UpdateTitle()
+        {
+            string current = (string.IsNullOrEmpty(_currentFolderPath) ? Instance.Folder : _currentFolderPath) ?? "";
+            bool atRoot = string.Equals(current.TrimEnd('\\'), (Instance.Folder ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            if (!atRoot)
+            {
+                title.Text = Path.GetFileName(current.TrimEnd('\\'));
+            }
+            else if (!string.IsNullOrEmpty(Instance.TitleText))
+            {
+                title.Text = Instance.TitleText;
+            }
+            else
+            {
+                title.Text = Instance.IsShortcutsOnly || string.IsNullOrEmpty(Instance.Folder)
+                    ? Instance.Name
+                    : Path.GetFileName(Instance.Folder.TrimEnd('\\'));
+            }
         }
         private void FileListView_DoubleClick(object sender, MouseButtonEventArgs e)
         {
@@ -3590,65 +3617,7 @@ namespace DeskPortals
             // A meter frame has no folder: only the frame items (Lock, Show edge, Preferred screen, Remove).
             if (!Instance.IsMeter)
             {
-                var sortBy = menu.AddSubmenu(Lang.TitleBarContextMenu_Sortby);
-                var customOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_CustomItemOrder);
-                customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable, () =>
-                {
-                    Instance.EnableCustomItemsOrder = !Instance.EnableCustomItemsOrder;
-                    SortItems();
-                }, Instance.EnableCustomItemsOrder);
-                customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_DeleteOrder, () =>
-                {
-                    Instance.CustomOrderFiles = null;
-                    SortItems();
-                });
-                var folderOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_Sortby_FolderOrder);
-                folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_None, Instance.FolderOrder == 0, () => { Instance.FolderOrder = 0; SortItems(); });
-                folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_First, Instance.FolderOrder == 1, () => { Instance.FolderOrder = 1; SortItems(); });
-                folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_Last, Instance.FolderOrder == 2, () => { Instance.FolderOrder = 2; SortItems(); });
-                sortBy.AddSeparator();
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Name, Instance.SortBy == 1 || Instance.SortBy == 2, () =>
-                {
-                    if (Instance.SortBy % 2 != 0 || Instance.SortBy != 1) Instance.SortBy = 1;
-                    else Instance.SortBy = 2;
-                    SortItems();
-                });
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_DateModified, Instance.SortBy == 3 || Instance.SortBy == 4, () =>
-                {
-                    if (Instance.SortBy % 2 != 0 || Instance.SortBy != 3) Instance.SortBy = 3;
-                    else Instance.SortBy = 4;
-                    SortItems();
-                });
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_DateCreated, Instance.SortBy == 5 || Instance.SortBy == 6, () =>
-                {
-                    if (Instance.SortBy % 2 != 0 || Instance.SortBy != 5) Instance.SortBy = 5;
-                    else Instance.SortBy = 6;
-                    SortItems();
-                });
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_FileType, Instance.SortBy == 7 || Instance.SortBy == 8, () =>
-                {
-                    if (Instance.SortBy % 2 != 0 || Instance.SortBy != 7) Instance.SortBy = 7;
-                    else Instance.SortBy = 8;
-                    SortItems();
-                });
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_FileSize, Instance.SortBy == 9 || Instance.SortBy == 10, () =>
-                {
-                    if (Instance.SortBy % 2 != 0 && Instance.SortBy != 9) Instance.SortBy = 9;
-                    else Instance.SortBy = 10;
-                    SortItems();
-                });
-                sortBy.AddSeparator();
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Ascending, Instance.SortBy % 2 != 0, () =>
-                {
-                    if (Instance.SortBy % 2 == 0) Instance.SortBy -= 1;
-                    SortItems();
-                });
-                sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Descending, Instance.SortBy % 2 == 0, () =>
-                {
-                    if (Instance.SortBy % 2 != 0) Instance.SortBy += 1;
-                    SortItems();
-                });
-
+                AddSortMenu(menu);
                 menu.AddSeparator();
             }
             menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
@@ -3684,13 +3653,7 @@ namespace DeskPortals
                 {
                     menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
                 }
-                bool gridShown = showFolder.Visibility == Visibility.Visible;
-                menu.Add(gridShown ? Lang.TitleBarContextMenu_GridView : Lang.TitleBarContextMenu_DetailsView, () =>
-                {
-                    Instance.ShowInGrid = !Instance.ShowInGrid;
-                    showFolderInGrid.Visibility = gridShown ? Visibility.Visible : Visibility.Hidden;
-                    showFolder.Visibility = gridShown ? Visibility.Hidden : Visibility.Visible;
-                });
+                AddViewMenu(menu);
                 menu.AddSeparator();
                 menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
                 {
@@ -3716,8 +3679,8 @@ namespace DeskPortals
                     menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
                 }
                 menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
-
             }
+
             menu.AddSeparator();
             menu.Add(Lang.TitleBarContextMenu_Remove, () =>
             {
@@ -3744,6 +3707,130 @@ namespace DeskPortals
             finally
             {
                 _contextMenuIsOpen = false;
+            }
+        }
+
+        private void AddSortMenu(NativeMenu parent)
+        {
+            var sortBy = parent.AddSubmenu(Lang.TitleBarContextMenu_Sortby);
+            var customOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_CustomItemOrder);
+            customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable, () =>
+            {
+                Instance.EnableCustomItemsOrder = !Instance.EnableCustomItemsOrder;
+                SortItems();
+            }, Instance.EnableCustomItemsOrder);
+            customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_DeleteOrder, () =>
+            {
+                Instance.CustomOrderFiles = null;
+                SortItems();
+            });
+            var folderOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_Sortby_FolderOrder);
+            folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_None, Instance.FolderOrder == 0, () => { Instance.FolderOrder = 0; SortItems(); });
+            folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_First, Instance.FolderOrder == 1, () => { Instance.FolderOrder = 1; SortItems(); });
+            folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_Last, Instance.FolderOrder == 2, () => { Instance.FolderOrder = 2; SortItems(); });
+            sortBy.AddSeparator();
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Name, Instance.SortBy == 1 || Instance.SortBy == 2, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 1) Instance.SortBy = 1;
+                else Instance.SortBy = 2;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_DateModified, Instance.SortBy == 3 || Instance.SortBy == 4, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 3) Instance.SortBy = 3;
+                else Instance.SortBy = 4;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_DateCreated, Instance.SortBy == 5 || Instance.SortBy == 6, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 5) Instance.SortBy = 5;
+                else Instance.SortBy = 6;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_FileType, Instance.SortBy == 7 || Instance.SortBy == 8, () =>
+            {
+                if (Instance.SortBy % 2 != 0 || Instance.SortBy != 7) Instance.SortBy = 7;
+                else Instance.SortBy = 8;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_FileSize, Instance.SortBy == 9 || Instance.SortBy == 10, () =>
+            {
+                if (Instance.SortBy % 2 != 0 && Instance.SortBy != 9) Instance.SortBy = 9;
+                else Instance.SortBy = 10;
+                SortItems();
+            });
+            sortBy.AddSeparator();
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Ascending, Instance.SortBy % 2 != 0, () =>
+            {
+                if (Instance.SortBy % 2 == 0) Instance.SortBy -= 1;
+                SortItems();
+            });
+            sortBy.AddRadio(Lang.TitleBarContextMenu_Sortby_Descending, Instance.SortBy % 2 == 0, () =>
+            {
+                if (Instance.SortBy % 2 != 0) Instance.SortBy += 1;
+                SortItems();
+            });
+
+        }
+
+        private void AddViewMenu(NativeMenu parent)
+        {
+            // Explorer's views (decision 2026-11-18). ShowInGrid means the icon views; ShowAsList picks List among them.
+            var view = parent.AddSubmenu("View");
+            view.AddRadio("Icons", Instance.ShowInGrid && !Instance.ShowAsList, () => SetView(icons: true, list: false));
+            view.AddRadio("List", Instance.ShowInGrid && Instance.ShowAsList, () => SetView(icons: true, list: true));
+            view.AddRadio("Details", !Instance.ShowInGrid, () => SetView(icons: false, list: false));
+        }
+
+        private ItemsPanelTemplate? _iconsPanel;
+
+        private void SetView(bool icons, bool list)
+        {
+            Instance.ShowInGrid = icons;
+            Instance.ShowAsList = list;
+            ApplyView();
+        }
+
+        // Icons and List share the items control (different template and panel); Details is the list view.
+        private void ApplyView()
+        {
+            if (Instance.IsMeter)
+            {
+                showFolder.Visibility = Visibility.Hidden;
+                showFolderInGrid.Visibility = Visibility.Hidden;
+                return;
+            }
+            bool details = !Instance.ShowInGrid;
+            bool list = !details && Instance.ShowAsList;
+            showFolderInGrid.Visibility = details ? Visibility.Visible : Visibility.Hidden;
+            showFolder.Visibility = details ? Visibility.Hidden : Visibility.Visible;
+            FileWrapPanel.ItemTemplate = (DataTemplate)FindResource(list ? "FileItemListTemplate" : "FileItemTemplate");
+            FileWrapPanel.ItemsPanel = list ? (ItemsPanelTemplate)FindResource("ListItemsPanel") : _iconsPanel;
+            // List fills columns top to bottom, so it scrolls sideways like Explorer's.
+            scrollViewer.VerticalScrollBarVisibility = list ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+            scrollViewer.HorizontalScrollBarVisibility = list ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        }
+
+        private void ListView_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (Instance.ShowInGrid && Instance.ShowAsList)
+            {
+                scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>Applies the current hover and selection colours (FileItem palette, follows the theme).</summary>
+        public void RefreshItemPalette()
+        {
+            Resources["ItemHoverBrush"] = FileItem.HoverBrush;
+            Resources["ItemSelectedBrush"] = FileItem.SelectedBrush;
+            foreach (var item in FileItems)
+            {
+                if (item.IsSelected)
+                {
+                    item.Background = FileItem.SelectedBrush;
+                }
             }
         }
 
@@ -3974,6 +4061,7 @@ namespace DeskPortals
             LoadFiles(parentPath!);
             _currentFolderPath = parentPath!;
             InitializeFileWatchers();
+            UpdateTitle();
         }
 
         private void SymbolIcon_MouseEnter(object sender, MouseEventArgs e)
@@ -4040,7 +4128,7 @@ namespace DeskPortals
                 Instance.TitleText = ""; // A new folder always shows its own name (decision 2026-11-18).
                 MainWindow._controller.SaveConfig();
                 LoadFiles(_currentFolderPath);
-                title.Text = Instance.Name;
+                UpdateTitle();
                 PathToBackButton.Visibility = Visibility.Collapsed;
                 missingFolderGrid.Visibility = Visibility.Hidden;
                 InitializeFileWatchers();

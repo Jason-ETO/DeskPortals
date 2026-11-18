@@ -51,6 +51,7 @@ public class Instance : INotifyPropertyChanged
     private bool _isLocked;
     private bool _checkFolderSize = false;
     private bool _showInGrid = true;
+    private bool _showAsList;
     private bool _autoExpandonCursor = false;
     private bool _showShortcutArrow = true;
     private bool _folderOpenInsideFrame = true;
@@ -460,6 +461,19 @@ public class Instance : INotifyPropertyChanged
             {
                 _showInGrid = value;
                 OnPropertyChanged(nameof(ShowInGrid), value.ToString());
+            }
+        }
+    }
+    /// <summary>Explorer's List view; applies while ShowInGrid (the icon views) is on.</summary>
+    public bool ShowAsList
+    {
+        get => _showAsList;
+        set
+        {
+            if (_showAsList != value)
+            {
+                _showAsList = value;
+                OnPropertyChanged(nameof(ShowAsList), value.ToString());
             }
         }
     }
@@ -923,6 +937,7 @@ public class Instance : INotifyPropertyChanged
         i._showHiddenFilesIcon = c.ShowHiddenFilesIcon;
         i._showDisplayName = c.ShowDisplayName;
         i._showInGrid = c.ShowInGrid;
+        i._showAsList = c.ShowAsList;
         i._autoExpandonCursor = c.AutoExpandOnCursor;
         i._showShortcutArrow = c.ShowShortcutArrow;
         i._folderOpenInsideFrame = c.FolderOpenInsideFrame;
@@ -989,6 +1004,7 @@ public class Instance : INotifyPropertyChanged
         ShowHiddenFilesIcon = _showHiddenFilesIcon,
         ShowDisplayName = _showDisplayName,
         ShowInGrid = _showInGrid,
+        ShowAsList = _showAsList,
         AutoExpandOnCursor = _autoExpandonCursor,
         ShowShortcutArrow = _showShortcutArrow,
         FolderOpenInsideFrame = _folderOpenInsideFrame,

@@ -115,6 +115,8 @@ public sealed class FrameConfig
     public bool ShowHiddenFilesIcon { get; set; }
     public bool ShowDisplayName { get; set; } = true;
     public bool ShowInGrid { get; set; } = true;
+    /// <summary>With ShowInGrid (icons): Explorer's List view instead of icons.</summary>
+    public bool ShowAsList { get; set; }
     public bool AutoExpandOnCursor { get; set; }
     public bool ShowShortcutArrow { get; set; } = true;
     public bool FolderOpenInsideFrame { get; set; } = true;

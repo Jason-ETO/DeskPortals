@@ -73,11 +73,19 @@ namespace DeskPortals.Core
             }
         }
 
-        // Hover and selection colours, like Windows desktop icons (decision 2026-11-18). The item's border is
-        // the same colour, twice as opaque (ItemBackgroundToBorderConverter).
-        public static readonly SolidColorBrush HoverBrush = Frozen(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
-        public static readonly SolidColorBrush SelectedBrush = Frozen(Color.FromArgb(0x55, 0x99, 0xD1, 0xFF));
-        public static readonly SolidColorBrush SelectedHoverBrush = Frozen(Color.FromArgb(0x70, 0x99, 0xD1, 0xFF));
+        // Hover and selection colours like File Explorer's, following the app theme (decision 2026-11-18):
+        // Explorer's dark-mode greys, or its light blue made see-through so white names stay readable on the
+        // wallpaper. The item's border is the same colour, twice as opaque (ItemBackgroundToBorderConverter).
+        public static SolidColorBrush HoverBrush { get; private set; } = Frozen(Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D));
+        public static SolidColorBrush SelectedBrush { get; private set; } = Frozen(Color.FromArgb(0xFF, 0x77, 0x77, 0x77));
+        public static SolidColorBrush SelectedHoverBrush { get; private set; } = Frozen(Color.FromArgb(0xFF, 0x86, 0x86, 0x86));
+
+        public static void UsePalette(bool dark)
+        {
+            HoverBrush = Frozen(dark ? Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D) : Color.FromArgb(0x40, 0xCC, 0xE8, 0xFF));
+            SelectedBrush = Frozen(dark ? Color.FromArgb(0xFF, 0x77, 0x77, 0x77) : Color.FromArgb(0x70, 0x99, 0xD1, 0xFF));
+            SelectedHoverBrush = Frozen(dark ? Color.FromArgb(0xFF, 0x86, 0x86, 0x86) : Color.FromArgb(0x90, 0x99, 0xD1, 0xFF));
+        }
         private static SolidColorBrush Frozen(Color color)
         {
             var brush = new SolidColorBrush(color);
