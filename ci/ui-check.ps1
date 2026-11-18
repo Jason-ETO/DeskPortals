@@ -322,12 +322,22 @@ try {
         try {
             $d = [System.Windows.Forms.Clipboard]::GetDataObject()
             $diag += "after Ctrl+C: $($d.GetFormats() -join ', '); text='$([System.Windows.Forms.Clipboard]::GetText())'"
+            $effect = $d.GetData('Preferred DropEffect')
+            if ($effect -is [System.IO.MemoryStream]) { $diag += "Preferred DropEffect: $((New-Object System.IO.BinaryReader $effect).ReadInt32())" }
         } catch { $diag += "after Ctrl+C: $($_.Exception.Message)" }
+        try {
+            $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+            $diag += "focus after Ctrl+C: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' class=$($f.ClassName) pid=$($f.ProcessId)"
+        } catch { $diag += "focus after Ctrl+C: $($_.Exception.Message)" }
         [Kbd]::Press(0x11, 0x56)         # Ctrl+V
         $made = Wait-Path $copy $true
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
         if (-not $made) {
             $diag | ForEach-Object { Write-Host "  $_" }
+            foreach ($desk in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) {
+                $stray = Join-Path $desk 'a - Copy.txt'
+                if (Test-Path -LiteralPath $stray) { Write-Host "  the paste went to the desktop: $stray"; Remove-Item -LiteralPath $stray -Force }
+            }
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
             # Paste alone: put a.txt on the clipboard as Explorer would, then Ctrl+V.
             try {
