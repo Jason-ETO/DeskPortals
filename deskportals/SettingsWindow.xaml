@@ -17,20 +17,6 @@
         FontSize="12"
         Closing="Window_Closing">
     <!-- A standard Windows dialog (decision 2026-11-18), light or dark (Util/Theme.cs). -->
-    <Window.Resources>
-        <ResourceDictionary>
-            <Style x:Key="Key" TargetType="{x:Type Border}">
-                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="CornerRadius" Value="2"/>
-                <Setter Property="Padding" Value="5,0"/>
-                <Setter Property="Margin" Value="0,0,4,0"/>
-                <Setter Property="VerticalAlignment" Value="Top"/>
-            </Style>
-        </ResourceDictionary>
-    </Window.Resources>
-
     <StackPanel Margin="12">
         <GroupBox Header="Frames" Padding="8,8,0,0">
             <WrapPanel>
@@ -60,48 +46,6 @@
             </StackPanel>
         </GroupBox>
 
-        <GroupBox Header="Shortcuts" Padding="8" Margin="0,8,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="125"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition/>
-                    <RowDefinition/>
-                    <RowDefinition/>
-                    <RowDefinition/>
-                </Grid.RowDefinitions>
-
-                <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,8">
-                    <Border Style="{StaticResource Key}"><TextBlock Text="ALT"/></Border>
-                    <Border Style="{StaticResource Key}"><TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Drag}"/></Border>
-                </StackPanel>
-                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
-                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_SnapDescription}" TextWrapping="Wrap"/>
-                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ReorderDescription}" TextWrapping="Wrap"/>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" Grid.Row="1" Margin="0,0,0,8">
-                    <Border Style="{StaticResource Key}"><TextBlock Text="CTRL"/></Border>
-                    <Border Style="{StaticResource Key}"><TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Scroll}"/></Border>
-                </StackPanel>
-                <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ChangeIconSizeDescription}" TextWrapping="Wrap"/>
-
-                <StackPanel Orientation="Horizontal" Grid.Row="2" Margin="0,0,0,8">
-                    <Border Style="{StaticResource Key}"><TextBlock Text="F2"/></Border>
-                </StackPanel>
-                <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Text="{x:Static prop:Lang.DeskPortalsFrameSettings_RenameFilesDescription}" TextWrapping="Wrap"/>
-
-                <StackPanel Orientation="Horizontal" Grid.Row="3">
-                    <Border Style="{StaticResource Key}"><TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_Scroll}"/></Border>
-                </StackPanel>
-                <StackPanel Grid.Row="3" Grid.Column="1">
-                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ScrollUpDescription}" TextWrapping="Wrap"/>
-                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_ScrollDownDescription}" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Grid>
-        </GroupBox>
 
         <DockPanel Margin="0,12,0,0" LastChildFill="False">
             <Button x:Name="AboutButton" DockPanel.Dock="Left" MinWidth="75" Padding="10,2" Content="About..." Click="AboutButton_Click"/>
