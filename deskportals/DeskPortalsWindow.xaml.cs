@@ -3852,6 +3852,8 @@ namespace DeskPortals
                 _isLocked = !_isLocked;
                 ToggleIsLocked();
             });
+            // The frame's edge (border); its colour is set in Frame Settings (decision 2026-11-18).
+            menu.Add("Show edge", () => Instance.BorderEnabled = !Instance.BorderEnabled, Instance.BorderEnabled);
 
             // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
             // then left to right); picking one moves the frame there at the same offset, clamped to fit.
