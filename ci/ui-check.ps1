@@ -444,6 +444,12 @@ try {
                 Show-Screenshot $frameWindow
             }
             if ($moved) {
+                # The move shows Windows' progress window, which holds the keyboard until it closes; then the
+                # keyboard goes back to the frame that owns it. Press Ctrl+Z after that, as a person would.
+                $byClass = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'OperationStatusWindow')
+                $deadline = (Get-Date).AddSeconds(10)
+                while ($null -ne $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $byClass) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+                Start-Sleep -Milliseconds 300
                 $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
                 $focus = "'$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
                 [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
