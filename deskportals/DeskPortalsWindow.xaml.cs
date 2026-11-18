@@ -3346,27 +3346,6 @@ namespace DeskPortals
 
 
 
-        private void Window_MouseMove(object sender, MouseEventArgs e)
-        {
-            var cursorPos = System.Windows.Forms.Cursor.Position;
-            var windowPos = this.PointToScreen(new System.Windows.Point(0, 0));
-            var windowWidth = this.ActualWidth;
-            var windowHeight = this.ActualHeight;
-            if (cursorPos.X - 10 < windowPos.X || cursorPos.X + 10 > windowPos.X + windowWidth ||
-                cursorPos.Y - 10 < windowPos.Y || cursorPos.Y + 10 > windowPos.Y + windowHeight)
-            {
-                if (!_contextMenuIsOpen && !_mouseIsOver)
-                {
-                    _selectedItems.Clear();
-                    foreach (var fileItem in FileItems)
-                    {
-                        fileItem.IsSelected = false;
-                        fileItem.Background = Brushes.Transparent;
-                    }
-                }
-            }
-        }
-
         private void Window_LocationChanged(object sender, EventArgs e)
         {
             if (_isLeftButtonDown)

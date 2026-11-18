@@ -25,7 +25,6 @@
          FontSize="12"
          MinHeight="30" 
          MouseLeftButtonUp="Window_MouseLeftButtonUp"
-         MouseMove="Window_MouseMove" 
          LocationChanged="Window_LocationChanged"
          KeyDown="Window_KeyDown"
          PreviewKeyDown="Window_PreviewKeyDown"
