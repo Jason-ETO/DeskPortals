@@ -4009,8 +4009,8 @@ namespace DeskPortals
                 switch (key)
                 {
                     case Key.Delete when !ctrl && !alt && !editingFilter: RunVerb(SelectedFileItems(), "delete"); break;
-                    case Key.C when plainCtrl: CopyToClipboard(SelectedFileItems(), cut: false); break;
-                    case Key.X when plainCtrl: CopyToClipboard(SelectedFileItems(), cut: true); break;
+                    case Key.C when plainCtrl: RunVerb(SelectedFileItems(), "copy"); break;
+                    case Key.X when plainCtrl: RunVerb(SelectedFileItems(), "cut"); break;
                     case Key.V when plainCtrl: Paste(); break;
                     case Key.A when plainCtrl: SelectItems(VisibleItems()); break;
                     case Key.Z when plainCtrl: Undo(); break;
@@ -4209,20 +4209,6 @@ namespace DeskPortals
             if (items.Count == 0) return;
             scm.InvokeVerb(new WindowInteropHelper(this).Handle,
                 items.Select(i => (FileSystemInfo)new FileInfo(i.FullPath!)).ToArray(), verb);
-        }
-
-        // Ctrl+C / Ctrl+X put the files on the clipboard the way Explorer does: a file list plus
-        // "Preferred DropEffect" (5 = copy, 2 = move), so Explorer and the frames' Paste both read it.
-        // The shell "copy"/"cut" verbs left nothing that Paste could read on the CI runner.
-        private static void CopyToClipboard(List<FileItem> items, bool cut)
-        {
-            if (items.Count == 0) return;
-            var files = new System.Collections.Specialized.StringCollection();
-            foreach (var item in items) files.Add(item.FullPath!);
-            var data = new System.Windows.DataObject();
-            data.SetFileDropList(files);
-            data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
-            System.Windows.Clipboard.SetDataObject(data, true);
         }
 
         private void ShowProperties()
