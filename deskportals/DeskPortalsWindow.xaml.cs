@@ -4040,14 +4040,9 @@ namespace DeskPortals
         /// <summary>A click gives the frame the keyboard; a click on empty file area clears the selection.</summary>
         private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (!IsKeyboardFocusWithin)
-            {
-                var hwnd = new WindowInteropHelper(this).Handle;
-                SetForegroundWindow(hwnd);
-                this.Activate();
-                SetFocus(hwnd);
-                this.Focus();
-            }
+            // Always take the Win32 focus back: after a shell dialog or file operation Windows can give the
+            // foreground to another window while WPF still sees focus inside the frame.
+            TakeKeyboard();
             if (e.ChangedButton == MouseButton.Left && IsEmptyFileArea(e))
             {
                 // Start a selection box; Ctrl adds to the selection. The frame moves only by its title bar.
@@ -4118,6 +4113,19 @@ namespace DeskPortals
             SelectionRect.Visibility = Visibility.Collapsed;
         }
 
+        /// <summary>Makes the frame the foreground window with the keyboard (WPF focus stays where it is).</summary>
+        private void TakeKeyboard()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            SetForegroundWindow(hwnd);
+            SetFocus(hwnd);
+            if (!IsKeyboardFocusWithin)
+            {
+                this.Activate();
+                this.Focus();
+            }
+        }
+
         private bool IsEmptyFileArea(MouseButtonEventArgs e)
         {
             if (e.GetPosition(this).Y <= titleBar.ActualHeight) return false;
@@ -4176,6 +4184,8 @@ namespace DeskPortals
                 MainWindow._controller.Errors.Add($"Key {key} in frame {Instance.Name} failed: {ex.Message}");
             }
             if (handled) e.Handled = true;
+            // A shell file operation can leave another window in the foreground; the keys stay with the frame.
+            if (handled && key is Key.Delete or Key.C or Key.X or Key.V or Key.Z or Key.N) TakeKeyboard();
         }
 
         /// <summary>Ctrl+scroll steps through the views like Explorer's: Details, List, then the icon sizes.</summary>
@@ -4320,13 +4330,23 @@ namespace DeskPortals
                 var renameTextBox = FindParentOrChild<TextBox>(ContainerOf(item)!);
                 renameTextBox!.Text = item.Name;
                 _isRenaming = true;
-                renameTextBox.Focus();
-                var text = renameTextBox.Text;
-                var dotIndex = text.LastIndexOf('.');
-                if (dotIndex <= 0 || item.IsFolder) renameTextBox.SelectAll();
-                else renameTextBox.Select(0, dotIndex);
+                FocusRenameBox(renameTextBox, item);
+                // A box that just became visible (a new folder) is not laid out yet and refuses focus: retry
+                // after layout, or the keys would go nowhere while the frame waits for the rename to end.
+                if (!renameTextBox.IsKeyboardFocused)
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => FocusRenameBox(renameTextBox, item));
+                }
             }
             catch { }
+        }
+
+        private static void FocusRenameBox(TextBox box, FileItem item)
+        {
+            box.Focus();
+            var dotIndex = box.Text.LastIndexOf('.');
+            if (dotIndex <= 0 || item.IsFolder) box.SelectAll();
+            else box.Select(0, dotIndex);
         }
 
         private void RenameSelected()

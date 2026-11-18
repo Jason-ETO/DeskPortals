@@ -95,14 +95,16 @@ function Check([bool]$ok, [string]$what) {
 # All elements under $el in the raw view (includes TextBlocks inside templates), as Name/Id/Type objects.
 function Get-Raw($el, [int]$depth = 0) {
     if ($depth -gt 40) { return }
-    $child = $walker.GetFirstChild($el)
+    # try/catch around the walker too: an element can vanish mid-walk (a file removed by the key checks).
+    $child = $null
+    try { $child = $walker.GetFirstChild($el) } catch { return }
     while ($null -ne $child) {
         try {
             $c = $child.Current
             [pscustomobject]@{ Name = $c.Name; Id = $c.AutomationId; Type = $c.ControlType.ProgrammaticName; El = $child }
             Get-Raw $child ($depth + 1)
         } catch { }
-        $child = $walker.GetNextSibling($child)
+        try { $child = $walker.GetNextSibling($child) } catch { return }
     }
 }
 
