@@ -179,6 +179,13 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
 }
 
 # Clicks the item called $name in a frame window (raw view: item names sit inside templates); true when found.
+# Waits until the frame no longer lists an item that was removed on disk. Until then the items after it sit one
+# place further on, and a click meant for one of them lands on its neighbour.
+function Wait-Unlisted($window, [string]$name, [int]$seconds = 5) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Has @(Get-Raw $window) { $_.Name -eq $name }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+}
+
 function Click-Item($window, [string]$name, [int]$seconds = 8) {
     $deadline = (Get-Date).AddSeconds($seconds)
     do {
@@ -307,6 +314,7 @@ try {
             [Kbd]::Press(0x1B)           # Esc ends the rename of the new folder
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
             Check (Wait-Path $newFolder $false) 'keys: Ctrl+Z removes the new folder'
+            Wait-Unlisted $frameWindow 'New folder'
         }
         $clicked = Click-Item $frameWindow 'a.txt'
         # Diagnostics, printed if the paste fails: where the keyboard is, and what Ctrl+C put on the clipboard.
@@ -334,25 +342,12 @@ try {
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
         if (-not $made) {
             $diag | ForEach-Object { Write-Host "  $_" }
-            foreach ($desk in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')) {
-                $stray = Join-Path $desk 'a - Copy.txt'
-                if (Test-Path -LiteralPath $stray) { Write-Host "  the paste went to the desktop: $stray"; Remove-Item -LiteralPath $stray -Force }
-            }
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
-            # Paste alone: put a.txt on the clipboard as Explorer would, then Ctrl+V.
-            try {
-                $files = New-Object System.Collections.Specialized.StringCollection
-                $null = $files.Add((Join-Path $docs 'a.txt'))
-                [System.Windows.Forms.Clipboard]::SetFileDropList($files)
-                $null = Click-Item $frameWindow 'a.txt'
-                [Kbd]::Press(0x11, 0x56)
-                Write-Host "  paste alone (file list set by the script): $(if (Wait-Path $copy $true 5) { 'works' } else { 'fails' })"
-                Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
-            } catch { Write-Host "  paste alone: $($_.Exception.Message)" }
         }
         if ($made) {
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
             Check (Wait-Path $copy $false) 'keys: Ctrl+Z removes the copy'
+            Wait-Unlisted $frameWindow 'a - Copy.txt'
             $null = Click-Item $frameWindow 'a.txt'
             [Kbd]::Press(0x11, 0x43)
             [Kbd]::Press(0x11, 0x56)

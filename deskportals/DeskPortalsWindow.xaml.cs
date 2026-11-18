@@ -4253,13 +4253,10 @@ namespace DeskPortals
 
         private void Paste()
         {
-            // TEMP diagnostics for the CI UI check (remove before merge).
-            MainWindow._controller.Errors.Add($"DIAG paste: hasFiles={System.Windows.Clipboard.ContainsFileDropList()} formats={string.Join(",", System.Windows.Clipboard.GetDataObject()?.GetFormats() ?? Array.Empty<string>())}");
             if (!System.Windows.Clipboard.ContainsFileDropList()) return;
             var files = System.Windows.Clipboard.GetFileDropList().Cast<string>().ToList();
             bool move = System.Windows.Clipboard.GetData("Preferred DropEffect") is MemoryStream effect
                 && effect.Length >= 4 && (new BinaryReader(effect).ReadInt32() & 2) != 0;
-            MainWindow._controller.Errors.Add($"DIAG paste: files={string.Join("|", files)} move={move} dest={_currentFolderPath} shortcutsOnly={Instance.IsShortcutsOnly}");
             var hwnd = new WindowInteropHelper(this).Handle;
             string dest = _currentFolderPath;
             if (Instance.IsShortcutsOnly)
@@ -4281,7 +4278,6 @@ namespace DeskPortals
                 return;
             }
             var done = FileOps.Transfer(hwnd, files.Select(f => (f, dest, (string?)null)), move);
-            MainWindow._controller.Errors.Add($"DIAG paste: created={done.Count}");
             if (done.Count == 0) return;
             if (move)
             {
