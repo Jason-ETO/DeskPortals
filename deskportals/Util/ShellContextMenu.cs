@@ -468,18 +468,19 @@ namespace DeskPortals.Util
         #region ShowFolderBackgroundMenu()
         /// <summary>
         /// Shows Explorer's menu for a folder's empty space (Paste, New, Properties and so on, from the folder's
-        /// view object), below the caller's own items in <paramref name="ownItems"/> (decision 2026-11-18).
-        /// ownItems' command ids must start above CMD_LAST. Disposes ownItems.
+        /// view object), with the caller's own items added at the top by <paramref name="addOwnItems"/>
+        /// (decision 2026-11-18). The shell fills the menu first: some extensions ignore the insert position.
         /// </summary>
-        internal void ShowFolderBackgroundMenu(IntPtr handleOwner, string folderPath, Point pointScreen, NativeMenu ownItems)
+        internal void ShowFolderBackgroundMenu(IntPtr handleOwner, string folderPath, Point pointScreen, Action<NativeMenu> addOwnItems)
         {
             ReleaseAll();
             LocalWindowsHook hook = new LocalWindowsHook(HookType.WH_CALLWNDPROC);
             hook.HookInvoked += new LocalWindowsHook.HookEventHandler(WindowsHookInvoked);
             uint nSelected = 0;
+            IntPtr pMenu = CreatePopupMenu();
+            var ownItems = new NativeMenu(pMenu, CMD_LAST);
             try
             {
-                IntPtr pMenu = ownItems.Handle;
                 _oParentFolder = GetParentFolder(folderPath);
                 _strParentFolder = folderPath;
                 IntPtr pUnknownContextMenu = IntPtr.Zero;
@@ -487,7 +488,13 @@ namespace DeskPortals.Util
                     S_OK == _oParentFolder.CreateViewObject(handleOwner, ref IID_IContextMenu, out pUnknownContextMenu))
                 {
                     SetContextMenuInterfaces(pUnknownContextMenu);
-                    _oContextMenu.QueryContextMenu(pMenu, (uint)GetMenuItemCount(pMenu), CMD_FIRST, CMD_LAST, CMF.NORMAL);
+                    _oContextMenu.QueryContextMenu(pMenu, 0, CMD_FIRST, CMD_LAST, CMF.NORMAL);
+                }
+                bool hasShellItems = GetMenuItemCount(pMenu) > 0;
+                addOwnItems(ownItems);
+                if (hasShellItems)
+                {
+                    ownItems.AddSeparator();
                 }
 
                 hook.Install();
@@ -500,12 +507,12 @@ namespace DeskPortals.Util
             finally
             {
                 hook.Uninstall();
+                DestroyMenu(pMenu);
                 ReleaseAll();
                 ContextMenuClosed?.Invoke();
             }
             // The caller's own items run after the menu and the shell objects are gone.
             ownItems.TryRun(nSelected);
-            ownItems.Dispose();
         }
         #endregion
 

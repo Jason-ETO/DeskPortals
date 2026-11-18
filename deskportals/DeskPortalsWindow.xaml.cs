@@ -642,19 +642,19 @@ namespace DeskPortals
                         {
                             _itemCurrentlyRenaming.IsRenaming = false;
                         }
-                        // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh on top
-                        // (decision 2026-11-18). Ids start above the shell's range (ShellContextMenu CMD_LAST = 30000).
-                        var own = new NativeMenu(30000);
-                        AddViewMenu(own);
-                        AddSortMenu(own);
-                        own.Add("Refresh", () =>
+                        // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh
+                        // on top like Explorer's (decision 2026-11-18).
+                        scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own =>
                         {
-                            FileItems.Clear();
-                            LoadFiles(_currentFolderPath);
-                            InitializeFileWatchers();
+                            AddViewMenu(own);
+                            AddSortMenu(own);
+                            own.Add("Refresh", () =>
+                            {
+                                FileItems.Clear();
+                                LoadFiles(_currentFolderPath);
+                                InitializeFileWatchers();
+                            });
                         });
-                        own.AddSeparator();
-                        scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own);
                         handled = true;
                     }
                     catch
