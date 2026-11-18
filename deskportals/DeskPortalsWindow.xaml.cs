@@ -3936,7 +3936,6 @@ namespace DeskPortals
             // Always take the Win32 focus back: after a shell dialog or file operation Windows can give the
             // foreground to another window while WPF still sees focus inside the frame.
             TakeKeyboard();
-            MainWindow._controller.Errors.Add($"DIAG down: button={e.ChangedButton} y={e.GetPosition(this).Y:0} source={e.OriginalSource?.GetType().Name} empty={(e.ChangedButton == MouseButton.Left && IsEmptyFileArea(e))}"); // TEMP
             if (e.ChangedButton == MouseButton.Left && IsEmptyFileArea(e))
             {
                 // Start a selection box; Ctrl adds to the selection. The frame moves only by its title bar.
@@ -3982,7 +3981,8 @@ namespace DeskPortals
                 Rect bounds;
                 try
                 {
-                    bounds = c.TransformToAncestor(SelectionCanvas).TransformBounds(new Rect(c.RenderSize));
+                    // TransformToVisual: the canvas is a sibling of the item lists, not their ancestor.
+                    bounds = c.TransformToVisual(SelectionCanvas).TransformBounds(new Rect(c.RenderSize));
                 }
                 catch (InvalidOperationException)
                 {
@@ -3992,7 +3992,6 @@ namespace DeskPortals
                 if (!selected.Remove(item)) selected.Add(item);
             }
             SelectItems(selected);
-            MainWindow._controller.Errors.Add($"DIAG move: box={box} selected={selected.Count} visible={VisibleItems().Count}"); // TEMP
             e.Handled = true;
         }
 
