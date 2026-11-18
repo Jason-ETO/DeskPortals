@@ -345,6 +345,17 @@ try {
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
         if (-not $made) {
             $diag | ForEach-Object { Write-Host "  $_" }
+            # A screenshot of the frame, as base64 PNG in the log (artifacts are not used).
+            try {
+                $r = $frameWindow.Current.BoundingRectangle
+                $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+                $g.Dispose()
+                $ms = New-Object System.IO.MemoryStream
+                $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+                Write-Host "FRAME-PNG-BEGIN $([Convert]::ToBase64String($ms.ToArray())) FRAME-PNG-END"
+            } catch { Write-Host "  screenshot: $($_.Exception.Message)" }
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
         }
         if ($made) {
