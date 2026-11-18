@@ -569,7 +569,19 @@ namespace DeskPortals
                         {
                             _itemCurrentlyRenaming.IsRenaming = false;
                         }
-                        scm.ShowContextMenu(windowHelper.Handle, new DirectoryInfo(_currentFolderPath), drawingPoint, true);
+                        // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh
+                        // on top like Explorer's (decision 2026-11-18).
+                        scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own =>
+                        {
+                            AddViewMenu(own);
+                            AddSortMenu(own);
+                            own.Add("Refresh", () =>
+                            {
+                                FileItems.Clear();
+                                LoadFiles(_currentFolderPath);
+                                InitializeFileWatchers();
+                            });
+                        });
                         handled = true;
                     }
                     catch
@@ -3571,7 +3583,98 @@ namespace DeskPortals
             // one-of-a-group choices are radio bullets.
             using var menu = new NativeMenu();
 
-            var sortBy = menu.AddSubmenu(Lang.TitleBarContextMenu_Sortby);
+            AddSortMenu(menu);
+            menu.AddSeparator();
+            menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
+            {
+                _isLocked = !_isLocked;
+                ToggleIsLocked();
+            });
+            // The frame's edge (border); its colour is set in Frame Settings (decision 2026-11-18).
+            menu.Add("Show edge", () => Instance.BorderEnabled = !Instance.BorderEnabled, Instance.BorderEnabled);
+
+            // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
+            // then left to right); picking one moves the frame there at the same offset, clamped to fit.
+            var preferredScreen = menu.AddSubmenu(Lang.TitleBarContextMenu_PreferredScreen);
+            var monitors = MonitorService.GetMonitors();
+            var currentMonitor = Instance.MonitorAssignment == null ? null : DeskPortals.Core.Monitors.MonitorMatcher.Find(Instance.MonitorAssignment, monitors);
+            for (int i = 0; i < monitors.Count; i++)
+            {
+                var monitor = monitors[i];
+                preferredScreen.AddRadio($"{i + 1}. {monitor.Name} ({monitor.Bounds.Width}x{monitor.Bounds.Height})"
+                        + (monitor.Primary ? $" - {Lang.TitleBarContextMenu_PreferredScreen_Primary}" : ""),
+                    monitor == currentMonitor,
+                    () => MainWindow._controller.Monitors.AssignTo(this, monitor, Instance.OffsetX, Instance.OffsetY));
+            }
+            if (Instance.MonitorAssignment != null && currentMonitor == null)
+            {
+                // Parked: the preferred screen is unplugged; the frame returns to it when it comes back.
+                preferredScreen.Add($"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}", null, true);
+            }
+
+            if (hasFolder)
+            {
+                menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
+            }
+            AddViewMenu(menu);
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
+            {
+                bool itWasMin = _isMinimized;
+                if (itWasMin)
+                {
+                    Minimize_MouseLeftButtonDown(null, null);
+                }
+                var dialog = new FrameSettingsDialog(this);
+                dialog.ShowDialog(); // closing it any way keeps the changes (they apply live)
+                if (itWasMin)
+                {
+                    Minimize_MouseLeftButtonDown(null, null);
+                }
+                LoadFiles(_currentFolderPath);
+            });
+
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
+            menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
+            if (Instance.CheckFolderSize)
+            {
+                menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
+            }
+            menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
+
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_Remove, () =>
+            {
+                var result = System.Windows.MessageBox.Show(
+                    Lang.TitleBarContextMenu_RemoveMessageBox_Content,
+                    Lang.TitleBarContextMenu_RemoveMessageBox_Title,
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+                if (result == System.Windows.MessageBoxResult.Yes)
+                {
+                    MainWindow._controller.RemoveInstance(Instance, this);
+                    if (Instance.IsShortcutsOnly)
+                    {
+                        Directory.Delete(Instance.Folder, true);
+                    }
+                    this.Close();
+                }
+            });
+
+            _contextMenuIsOpen = true;
+            try
+            {
+                menu.Show(new WindowInteropHelper(this).Handle);
+            }
+            finally
+            {
+                _contextMenuIsOpen = false;
+            }
+        }
+
+        private void AddSortMenu(NativeMenu parent)
+        {
+            var sortBy = parent.AddSubmenu(Lang.TitleBarContextMenu_Sortby);
             var customOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_CustomItemOrder);
             customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable, () =>
             {
@@ -3630,96 +3733,15 @@ namespace DeskPortals
                 SortItems();
             });
 
-            menu.AddSeparator();
-            menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
-            {
-                _isLocked = !_isLocked;
-                ToggleIsLocked();
-            });
-            // The frame's edge (border); its colour is set in Frame Settings (decision 2026-11-18).
-            menu.Add("Show edge", () => Instance.BorderEnabled = !Instance.BorderEnabled, Instance.BorderEnabled);
+        }
 
-            // The frame's home screen. Screens are listed in the order of deskportals-cli state (primary first,
-            // then left to right); picking one moves the frame there at the same offset, clamped to fit.
-            var preferredScreen = menu.AddSubmenu(Lang.TitleBarContextMenu_PreferredScreen);
-            var monitors = MonitorService.GetMonitors();
-            var currentMonitor = Instance.MonitorAssignment == null ? null : DeskPortals.Core.Monitors.MonitorMatcher.Find(Instance.MonitorAssignment, monitors);
-            for (int i = 0; i < monitors.Count; i++)
-            {
-                var monitor = monitors[i];
-                preferredScreen.AddRadio($"{i + 1}. {monitor.Name} ({monitor.Bounds.Width}x{monitor.Bounds.Height})"
-                        + (monitor.Primary ? $" - {Lang.TitleBarContextMenu_PreferredScreen_Primary}" : ""),
-                    monitor == currentMonitor,
-                    () => MainWindow._controller.Monitors.AssignTo(this, monitor, Instance.OffsetX, Instance.OffsetY));
-            }
-            if (Instance.MonitorAssignment != null && currentMonitor == null)
-            {
-                // Parked: the preferred screen is unplugged; the frame returns to it when it comes back.
-                preferredScreen.Add($"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}", null, true);
-            }
-
-            if (hasFolder)
-            {
-                menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
-            }
+        private void AddViewMenu(NativeMenu parent)
+        {
             // Explorer's views (decision 2026-11-18). ShowInGrid means the icon views; ShowAsList picks List among them.
-            var view = menu.AddSubmenu("View");
+            var view = parent.AddSubmenu("View");
             view.AddRadio("Icons", Instance.ShowInGrid && !Instance.ShowAsList, () => SetView(icons: true, list: false));
             view.AddRadio("List", Instance.ShowInGrid && Instance.ShowAsList, () => SetView(icons: true, list: true));
             view.AddRadio("Details", !Instance.ShowInGrid, () => SetView(icons: false, list: false));
-            menu.AddSeparator();
-            menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
-            {
-                bool itWasMin = _isMinimized;
-                if (itWasMin)
-                {
-                    Minimize_MouseLeftButtonDown(null, null);
-                }
-                var dialog = new FrameSettingsDialog(this);
-                dialog.ShowDialog(); // closing it any way keeps the changes (they apply live)
-                if (itWasMin)
-                {
-                    Minimize_MouseLeftButtonDown(null, null);
-                }
-                LoadFiles(_currentFolderPath);
-            });
-
-            menu.AddSeparator();
-            menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
-            menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
-            if (Instance.CheckFolderSize)
-            {
-                menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
-            }
-            menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
-
-            menu.AddSeparator();
-            menu.Add(Lang.TitleBarContextMenu_Remove, () =>
-            {
-                var result = System.Windows.MessageBox.Show(
-                    Lang.TitleBarContextMenu_RemoveMessageBox_Content,
-                    Lang.TitleBarContextMenu_RemoveMessageBox_Title,
-                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
-                if (result == System.Windows.MessageBoxResult.Yes)
-                {
-                    MainWindow._controller.RemoveInstance(Instance, this);
-                    if (Instance.IsShortcutsOnly)
-                    {
-                        Directory.Delete(Instance.Folder, true);
-                    }
-                    this.Close();
-                }
-            });
-
-            _contextMenuIsOpen = true;
-            try
-            {
-                menu.Show(new WindowInteropHelper(this).Handle);
-            }
-            finally
-            {
-                _contextMenuIsOpen = false;
-            }
         }
 
         private ItemsPanelTemplate? _iconsPanel;
