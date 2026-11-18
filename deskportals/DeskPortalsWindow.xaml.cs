@@ -2391,6 +2391,15 @@ namespace DeskPortals
                     return;
                 }
                 string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                // A folder frame takes drops by Explorer's rules (decision 2026-11-19). Empty, File and
+                // missing-folder frames keep their own handling below.
+                if (IsExplorerDropTarget())
+                {
+                    e.Effects = DropWithExplorerRules(files, e.KeyStates, e.AllowedEffects);
+                    e.Handled = true;
+                    _rightDrag = false;
+                    return;
+                }
                 foreach (var file in files)
                 {
                     string destinationPath = Path.Combine(_currentFolderPath, Path.GetFileName(file));
@@ -2491,6 +2500,104 @@ namespace DeskPortals
             }
         }
 
+
+        // ---- Drops by Explorer's rules (decision 2026-11-19) ----
+
+        private bool _rightDrag;
+
+        private bool IsExplorerDropTarget() =>
+            _currentFolderPath != "empty" && !Instance.IsShortcutsOnly && Directory.Exists(_currentFolderPath);
+
+        private string DropFolder() =>
+            string.IsNullOrEmpty(_dropIntoFolderPath) ? _currentFolderPath : _dropIntoFolderPath.TrimEnd('\\');
+
+        /// <summary>Shows the drop's effect in the cursor: move or copy by Explorer's rules.</summary>
+        private void Window_DragOver(object sender, DragEventArgs e)
+        {
+            if (_canChangeItemPosition || !e.Data.GetDataPresent(DataFormats.FileDrop) || !IsExplorerDropTarget()) return;
+            _rightDrag = (e.KeyStates & DragDropKeyStates.RightMouseButton) != 0;
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            string dest = DropFolder();
+            var effect = IntoItself(files, dest) ? DragDropEffects.None : DropEffect(files, dest, e.KeyStates);
+            e.Effects = (effect & e.AllowedEffects) != 0 ? effect : effect == DragDropEffects.None ? DragDropEffects.None : e.AllowedEffects & (DragDropEffects.Copy | DragDropEffects.Move);
+            e.Handled = true;
+        }
+
+        /// <summary>
+        /// Explorer's rules: Alt (or Ctrl+Shift) makes shortcuts, Ctrl copies, Shift moves; otherwise a move on the
+        /// same drive and a copy to another drive.
+        /// </summary>
+        private static DragDropEffects DropEffect(string[] files, string dest, DragDropKeyStates keys)
+        {
+            bool ctrl = (keys & DragDropKeyStates.ControlKey) != 0;
+            bool shift = (keys & DragDropKeyStates.ShiftKey) != 0;
+            bool alt = (keys & DragDropKeyStates.AltKey) != 0;
+            if (alt || (ctrl && shift)) return DragDropEffects.Link;
+            if (ctrl) return DragDropEffects.Copy;
+            if (shift) return DragDropEffects.Move;
+            bool sameDrive = files.All(f => string.Equals(Path.GetPathRoot(f), Path.GetPathRoot(dest), StringComparison.OrdinalIgnoreCase));
+            return sameDrive ? DragDropEffects.Move : DragDropEffects.Copy;
+        }
+
+        // A folder cannot go into itself or one of its subfolders.
+        private static bool IntoItself(string[] files, string dest) =>
+            files.Any(f => string.Equals(f.TrimEnd('\\'), dest.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+                || dest.StartsWith(f.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
+
+        private DragDropEffects DropWithExplorerRules(string[] files, DragDropKeyStates keys, DragDropEffects allowed)
+        {
+            string dest = DropFolder();
+            if (IntoItself(files, dest)) return DragDropEffects.None;
+            var effect = DropEffect(files, dest, keys);
+            if (_rightDrag)
+            {
+                effect = AskDropEffect();
+            }
+            try
+            {
+                switch (effect)
+                {
+                    case DragDropEffects.Link:
+                        ShortcutsWithUndo(files, dest);
+                        return DragDropEffects.Link & allowed;
+                    case DragDropEffects.Copy:
+                        // The shell does the work (progress, conflict dialog); the frame's undo reverses it.
+                        return TransferWithUndo(files, dest, move: false) ? DragDropEffects.Copy & allowed : DragDropEffects.None;
+                    case DragDropEffects.Move:
+                        // The frame moved the files itself: report no effect, so the drag source never deletes
+                        // anything (an optimized move; a skipped conflict leaves the source file in place).
+                        TransferWithUndo(files, dest, move: true);
+                        return DragDropEffects.None;
+                }
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller.Errors.Add($"Drop into frame {Instance.Name} failed: {ex.Message}");
+            }
+            return DragDropEffects.None;
+        }
+
+        /// <summary>A right-drag asks what to do, as Explorer's menu does.</summary>
+        private DragDropEffects AskDropEffect()
+        {
+            var chosen = DragDropEffects.None;
+            _contextMenuIsOpen = true;
+            try
+            {
+                using var menu = new NativeMenu();
+                menu.Add("Copy here", () => chosen = DragDropEffects.Copy);
+                menu.Add("Move here", () => chosen = DragDropEffects.Move);
+                menu.Add("Create shortcuts here", () => chosen = DragDropEffects.Link);
+                menu.AddSeparator();
+                menu.Add("Cancel", () => { });
+                menu.Show(new WindowInteropHelper(this).Handle);
+            }
+            finally
+            {
+                _contextMenuIsOpen = false;
+            }
+            return chosen;
+        }
 
         string CreateShortcut(string filePath, string shortcutFolder = null)
         {
@@ -4281,31 +4388,45 @@ namespace DeskPortals
             var files = System.Windows.Clipboard.GetFileDropList().Cast<string>().ToList();
             bool move = System.Windows.Clipboard.GetData("Preferred DropEffect") is MemoryStream effect
                 && effect.Length >= 4 && (new BinaryReader(effect).ReadInt32() & 2) != 0;
-            var hwnd = new WindowInteropHelper(this).Handle;
-            string dest = _currentFolderPath;
             if (Instance.IsShortcutsOnly)
             {
                 // File frames hold shortcuts: pasting makes shortcuts, as dropping does.
-                var created = new List<string>();
-                foreach (var f in files)
-                {
-                    try
-                    {
-                        created.Add(CreateShortcut(f, dest));
-                    }
-                    catch (Exception ex)
-                    {
-                        MainWindow._controller.Errors.Add($"Pasting a shortcut to {f} failed: {ex.Message}");
-                    }
-                }
-                if (created.Count > 0) _undo.Push(() => FileOps.Recycle(hwnd, created));
+                ShortcutsWithUndo(files, _currentFolderPath);
                 return;
             }
-            var done = FileOps.Transfer(hwnd, files.Select(f => (f, dest, (string?)null)), move);
-            if (done.Count == 0) return;
-            if (move)
+            if (TransferWithUndo(files, _currentFolderPath, move) && move)
             {
                 System.Windows.Clipboard.Clear();
+            }
+        }
+
+        /// <summary>Makes shortcuts to the files in dest; one Ctrl+Z removes them.</summary>
+        private void ShortcutsWithUndo(IEnumerable<string> files, string dest)
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            var created = new List<string>();
+            foreach (var f in files)
+            {
+                try
+                {
+                    created.Add(CreateShortcut(f, dest));
+                }
+                catch (Exception ex)
+                {
+                    MainWindow._controller.Errors.Add($"Making a shortcut to {f} failed: {ex.Message}");
+                }
+            }
+            if (created.Count > 0) _undo.Push(() => FileOps.Recycle(hwnd, created));
+        }
+
+        /// <summary>Copies or moves the files into dest through the shell; one Ctrl+Z reverses it. True if any arrived.</summary>
+        private bool TransferWithUndo(IEnumerable<string> files, string dest, bool move)
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            var done = FileOps.Transfer(hwnd, files.Select(f => (f, dest, (string?)null)), move);
+            if (done.Count == 0) return false;
+            if (move)
+            {
                 _undo.Push(() => FileOps.Transfer(hwnd,
                     done.Select(d => (d.Created, Path.GetDirectoryName(d.Source)!, (string?)Path.GetFileName(d.Source))), move: true));
             }
@@ -4313,6 +4434,7 @@ namespace DeskPortals
             {
                 _undo.Push(() => FileOps.Recycle(hwnd, done.Select(d => d.Created)));
             }
+            return true;
         }
 
         private async void NewFolder()

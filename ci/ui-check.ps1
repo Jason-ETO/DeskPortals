@@ -29,8 +29,9 @@ public static class Mouse {
         System.Threading.Thread.Sleep(100);
         for (int i = 1; i <= 10; i++) {
             SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
-            System.Threading.Thread.Sleep(30);
+            System.Threading.Thread.Sleep(60);
         }
+        System.Threading.Thread.Sleep(200);
         mouse_event(0x0004u, 0, 0, 0, UIntPtr.Zero);
         System.Threading.Thread.Sleep(100);
     }
@@ -230,6 +231,9 @@ function Get-RightIconWidth($window, $title) {
 $hidden = Join-Path $docs 'hidden.txt'
 Set-Content $hidden 'x'
 (Get-Item $hidden).Attributes = 'Hidden'
+# A subfolder to drop onto (drop rules check).
+$sub = Join-Path $docs 'sub'
+New-Item -ItemType Directory -Force $sub | Out-Null
 
 # Turn the removed title-bar icons on in config.json: the old app then draws them; the cleaned-up app ignores the keys.
 $configPath = Join-Path $env:APPDATA 'deskportals\config.json'
@@ -350,6 +354,26 @@ try {
         Start-Sleep -Milliseconds 500
         $copied = @([System.Windows.Forms.Clipboard]::GetFileDropList())
         Check ($copied.Count -ge 2) "selection box: selects the items under it ($($copied.Count) copied)"
+
+        # --- Drop rules (decision 2026-11-19): a drop on the same drive moves; Ctrl+Z moves it back ---
+        $aTxt = Join-Path $docs 'a.txt'
+        $inSub = Join-Path $sub 'a.txt'
+        $items = @(Get-Raw $frameWindow)
+        $from = $items | Where-Object { $_.Name -eq 'a.txt' -and -not $_.El.Current.BoundingRectangle.IsEmpty } | Select-Object -First 1
+        $to = $items | Where-Object { $_.Name -eq 'sub' -and -not $_.El.Current.BoundingRectangle.IsEmpty } | Select-Object -First 1
+        Check ($null -ne $from -and $null -ne $to) 'drop: a.txt and the sub folder shown'
+        if ($null -ne $from -and $null -ne $to) {
+            Click-El $from.El                # select just a.txt
+            Start-Sleep -Milliseconds 500
+            $f = $from.El.Current.BoundingRectangle; $t = $to.El.Current.BoundingRectangle
+            [Mouse]::Drag([int]($f.X + $f.Width / 2), [int]($f.Y + $f.Height / 2), [int]($t.X + $t.Width / 2), [int]($t.Y + $t.Height / 2))
+            $moved = Wait-Path $inSub $true
+            Check ($moved -and -not (Test-Path -LiteralPath $aTxt)) 'drop: dragging a.txt onto sub moves it there'
+            if ($moved) {
+                [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
+                Check (Wait-Path $aTxt $true) 'drop: Ctrl+Z moves a.txt back'
+            }
+        }
     }
 
     # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
@@ -414,6 +438,8 @@ finally {
     Get-Process deskportals -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item $hidden -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $docs 'New folder'), (Join-Path $docs 'a - Copy.txt') -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path (Join-Path $docs 'a.txt')) -and (Test-Path (Join-Path $sub 'a.txt'))) { Move-Item (Join-Path $sub 'a.txt') $docs }
+    Remove-Item $sub -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($script:failures.Count -gt 0) {
