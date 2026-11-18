@@ -1408,7 +1408,8 @@ namespace DeskPortals
             else if (e.ButtonState == MouseButtonState.Pressed)
             {
                 KeepWindowBehind();
-                if (!_isLocked)
+                // The frame moves only by its title bar; dragging the file area draws a selection box.
+                if (!_isLocked && e.GetPosition(this).Y <= titleBar.ActualHeight)
                 {
                     _dragMovingWinddow = true;
                     this.DragMove();
@@ -2218,7 +2219,19 @@ namespace DeskPortals
                 {
                     _anchorItem = clickedItem;
                 }
-                if (e.LeftButton == MouseButtonState.Pressed && e.ClickCount != 2)
+                if (e.LeftButton == MouseButtonState.Pressed && e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None
+                    && clickedItem.IsSelected && SelectedFileItems().Count > 1)
+                {
+                    // Keep the selection so it can be dragged; a click without a drag selects just this row.
+                    e.Handled = true;
+                    var start = System.Windows.Forms.Cursor.Position;
+                    DragDrop.DoDragDrop(listView, new DataObject(DataFormats.FileDrop, DragPaths(clickedItem)), DragDropEffects.Copy | DragDropEffects.Move);
+                    if (!MovedPastDragDistance(start))
+                    {
+                        SelectItems(new List<FileItem> { clickedItem });
+                    }
+                }
+                else if (e.LeftButton == MouseButtonState.Pressed && e.ClickCount != 2)
                 {
                     DataObject data = new DataObject(DataFormats.FileDrop, new string[] { clickedItem.FullPath! });
                     Task.Run(() =>
@@ -2312,8 +2325,10 @@ namespace DeskPortals
             if (element is ListViewItem item && item.DataContext is FileItem clickedFileItem)
             {
                 var windowHelper = new WindowInteropHelper(this);
-                FileInfo[] files = new FileInfo[1];
-                files[0] = new FileInfo(clickedFileItem.FullPath!);
+                // The menu is for the whole selection when the clicked row is part of it (decision 2026-11-19).
+                var items = clickedFileItem.IsSelected ? SelectedFileItems() : new List<FileItem>();
+                if (items.Count == 0) items.Add(clickedFileItem);
+                FileInfo[] files = items.Select(i => new FileInfo(i.FullPath!)).ToArray();
                 Point cursorPosition = System.Windows.Forms.Cursor.Position;
                 System.Windows.Point wpfPoint = new System.Windows.Point(cursorPosition.X, cursorPosition.Y);
                 Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
@@ -2322,7 +2337,7 @@ namespace DeskPortals
                 {
                     _contextMenuIsOpen = false;
                 };
-                scm.ShowContextMenu(windowHelper.Handle, files, drawingPoint, (clickedFileItem.FullPath! == _currentFolderPath));
+                scm.ShowContextMenu(windowHelper.Handle, files, drawingPoint, items.Count > 1 || clickedFileItem.FullPath! == _currentFolderPath);
             }
         }
         private void MoveItemToPosition()
@@ -2508,41 +2523,55 @@ namespace DeskPortals
         private void FileItem_LeftMouseButtonDown(object sender, MouseButtonEventArgs e)
         {
             var clickedFileItem = (sender as Border)?.DataContext as FileItem;
+            bool ctrlDown = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            bool shiftDown = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 && (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
+            // A plain click on an item of a multi-selection keeps the selection so it can be dragged; a click
+            // without a drag then selects just that item, as in Explorer (decision 2026-11-19).
+            bool keepForDrag = false;
 
             if (clickedFileItem != null)
             {
                 _focusItem = clickedFileItem;
-                if (!(Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift)))
+                if (shiftDown)
                 {
-                    _anchorItem = clickedFileItem;
-                }
-                if (!(Keyboard.IsKeyDown(Key.LeftCtrl)
-                || Keyboard.IsKeyDown(Key.RightCtrl)
-                || Keyboard.IsKeyDown(Key.LeftShift)
-                || Keyboard.IsKeyDown(Key.RightShift)))
-                {
-                    clickedFileItem.IsSelected = true;
-                    if (!_contextMenuIsOpen)
+                    // Shift selects from the anchor (the last plain or Ctrl click) to here, as in Explorer.
+                    var items = VisibleItems();
+                    int clicked = items.IndexOf(clickedFileItem);
+                    int anchor = _anchorItem != null ? items.IndexOf(_anchorItem) : -1;
+                    if (anchor < 0)
                     {
-                        _selectedItems.Clear();
-
-                        foreach (var fileItem in FileItems)
-                        {
-                            if (fileItem != clickedFileItem)
-                            {
-                                fileItem.IsSelected = false;
-                                fileItem.Background = Brushes.Transparent;
-                            }
-                        }
+                        anchor = clicked;
+                        _anchorItem = clickedFileItem;
                     }
+                    if (clicked >= 0) SelectItems(items.GetRange(Math.Min(anchor, clicked), Math.Abs(anchor - clicked) + 1));
                 }
                 else
                 {
-                    clickedFileItem.IsSelected = !clickedFileItem.IsSelected;
-                }
-                if (clickedFileItem.IsSelected && !_selectedItems.Contains(clickedFileItem))
-                {
-                    _selectedItems.Add(clickedFileItem);
+                    _anchorItem = clickedFileItem;
+                    if (ctrlDown)
+                    {
+                        clickedFileItem.IsSelected = !clickedFileItem.IsSelected;
+                        if (clickedFileItem.IsSelected)
+                        {
+                            if (!_selectedItems.Contains(clickedFileItem)) _selectedItems.Add(clickedFileItem);
+                        }
+                        else
+                        {
+                            _selectedItems.Remove(clickedFileItem);
+                        }
+                    }
+                    else if (clickedFileItem.IsSelected && e.ClickCount == 1 && SelectedFileItems().Count > 1)
+                    {
+                        keepForDrag = true;
+                    }
+                    else if (_contextMenuIsOpen)
+                    {
+                        clickedFileItem.IsSelected = true;
+                    }
+                    else
+                    {
+                        SelectItems(new List<FileItem> { clickedFileItem });
+                    }
                 }
             }
             if (e.ClickCount == 2 && sender is Border border && border.DataContext is FileItem clickedItem)
@@ -2578,64 +2607,31 @@ namespace DeskPortals
                     //  MessageBox.Show($"Error opening file: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
-            else if (!(Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl)) && e.LeftButton == MouseButtonState.Pressed && sender is Border dragBorder)
+            else if (!ctrlDown && e.LeftButton == MouseButtonState.Pressed && sender is Border dragBorder)
             {
                 if (dragBorder.DataContext is FileItem fileItem)
                 {
                     _isDragging = true;
-                    DataObject data = new DataObject(DataFormats.FileDrop, new string[] { fileItem.FullPath! });
+                    var start = System.Windows.Forms.Cursor.Position;
+                    DataObject data = new DataObject(DataFormats.FileDrop, DragPaths(fileItem));
                     DragDrop.DoDragDrop(dragBorder, data, DragDropEffects.Copy | DragDropEffects.Move);
-                }
-            }
-            if (clickedFileItem != null && (Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl)))
-            {
-                if (!_selectedItems.Contains(clickedFileItem))
-                {
-
-                    if (clickedFileItem.IsSelected)
+                    if (keepForDrag && !MovedPastDragDistance(start))
                     {
-                        _selectedItems.Add(clickedFileItem);
-                    }
-                    else
-                    {
-                        _selectedItems.Remove(clickedFileItem);
+                        SelectItems(new List<FileItem> { fileItem });
                     }
                 }
             }
-            if (clickedFileItem != null && (Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift))
-                && !((Keyboard.IsKeyDown(Key.LeftAlt) || Keyboard.IsKeyDown(Key.RightAlt))))
-            {
-                int clickedIndex = FileItems.IndexOf(clickedFileItem);
-                int minSelectedIndex = int.MaxValue;
-                int maxSelectedIndex = -1;
-                for (int i = 0; i < FileItems.Count; i++)
-                {
-                    if (!FileItems[i].IsSelected) continue;
-                    if (i == clickedIndex) continue;
-                    maxSelectedIndex = i;
-                    if (minSelectedIndex > i) minSelectedIndex = i;
-                }
-                int selectToIndex = Math.Abs(clickedIndex - minSelectedIndex) <= Math.Abs(clickedIndex - maxSelectedIndex)
-                                    ? minSelectedIndex
-                                    : maxSelectedIndex;
+        }
 
-                int start = Math.Min(clickedIndex, selectToIndex);
-                int end = Math.Max(clickedIndex, selectToIndex);
-                _selectedItems.Clear();
+        // Drag-out carries the whole selection when the dragged item is part of it (decision 2026-11-19).
+        private string[] DragPaths(FileItem item) =>
+            item.IsSelected ? SelectedFileItems().Select(i => i.FullPath!).ToArray() : new[] { item.FullPath! };
 
-                for (int i = 0; i < FileItems.Count; i++)
-                {
-                    if (start <= i && i <= end)
-                    {
-                        FileItems[i].IsSelected = true;
-                        _selectedItems.Add(FileItems[i]);
-                    }
-                    else
-                    {
-                        FileItems[i].IsSelected = false;
-                    }
-                }
-            }
+        private static bool MovedPastDragDistance(Point start)
+        {
+            var end = System.Windows.Forms.Cursor.Position;
+            return Math.Abs(end.X - start.X) >= SystemParameters.MinimumHorizontalDragDistance
+                || Math.Abs(end.Y - start.Y) >= SystemParameters.MinimumVerticalDragDistance;
         }
 
 
@@ -2644,21 +2640,12 @@ namespace DeskPortals
             _canAutoClose = false;
             var clickedFileItem = (sender as Border)?.DataContext as FileItem;
 
-            if (clickedFileItem != null)
+            // Right-clicking an unselected item selects just it; on a selected one the menu is for the whole
+            // selection, as in Explorer (decision 2026-11-19).
+            if (clickedFileItem != null && !clickedFileItem.IsSelected)
             {
-                clickedFileItem.IsSelected = true;
-                if (_selectedItems.Count <= 1 && !_selectedItems.Contains(clickedFileItem))
-                {
-                    _selectedItems.Clear();
-                    foreach (var fileItem in FileItems)
-                    {
-                        if (fileItem != clickedFileItem)
-                        {
-                            fileItem.IsSelected = false;
-                        }
-                    }
-                    _selectedItems.Add(clickedFileItem);
-                }
+                SelectItems(new List<FileItem> { clickedFileItem });
+                _anchorItem = _focusItem = clickedFileItem;
             }
 
             if (sender is Border border && border.DataContext is FileItem clickedItem)
@@ -3954,12 +3941,74 @@ namespace DeskPortals
                 SetFocus(hwnd);
                 this.Focus();
             }
-            if (e.ChangedButton == MouseButton.Left
-                && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == 0
-                && IsEmptyFileArea(e))
+            if (e.ChangedButton == MouseButton.Left && IsEmptyFileArea(e))
             {
-                SelectItems(new List<FileItem>());
+                // Start a selection box; Ctrl adds to the selection. The frame moves only by its title bar.
+                bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+                if (!ctrl && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+                {
+                    SelectItems(new List<FileItem>());
+                }
+                _boxBase = ctrl ? SelectedFileItems() : new List<FileItem>();
+                _boxStart = e.GetPosition(SelectionCanvas);
+                CaptureMouse();
+                e.Handled = true;
             }
+        }
+
+        private System.Windows.Point? _boxStart;
+        private bool _boxSelecting;
+        private List<FileItem> _boxBase = new();
+
+        private void Window_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_boxStart is not System.Windows.Point start || e.LeftButton != MouseButtonState.Pressed) return;
+            var now = e.GetPosition(SelectionCanvas);
+            if (!_boxSelecting
+                && Math.Abs(now.X - start.X) < SystemParameters.MinimumHorizontalDragDistance
+                && Math.Abs(now.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+            _boxSelecting = true;
+            var box = new Rect(start, now);
+            Canvas.SetLeft(SelectionRect, box.X);
+            Canvas.SetTop(SelectionRect, box.Y);
+            SelectionRect.Width = box.Width;
+            SelectionRect.Height = box.Height;
+            SelectionRect.Visibility = Visibility.Visible;
+
+            // Items under the box are selected; with Ctrl they toggle against the selection before the drag.
+            var selected = new List<FileItem>(_boxBase);
+            foreach (var item in VisibleItems())
+            {
+                if (ContainerOf(item) is not FrameworkElement c || !c.IsVisible) continue;
+                Rect bounds;
+                try
+                {
+                    bounds = c.TransformToAncestor(SelectionCanvas).TransformBounds(new Rect(c.RenderSize));
+                }
+                catch (InvalidOperationException)
+                {
+                    continue;
+                }
+                if (!bounds.IntersectsWith(box)) continue;
+                if (!selected.Remove(item)) selected.Add(item);
+            }
+            SelectItems(selected);
+            e.Handled = true;
+        }
+
+        private void Window_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_boxStart != null && e.ChangedButton == MouseButton.Left) ReleaseMouseCapture();
+        }
+
+        private void Window_LostMouseCapture(object sender, MouseEventArgs e)
+        {
+            _boxStart = null;
+            _boxSelecting = false;
+            SelectionRect.Visibility = Visibility.Collapsed;
         }
 
         private bool IsEmptyFileArea(MouseButtonEventArgs e)

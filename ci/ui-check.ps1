@@ -8,7 +8,7 @@
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -20,6 +20,19 @@ public static class Mouse {
         System.Threading.Thread.Sleep(100);
         mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, UIntPtr.Zero);
         mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
+    }
+    // Left-drags from (x1, y1) to (x2, y2) in small steps.
+    public static void Drag(int x1, int y1, int x2, int y2) {
+        SetCursorPos(x1, y1);
+        System.Threading.Thread.Sleep(100);
+        mouse_event(0x0002u, 0, 0, 0, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(100);
+        for (int i = 1; i <= 10; i++) {
+            SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
+            System.Threading.Thread.Sleep(30);
+        }
+        mouse_event(0x0004u, 0, 0, 0, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(100);
     }
 }
 // Keyboard input for the frame's Explorer keys: presses the keys together (modifiers first), then releases them.
@@ -315,6 +328,18 @@ try {
             Check (Wait-Path $copy $false) 'keys: Delete removes the selected file'
         }
         Check (Test-Path -LiteralPath (Join-Path $docs 'a.txt')) 'keys: a.txt itself untouched'
+
+        # --- Selection box (decision 2026-11-19): dragging empty file area selects and does not move the frame ---
+        $before = $frameWindow.Current.BoundingRectangle
+        [Mouse]::Drag([int]($before.Right - 15), [int]($before.Bottom - 15), [int]($before.X + 8), [int]($before.Y + 40))
+        Start-Sleep -Milliseconds 500
+        $after = $frameWindow.Current.BoundingRectangle
+        Check ($after.X -eq $before.X -and $after.Y -eq $before.Y) 'selection box: the frame did not move'
+        [System.Windows.Forms.Clipboard]::Clear()
+        [Kbd]::Press(0x11, 0x43)         # Ctrl+C
+        Start-Sleep -Milliseconds 500
+        $copied = @([System.Windows.Forms.Clipboard]::GetFileDropList())
+        Check ($copied.Count -ge 2) "selection box: selects the items under it ($($copied.Count) copied)"
     }
 
     # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
