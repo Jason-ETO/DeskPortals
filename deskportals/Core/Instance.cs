@@ -11,10 +11,6 @@ public class Instance : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    // FrameKind.Folder or FrameKind.Meter (Claude usage meter: no folder, see DeskPortalsWindow.SetupMeter).
-    public string Kind { get; set; } = FrameKind.Folder;
-    public bool IsMeter => Kind == FrameKind.Meter;
-
     // Monitor the frame belongs to and its offset from that monitor's work area (DIPs of that monitor).
     // Set by MonitorService; plain properties, so the setter does not save. Parked is not stored.
     public MonitorRef? MonitorAssignment { get; set; }
@@ -906,7 +902,6 @@ public class Instance : INotifyPropertyChanged
     {
         var i = new Instance("", false);
         i.Id = c.Id;
-        i.Kind = c.Kind;
         i.MonitorAssignment = c.Monitor;
         i.OffsetX = c.OffsetX;
         i.OffsetY = c.OffsetY;
@@ -973,7 +968,6 @@ public class Instance : INotifyPropertyChanged
     public FrameConfig ToConfig() => new FrameConfig
     {
         Id = Id,
-        Kind = Kind,
         Monitor = MonitorAssignment,
         OffsetX = OffsetX,
         OffsetY = OffsetY,

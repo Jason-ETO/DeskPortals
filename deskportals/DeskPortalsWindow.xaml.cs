@@ -544,7 +544,7 @@ namespace DeskPortals
                 HandleRightClick(rootVisual, lParam);
                 handled = true;
             }
-            if (msg == 0x0205 && !Instance.IsMeter) // WM_RBUTTONUP; a meter has no folder menu
+            if (msg == 0x0205) // WM_RBUTTONUP
             {
                 int x = lParam.ToInt32() & 0xFFFF;
                 int y = (lParam.ToInt32() >> 16) & 0xFFFF;
@@ -1211,7 +1211,7 @@ namespace DeskPortals
         }
         private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (_isRenaming || Instance.IsMeter)
+            if (_isRenaming)
             {
                 return;
             }
@@ -1400,11 +1400,7 @@ namespace DeskPortals
                 Instance.IsShortcutsOnly = true;
                 Instance.ShowShortcutArrow = false;
             }
-            if (Instance.IsMeter)
-            {
-                SetupMeter();
-            }
-            else if (instance.Folder == "empty")
+            if (instance.Folder == "empty")
             {
                 showFolder.Visibility = Visibility.Hidden;
                 addFolder.Visibility = Visibility.Visible;
@@ -1788,7 +1784,6 @@ namespace DeskPortals
 
         public void InitializeFileWatchers()
         {
-            if (Instance.IsMeter) return;   // no folder; the meter watches claude-usage.json (DeskPortalsWindow.Meter.cs)
             if (Instance.Folder != null && Instance.Folder != "empty")
             {
                 if (_parentWatcher != null)
@@ -3614,12 +3609,8 @@ namespace DeskPortals
             // one-of-a-group choices are radio bullets.
             using var menu = new NativeMenu();
 
-            // A meter frame has no folder: only the frame items (Lock, Show edge, Preferred screen, Remove).
-            if (!Instance.IsMeter)
-            {
-                AddSortMenu(menu);
-                menu.AddSeparator();
-            }
+            AddSortMenu(menu);
+            menu.AddSeparator();
             menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
             {
                 _isLocked = !_isLocked;
@@ -3647,39 +3638,36 @@ namespace DeskPortals
                 preferredScreen.Add($"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}", null, true);
             }
 
-            if (!Instance.IsMeter)
+            if (hasFolder)
             {
-                if (hasFolder)
-                {
-                    menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
-                }
-                AddViewMenu(menu);
-                menu.AddSeparator();
-                menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
-                {
-                    bool itWasMin = _isMinimized;
-                    if (itWasMin)
-                    {
-                        Minimize_MouseLeftButtonDown(null, null);
-                    }
-                    var dialog = new FrameSettingsDialog(this);
-                    dialog.ShowDialog(); // closing it any way keeps the changes (they apply live)
-                    if (itWasMin)
-                    {
-                        Minimize_MouseLeftButtonDown(null, null);
-                    }
-                    LoadFiles(_currentFolderPath);
-                });
-
-                menu.AddSeparator();
-                menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
-                menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
-                if (Instance.CheckFolderSize)
-                {
-                    menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
-                }
-                menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
+                menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
             }
+            AddViewMenu(menu);
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
+            {
+                bool itWasMin = _isMinimized;
+                if (itWasMin)
+                {
+                    Minimize_MouseLeftButtonDown(null, null);
+                }
+                var dialog = new FrameSettingsDialog(this);
+                dialog.ShowDialog(); // closing it any way keeps the changes (they apply live)
+                if (itWasMin)
+                {
+                    Minimize_MouseLeftButtonDown(null, null);
+                }
+                LoadFiles(_currentFolderPath);
+            });
+
+            menu.AddSeparator();
+            menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
+            menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
+            if (Instance.CheckFolderSize)
+            {
+                menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
+            }
+            menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
 
             menu.AddSeparator();
             menu.Add(Lang.TitleBarContextMenu_Remove, () =>
@@ -3794,12 +3782,6 @@ namespace DeskPortals
         // Icons and List share the items control (different template and panel); Details is the list view.
         private void ApplyView()
         {
-            if (Instance.IsMeter)
-            {
-                showFolder.Visibility = Visibility.Hidden;
-                showFolderInGrid.Visibility = Visibility.Hidden;
-                return;
-            }
             bool details = !Instance.ShowInGrid;
             bool list = !details && Instance.ShowAsList;
             showFolderInGrid.Visibility = details ? Visibility.Visible : Visibility.Hidden;

@@ -26,10 +26,6 @@ public sealed class AppInfo
 public sealed class FrameState
 {
     public Guid Id { get; set; }
-
-    /// <summary>"folder" (a folder or file frame) or "meter" (Claude usage meter); see Config.FrameKind.</summary>
-    public string Kind { get; set; } = "folder";
-
     public string Name { get; set; } = "";
     public string Title { get; set; } = "";
     public string Folder { get; set; } = "";
