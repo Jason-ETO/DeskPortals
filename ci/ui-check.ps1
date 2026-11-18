@@ -8,7 +8,7 @@
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -20,6 +20,19 @@ public static class Mouse {
         System.Threading.Thread.Sleep(100);
         mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, UIntPtr.Zero);
         mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
+    }
+    // Left-drags from (x1, y1) to (x2, y2) in small steps.
+    public static void Drag(int x1, int y1, int x2, int y2) {
+        SetCursorPos(x1, y1);
+        System.Threading.Thread.Sleep(100);
+        mouse_event(0x0002u, 0, 0, 0, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(100);
+        for (int i = 1; i <= 10; i++) {
+            SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
+            System.Threading.Thread.Sleep(30);
+        }
+        mouse_event(0x0004u, 0, 0, 0, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(100);
     }
 }
 // Keyboard input for the frame's Explorer keys: presses the keys together (modifiers first), then releases them.
@@ -176,6 +189,20 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Test-Path -LiteralPath $path) -ne $exists -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
     return (Test-Path -LiteralPath $path) -eq $exists
+}
+
+# Prints a screenshot of a window to the log as a base64 PNG (artifacts are not used), for failed checks.
+function Show-Screenshot($window) {
+    try {
+        $r = $window.Current.BoundingRectangle
+        $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+        $g.Dispose()
+        $ms = New-Object System.IO.MemoryStream
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        Write-Host "FRAME-PNG-BEGIN $([Convert]::ToBase64String($ms.ToArray())) FRAME-PNG-END"
+    } catch { Write-Host "  screenshot: $($_.Exception.Message)" }
 }
 
 # The on-screen item (icon tile or row) for a name, or $null. The icon view's labels have no position of their
@@ -357,17 +384,7 @@ try {
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
         if (-not $made) {
             $diag | ForEach-Object { Write-Host "  $_" }
-            # A screenshot of the frame, as base64 PNG in the log (artifacts are not used).
-            try {
-                $r = $frameWindow.Current.BoundingRectangle
-                $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
-                $g = [System.Drawing.Graphics]::FromImage($bmp)
-                $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
-                $g.Dispose()
-                $ms = New-Object System.IO.MemoryStream
-                $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-                Write-Host "FRAME-PNG-BEGIN $([Convert]::ToBase64String($ms.ToArray())) FRAME-PNG-END"
-            } catch { Write-Host "  screenshot: $($_.Exception.Message)" }
+            Show-Screenshot $frameWindow
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
         }
         if ($made) {
@@ -385,6 +402,25 @@ try {
             }
         }
         Check (Test-Path -LiteralPath (Join-Path $docs 'a.txt')) 'keys: a.txt itself untouched'
+
+        # --- Selection box (decision 2026-11-19): dragging empty file area selects and does not move the frame ---
+        $before = $frameWindow.Current.BoundingRectangle
+        # Start inside the empty file area, away from the edges, where the file area's scroll bars sit.
+        [Mouse]::Drag([int]($before.X + $before.Width * 0.75), [int]($before.Y + $before.Height * 0.8), [int]($before.X + 8), [int]($before.Y + 40))
+        Start-Sleep -Milliseconds 500
+        $after = $frameWindow.Current.BoundingRectangle
+        Check ($after.X -eq $before.X -and $after.Y -eq $before.Y) 'selection box: the frame did not move'
+        [System.Windows.Forms.Clipboard]::Clear()
+        [Kbd]::Press(0x11, 0x43)         # Ctrl+C
+        Start-Sleep -Milliseconds 500
+        $copied = @([System.Windows.Forms.Clipboard]::GetFileDropList())
+        Check ($copied.Count -ge 2) "selection box: selects the items under it ($($copied.Count) copied)"
+        if ($copied.Count -lt 2) {
+            $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+            Write-Host "  focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' pid=$($f.ProcessId) (app $($script:app.Id))"
+            try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+            Show-Screenshot $frameWindow
+        }
     }
 
     # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---

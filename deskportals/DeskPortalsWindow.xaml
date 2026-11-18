@@ -30,6 +30,9 @@
          PreviewKeyDown="Window_PreviewKeyDown"
          PreviewMouseDown="Window_PreviewMouseDown"
          PreviewMouseWheel="Window_PreviewMouseWheel"
+         PreviewMouseMove="Window_PreviewMouseMove"
+         PreviewMouseUp="Window_PreviewMouseUp"
+         LostMouseCapture="Window_LostMouseCapture"
          MouseEnter="Window_MouseEnter" MouseLeave="Window_MouseLeave" Closing="Window_Closing">
 
     <Window.Resources>
@@ -560,6 +563,10 @@
                     BorderThickness="{Binding Instance.BorderEnabled, Converter={StaticResource BooleanToBorderThicknessConverter}}" 
                     BorderBrush="{Binding Instance.BorderColor}"
              />
+            <!-- Explorer's selection box, drawn while dragging on empty file area (decision 2026-11-19). -->
+            <Canvas x:Name="SelectionCanvas" IsHitTestVisible="False">
+                <Rectangle x:Name="SelectionRect" Visibility="Collapsed" Fill="#330078D7" Stroke="#FF0078D7" StrokeThickness="1"/>
+            </Canvas>
             <Grid HorizontalAlignment="{Binding Instance.TitleTextAlignment}" VerticalAlignment="Top" >
 
                 <Grid.Margin>
