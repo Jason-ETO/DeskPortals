@@ -84,6 +84,11 @@ namespace DeskPortals
 
 
         private List<FileItem> _selectedItems = new List<FileItem>();
+        // Keyboard selection like Explorer's: the anchor of a Shift range and the item the arrows move from.
+        private FileItem? _anchorItem;
+        private FileItem? _focusItem;
+        // The frame's own undo (decision 2026-11-19): each entry reverses one rename, new folder or paste.
+        private readonly Stack<Action> _undo = new();
         private FileItem _draggedItem;
         private FileItem _itemUnderCursor;
         private FileItem _itemCurrentlyRenaming;
@@ -356,15 +361,7 @@ namespace DeskPortals
                     {
                         TitleBarIconsFadeAnimation(false);
                     }
-                    if (!_contextMenuIsOpen)
-                    {
-                        _selectedItems.Clear();
-                        foreach (var fileItem in FileItems)
-                        {
-                            fileItem.IsSelected = false;
-                            fileItem.Background = Brushes.Transparent;
-                        }
-                    }
+                    // The selection stays when the mouse leaves, as in Explorer (decision 2026-11-19).
                     if (!_isRenamingFromContextMenu)
                     {
                         _itemCurrentlyRenaming = null;
@@ -384,48 +381,10 @@ namespace DeskPortals
                     }
                     if (_didFixIsOnBottom) _fixIsOnBottomInit = false;
 
-                    var timer = new DispatcherTimer
-                    {
-                        Interval = TimeSpan.FromMilliseconds(1)
-                    };
-                    timer.Tick += (s, args) =>
-                    {
-                        if (!_dragdropIntoFolder) ;
-                        {
-                            Dispatcher.InvokeAsync(() =>
-                            {
-                                FileListView.SelectedIndex = -1;
-                                foreach (var item in FileListView.Items)
-                                {
-                                    var container = FileListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
-                                    if (container != null) container.IsSelected = false;
-                                }
-                            });
-                            timer.Stop();
-                        }
-                    };
-                    timer.Start();
-
                     if ((Instance.AutoExpandonCursor) && !_isMinimized && _canAutoClose)
                     {
                         AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
                         Minimize_MouseLeftButtonDown(null, null);
-                        Task.Run(() =>
-                        {
-                            try
-                            {
-                                if (!_contextMenuIsOpen)
-                                {
-                                    _selectedItems.Clear();
-                                    foreach (var fileItem in FileItems)
-                                    {
-                                        fileItem.IsSelected = false;
-                                        fileItem.Background = Brushes.Transparent;
-                                    }
-                                }
-                            }
-                            catch { }
-                        });
                     }
                     else
                     {
@@ -552,36 +511,9 @@ namespace DeskPortals
                 var relativePoint = FileWrapPanel.PointFromScreen(screenPoint);
                 if (VisualTreeHelper.HitTest(FileWrapPanel, relativePoint) == null)
                 {
-                    var curPos = System.Windows.Forms.Cursor.Position;
                     try
                     {
-                        var windowHelper = new WindowInteropHelper(this);
-                        Point cursorPosition = System.Windows.Forms.Cursor.Position;
-                        System.Windows.Point wpfPoint = new System.Windows.Point(cursorPosition.X, cursorPosition.Y);
-                        Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
-                        DirectoryInfo folder = new DirectoryInfo(_currentFolderPath);
-                        _contextMenuIsOpen = true;
-                        scm.ContextMenuClosed += () =>
-                        {
-                            _contextMenuIsOpen = false;
-                        };
-                        if (_itemCurrentlyRenaming != null)
-                        {
-                            _itemCurrentlyRenaming.IsRenaming = false;
-                        }
-                        // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh
-                        // on top like Explorer's (decision 2026-11-18).
-                        scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own =>
-                        {
-                            AddViewMenu(own);
-                            AddSortMenu(own);
-                            own.Add("Refresh", () =>
-                            {
-                                FileItems.Clear();
-                                LoadFiles(_currentFolderPath);
-                                InitializeFileWatchers();
-                            });
-                        });
+                        ShowBackgroundMenu(System.Windows.Forms.Cursor.Position);
                         handled = true;
                     }
                     catch
@@ -1215,7 +1147,9 @@ namespace DeskPortals
             {
                 return;
             }
-            if (e.Key == Key.Escape || !_mouseIsOver)
+            // Keys reach the frame only after a click on it (decision 2026-11-19), so typing filters with the
+            // mouse elsewhere too.
+            if (e.Key == Key.Escape)
             {
                 FilterTextBox.Text = null;
             }
@@ -1235,7 +1169,7 @@ namespace DeskPortals
                 Search.Visibility = Visibility.Collapsed;
                 title.Visibility = Visibility.Visible;
             }
-            else if (_mouseIsOver)
+            else
             {
                 Search.Opacity = 1;
                 Search.Visibility = Visibility.Visible;
@@ -1248,7 +1182,7 @@ namespace DeskPortals
             if (_collectionView == null)
                 return;
 
-            string filter = _mouseIsOver ? FilterTextBox.Text : "";
+            string filter = FilterTextBox.Text ?? "";
             _cts.Cancel();
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
@@ -2279,6 +2213,11 @@ namespace DeskPortals
             }
             if (element is ListViewItem item && item.DataContext is FileItem clickedItem)
             {
+                _focusItem = clickedItem;
+                if ((Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+                {
+                    _anchorItem = clickedItem;
+                }
                 if (e.LeftButton == MouseButtonState.Pressed && e.ClickCount != 2)
                 {
                     DataObject data = new DataObject(DataFormats.FileDrop, new string[] { clickedItem.FullPath! });
@@ -2538,12 +2477,13 @@ namespace DeskPortals
         }
 
 
-        void CreateShortcut(string filePath, string shortcutFolder = null)
+        string CreateShortcut(string filePath, string shortcutFolder = null)
         {
             if (Path.GetExtension(filePath) == ".url")
             {
-                File.Copy(filePath, Path.Combine(shortcutFolder, Path.GetFileName(filePath)));
-                return;
+                string copy = Path.Combine(shortcutFolder, Path.GetFileName(filePath));
+                File.Copy(filePath, copy);
+                return copy;
             }
             string folder = !string.IsNullOrEmpty(shortcutFolder) ? shortcutFolder : Path.GetDirectoryName(filePath);
             string shortcutPath = Path.Combine(folder, Path.GetFileNameWithoutExtension(filePath) + ".lnk");
@@ -2562,6 +2502,7 @@ namespace DeskPortals
             {
             }
             shortcut.Save();
+            return shortcutPath;
         }
 
         private void FileItem_LeftMouseButtonDown(object sender, MouseButtonEventArgs e)
@@ -2570,6 +2511,11 @@ namespace DeskPortals
 
             if (clickedFileItem != null)
             {
+                _focusItem = clickedFileItem;
+                if (!(Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift)))
+                {
+                    _anchorItem = clickedFileItem;
+                }
                 if (!(Keyboard.IsKeyDown(Key.LeftCtrl)
                 || Keyboard.IsKeyDown(Key.RightCtrl)
                 || Keyboard.IsKeyDown(Key.LeftShift)
@@ -2728,45 +2674,18 @@ namespace DeskPortals
                 Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
                 _contextMenuIsOpen = true;
                 Action renameHandler = null;
+                // The selection stays after the menu closes, as in Explorer (decision 2026-11-19).
                 scm.ContextMenuClosed += () =>
                 {
-                    _selectedItems.Clear();
-                    foreach (var item in FileItems)
-                    {
-                        item.IsSelected = false;
-                    }
                     _contextMenuIsOpen = false;
                 };
                 renameHandler = () =>
                 {
-                    try
+                    if (clickedFileItem != null)
                     {
-                        if (clickedFileItem != null)
-                        {
-                            if (_itemCurrentlyRenaming != null)
-                            {
-                                _itemCurrentlyRenaming.IsRenaming = false;
-                            }
-
-                            _itemCurrentlyRenaming = clickedFileItem;
-                            _itemCurrentlyRenaming.IsRenaming = true;
-                            _isRenamingFromContextMenu = true;
-                            DependencyObject container = FileWrapPanel.ItemContainerGenerator.ContainerFromItem(_itemCurrentlyRenaming);
-
-                            var renameTextBox = FindParentOrChild<TextBox>(container);
-
-                            renameTextBox!.Text = _itemCurrentlyRenaming.Name;
-                            _isRenaming = true;
-                            renameTextBox.Focus();
-
-                            var text = renameTextBox.Text;
-                            var dotIndex = text.LastIndexOf('.');
-                            if (dotIndex <= 0) renameTextBox.SelectAll();
-                            else renameTextBox.Select(0, dotIndex);
-                            scm.ContextMenuRenameSelected -= renameHandler;
-                        }
+                        StartRename(clickedFileItem);
+                        scm.ContextMenuRenameSelected -= renameHandler;
                     }
-                    catch { }
                 };
                 scm.ContextMenuRenameSelected += renameHandler;
                 if (clickedFileItem != null)
@@ -3427,27 +3346,6 @@ namespace DeskPortals
 
 
 
-        private void Window_MouseMove(object sender, MouseEventArgs e)
-        {
-            var cursorPos = System.Windows.Forms.Cursor.Position;
-            var windowPos = this.PointToScreen(new System.Windows.Point(0, 0));
-            var windowWidth = this.ActualWidth;
-            var windowHeight = this.ActualHeight;
-            if (cursorPos.X - 10 < windowPos.X || cursorPos.X + 10 > windowPos.X + windowWidth ||
-                cursorPos.Y - 10 < windowPos.Y || cursorPos.Y + 10 > windowPos.Y + windowHeight)
-            {
-                if (!_contextMenuIsOpen && !_mouseIsOver)
-                {
-                    _selectedItems.Clear();
-                    foreach (var fileItem in FileItems)
-                    {
-                        fileItem.IsSelected = false;
-                        fileItem.Background = Brushes.Transparent;
-                    }
-                }
-            }
-        }
-
         private void Window_LocationChanged(object sender, EventArgs e)
         {
             if (_isLeftButtonDown)
@@ -3980,10 +3878,7 @@ namespace DeskPortals
             _mouseIsOver = true;
             var hwnd = new WindowInteropHelper(this).Handle;
             BringFrameToFront(hwnd, false);
-            SetForegroundWindow(hwnd);
-            this.Activate();
-            SetFocus(hwnd);
-            this.Focus();
+            // Hovering no longer takes the keyboard; a click does (Window_PreviewMouseDown, decision 2026-11-19).
             _canAutoClose = true;
             AnimateWindowOpacity(1, Instance.AnimationSpeed);
             if ((Instance.AutoExpandonCursor) && _isMinimized)
@@ -4046,6 +3941,447 @@ namespace DeskPortals
             UpdateTitle();
         }
 
+        // ---- Frames act like Explorer folder windows (decision 2026-11-19) ----
+
+        /// <summary>A click gives the frame the keyboard; a click on empty file area clears the selection.</summary>
+        private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            // Always take the Win32 focus back: after a shell dialog or file operation Windows can give the
+            // foreground to another window while WPF still sees focus inside the frame.
+            TakeKeyboard();
+            if (e.ChangedButton == MouseButton.Left
+                && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == 0
+                && IsEmptyFileArea(e))
+            {
+                SelectItems(new List<FileItem>());
+            }
+        }
+
+        /// <summary>Makes the frame the foreground window with the keyboard (WPF focus stays where it is).</summary>
+        private void TakeKeyboard()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            SetForegroundWindow(hwnd);
+            SetFocus(hwnd);
+            if (!IsKeyboardFocusWithin)
+            {
+                this.Activate();
+                this.Focus();
+            }
+        }
+
+        private bool IsEmptyFileArea(MouseButtonEventArgs e)
+        {
+            if (e.GetPosition(this).Y <= titleBar.ActualHeight) return false;
+            for (var d = e.OriginalSource as DependencyObject; d != null;
+                 d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            {
+                if (d is FrameworkElement { DataContext: FileItem }
+                    || d is System.Windows.Controls.Primitives.ScrollBar
+                    || d is GridViewColumnHeader
+                    || d is System.Windows.Controls.Primitives.ButtonBase)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Counts key presses (not modifier keys) in the frame, so a rename that starts late can tell it is stale.
+        private int _keyPresses;
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
+                or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin)) _keyPresses++;
+            if (_isRenaming || _contextMenuIsOpen) return;
+            var mods = Keyboard.Modifiers;
+            bool ctrl = (mods & ModifierKeys.Control) != 0;
+            bool shift = (mods & ModifierKeys.Shift) != 0;
+            bool alt = (mods & ModifierKeys.Alt) != 0;
+            // While the filter box has text, its editing keys (Backspace, Delete, Ctrl+A/C/X/V/Z) edit it.
+            bool editingFilter = FilterTextBox.IsKeyboardFocusWithin && !string.IsNullOrEmpty(FilterTextBox.Text);
+            bool plainCtrl = ctrl && !shift && !alt && !editingFilter;
+            bool handled = true;
+            try
+            {
+                switch (key)
+                {
+                    case Key.Delete when !ctrl && !alt && !editingFilter: RunVerb(SelectedFileItems(), "delete"); break;
+                    case Key.C when plainCtrl: RunVerb(SelectedFileItems(), "copy"); break;
+                    case Key.X when plainCtrl: RunVerb(SelectedFileItems(), "cut"); break;
+                    case Key.V when plainCtrl: Paste(); break;
+                    case Key.A when plainCtrl: SelectItems(VisibleItems()); break;
+                    case Key.Z when plainCtrl: Undo(); break;
+                    case Key.N when ctrl && shift && !alt: NewFolder(); break;
+                    case Key.Enter when alt: ShowProperties(); break;
+                    case Key.Enter when !ctrl && !shift: OpenSelected(); break;
+                    case Key.Back when !ctrl && !alt && !editingFilter: GoBack(); break;
+                    case Key.Left when alt: GoBack(); break;
+                    case Key.Up when alt: GoBack(); break;
+                    case Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End when !ctrl && !alt: MoveSelection(key, shift); break;
+                    case Key.F2 when mods == ModifierKeys.None: RenameSelected(); break;
+                    case Key.F5 when mods == ModifierKeys.None: Refresh(); break;
+                    case Key.F10 when shift && !ctrl && !alt: ShowMenuForSelection(); break;
+                    case Key.Apps: ShowMenuForSelection(); break;
+                    default: handled = false; break;
+                }
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller.Errors.Add($"Key {key} in frame {Instance.Name} failed: {ex.Message}");
+            }
+            if (handled) e.Handled = true;
+            // A shell file operation can leave another window in the foreground; the keys stay with the frame.
+            if (handled && key is Key.Delete or Key.C or Key.X or Key.V or Key.Z or Key.N) TakeKeyboard();
+        }
+
+        /// <summary>Ctrl+scroll steps through the views like Explorer's: Details, List, then the icon sizes.</summary>
+        private static readonly int[] IconSizeSteps = { 16, 24, 32, 48, 64, 96, 128, 192, 256 };
+
+        private void Window_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+            e.Handled = true;
+            bool bigger = e.Delta > 0;
+            bool details = !Instance.ShowInGrid;
+            bool list = !details && Instance.ShowAsList;
+            if (details)
+            {
+                if (bigger) SetView(icons: true, list: true);
+            }
+            else if (list)
+            {
+                if (bigger)
+                {
+                    Instance.IconSize = IconSizeSteps[0];
+                    SetView(icons: true, list: false);
+                }
+                else SetView(icons: false, list: false);
+            }
+            else
+            {
+                int size = Instance.IconSize;
+                int next = bigger ? IconSizeSteps.FirstOrDefault(s => s > size) : IconSizeSteps.LastOrDefault(s => s < size);
+                if (next != 0) Instance.IconSize = next;
+                else if (!bigger) SetView(icons: true, list: true);
+            }
+        }
+
+        private List<FileItem> VisibleItems() => (_collectionView?.Cast<FileItem>() ?? FileItems).ToList();
+
+        private List<FileItem> SelectedFileItems() => VisibleItems().Where(i => i.IsSelected).ToList();
+
+        private void SelectItems(ICollection<FileItem> items)
+        {
+            var set = new HashSet<FileItem>(items);
+            bool details = !Instance.ShowInGrid;
+            if (details) FileListView.SelectedItems.Clear();
+            _selectedItems.Clear();
+            foreach (var f in FileItems)
+            {
+                f.IsSelected = set.Contains(f);
+                if (!f.IsSelected) f.Background = Brushes.Transparent;
+            }
+            _selectedItems.AddRange(items);
+            if (details)
+            {
+                if (FileListView.SelectionMode == System.Windows.Controls.SelectionMode.Single) FileListView.SelectedItem = items.FirstOrDefault();
+                else foreach (var f in items) FileListView.SelectedItems.Add(f);
+            }
+        }
+
+        private void MoveSelection(Key key, bool extend)
+        {
+            var items = VisibleItems();
+            if (items.Count == 0) return;
+            int current = _focusItem != null ? items.IndexOf(_focusItem) : -1;
+            if (current < 0) current = items.FindIndex(i => i.IsSelected);
+            bool details = !Instance.ShowInGrid;
+            bool list = !details && Instance.ShowAsList;
+            bool icons = !details && !list;
+            int target;
+            if (current < 0)
+            {
+                target = key == Key.End ? items.Count - 1 : 0;
+            }
+            else
+            {
+                // Icons fill rows (Up and Down jump a row); List fills columns (Left and Right jump a column).
+                int line = details ? 1 : ItemsPerLine(items, byColumn: list);
+                target = key switch
+                {
+                    Key.Home => 0,
+                    Key.End => items.Count - 1,
+                    Key.Left => icons ? current - 1 : list ? current - line : current,
+                    Key.Right => icons ? current + 1 : list ? current + line : current,
+                    Key.Up => icons ? current - line : current - 1,
+                    Key.Down => icons ? current + line : current + 1,
+                    _ => current
+                };
+                target = target < 0 ? current : Math.Min(target, items.Count - 1);
+            }
+            var targetItem = items[target];
+            int anchor = _anchorItem != null ? items.IndexOf(_anchorItem) : -1;
+            if (extend && anchor >= 0)
+            {
+                SelectItems(items.GetRange(Math.Min(anchor, target), Math.Abs(anchor - target) + 1));
+            }
+            else
+            {
+                _anchorItem = targetItem;
+                SelectItems(new List<FileItem> { targetItem });
+            }
+            _focusItem = targetItem;
+            ScrollToItem(targetItem);
+        }
+
+        /// <summary>Items in the first row (Icons) or the first column (List), from where the items are drawn.</summary>
+        private int ItemsPerLine(List<FileItem> items, bool byColumn)
+        {
+            double? first = null;
+            int n = 0;
+            foreach (var item in items)
+            {
+                if (FileWrapPanel.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement c) continue;
+                var p = c.TranslatePoint(new System.Windows.Point(0, 0), FileWrapPanel);
+                double v = byColumn ? p.X : p.Y;
+                if (first == null) first = v;
+                else if (Math.Abs(v - first.Value) > 1) break;
+                n++;
+            }
+            return Math.Max(1, n);
+        }
+
+        private void ScrollToItem(FileItem item)
+        {
+            if (!Instance.ShowInGrid) FileListView.ScrollIntoView(item);
+            else (FileWrapPanel.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement)?.BringIntoView();
+        }
+
+        private FrameworkElement? ContainerOf(FileItem item) =>
+            (Instance.ShowInGrid
+                ? FileWrapPanel.ItemContainerGenerator.ContainerFromItem(item)
+                : FileListView.ItemContainerGenerator.ContainerFromItem(item)) as FrameworkElement;
+
+        private void StartRename(FileItem item)
+        {
+            try
+            {
+                if (_itemCurrentlyRenaming != null)
+                {
+                    _itemCurrentlyRenaming.IsRenaming = false;
+                }
+                _itemCurrentlyRenaming = item;
+                item.IsRenaming = true;
+                _isRenamingFromContextMenu = true;
+                var renameTextBox = FindParentOrChild<TextBox>(ContainerOf(item)!);
+                renameTextBox!.Text = item.Name;
+                _isRenaming = true;
+                FocusRenameBox(renameTextBox, item);
+                // A box that just became visible (a new folder) is not laid out yet and refuses focus: retry
+                // after layout, or the keys would go nowhere while the frame waits for the rename to end.
+                if (!renameTextBox.IsKeyboardFocused)
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => FocusRenameBox(renameTextBox, item));
+                }
+            }
+            catch { }
+        }
+
+        private static void FocusRenameBox(TextBox box, FileItem item)
+        {
+            box.Focus();
+            var dotIndex = box.Text.LastIndexOf('.');
+            if (dotIndex <= 0 || item.IsFolder) box.SelectAll();
+            else box.Select(0, dotIndex);
+        }
+
+        private void RenameSelected()
+        {
+            var item = _focusItem is { IsSelected: true } ? _focusItem : SelectedFileItems().FirstOrDefault();
+            if (item != null) StartRename(item);
+        }
+
+        private void RunVerb(List<FileItem> items, string verb)
+        {
+            if (items.Count == 0) return;
+            scm.InvokeVerb(new WindowInteropHelper(this).Handle,
+                items.Select(i => (FileSystemInfo)new FileInfo(i.FullPath!)).ToArray(), verb);
+        }
+
+        private void ShowProperties()
+        {
+            var items = SelectedFileItems();
+            if (items.Count > 0) RunVerb(items, "properties");
+            else scm.InvokeVerb(new WindowInteropHelper(this).Handle, new FileSystemInfo[] { new FileInfo(_currentFolderPath) }, "properties");
+        }
+
+        private void OpenSelected()
+        {
+            var items = SelectedFileItems();
+            foreach (var f in items.Where(i => !i.IsFolder))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(f.FullPath!) { UseShellExecute = true });
+                }
+                catch
+                {
+                }
+            }
+            var folder = items.FirstOrDefault(i => i.IsFolder);
+            if (folder != null) OpenFolderInFrame(folder.FullPath!);
+        }
+
+        // Back and Alt+Up never go above the frame's own folder: the Back button shows only below it.
+        private void GoBack()
+        {
+            if (PathToBackButton.Visibility == Visibility.Visible)
+            {
+                PathToBackButton_Click(PathToBackButton, new RoutedEventArgs());
+            }
+        }
+
+        private void Refresh()
+        {
+            FileItems.Clear();
+            LoadFiles(_currentFolderPath);
+            InitializeFileWatchers();
+        }
+
+        private void Paste()
+        {
+            if (!System.Windows.Clipboard.ContainsFileDropList()) return;
+            var files = System.Windows.Clipboard.GetFileDropList().Cast<string>().ToList();
+            bool move = System.Windows.Clipboard.GetData("Preferred DropEffect") is MemoryStream effect
+                && effect.Length >= 4 && (new BinaryReader(effect).ReadInt32() & 2) != 0;
+            var hwnd = new WindowInteropHelper(this).Handle;
+            string dest = _currentFolderPath;
+            if (Instance.IsShortcutsOnly)
+            {
+                // File frames hold shortcuts: pasting makes shortcuts, as dropping does.
+                var created = new List<string>();
+                foreach (var f in files)
+                {
+                    try
+                    {
+                        created.Add(CreateShortcut(f, dest));
+                    }
+                    catch (Exception ex)
+                    {
+                        MainWindow._controller.Errors.Add($"Pasting a shortcut to {f} failed: {ex.Message}");
+                    }
+                }
+                if (created.Count > 0) _undo.Push(() => FileOps.Recycle(hwnd, created));
+                return;
+            }
+            var done = FileOps.Transfer(hwnd, files.Select(f => (f, dest, (string?)null)), move);
+            if (done.Count == 0) return;
+            if (move)
+            {
+                System.Windows.Clipboard.Clear();
+                _undo.Push(() => FileOps.Transfer(hwnd,
+                    done.Select(d => (d.Created, Path.GetDirectoryName(d.Source)!, (string?)Path.GetFileName(d.Source))), move: true));
+            }
+            else
+            {
+                _undo.Push(() => FileOps.Recycle(hwnd, done.Select(d => d.Created)));
+            }
+        }
+
+        private async void NewFolder()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            string? path = FileOps.NewFolder(hwnd, _currentFolderPath, "New folder");
+            if (path == null) return;
+            _undo.Push(() => FileOps.Recycle(hwnd, new[] { path }));
+            // The file watcher adds the folder shortly; then select it and rename it, as Explorer does.
+            // A key pressed meanwhile (Esc, Ctrl+Z, ...) or the folder being gone cancels the rename: a late
+            // rename box would otherwise take the keyboard from the keys that follow.
+            int presses = _keyPresses;
+            for (int i = 0; i < 20; i++)
+            {
+                if (_keyPresses != presses || !Directory.Exists(path)) return;
+                var item = FileItems.FirstOrDefault(f => string.Equals(f.FullPath, path, StringComparison.OrdinalIgnoreCase));
+                if (item != null)
+                {
+                    SelectItems(new List<FileItem> { item });
+                    _anchorItem = _focusItem = item;
+                    UpdateLayout();
+                    ScrollToItem(item);
+                    StartRename(item);
+                    return;
+                }
+                await Task.Delay(100);
+            }
+        }
+
+        private void Undo()
+        {
+            if (_undo.Count == 0) return;
+            try
+            {
+                _undo.Pop()();
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller.Errors.Add($"Undo in frame {Instance.Name} failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>Shift+F10 or the menu key: the selection's menu at the item, or the folder's menu.</summary>
+        private void ShowMenuForSelection()
+        {
+            var items = SelectedFileItems();
+            var at = items.Count == 0 ? null : ContainerOf(_focusItem is { IsSelected: true } ? _focusItem : items[0]);
+            var p = at != null
+                ? at.PointToScreen(new System.Windows.Point(at.ActualWidth / 2, at.ActualHeight / 2))
+                : PointToScreen(new System.Windows.Point(10, titleBar.ActualHeight + 10));
+            var point = new Point((int)p.X, (int)p.Y);
+            if (items.Count == 0)
+            {
+                ShowBackgroundMenu(point);
+                return;
+            }
+            Action rename = () => StartRename(items[0]);
+            scm.ContextMenuRenameSelected += rename;
+            _contextMenuIsOpen = true;
+            try
+            {
+                scm.ShowContextMenu(new WindowInteropHelper(this).Handle,
+                    items.Select(i => new FileInfo(i.FullPath!)).ToArray(), point, items.Count > 1);
+            }
+            finally
+            {
+                scm.ContextMenuRenameSelected -= rename;
+                _contextMenuIsOpen = false;
+            }
+        }
+
+        private void ShowBackgroundMenu(Point drawingPoint)
+        {
+            var windowHelper = new WindowInteropHelper(this);
+            _contextMenuIsOpen = true;
+            scm.ContextMenuClosed += () =>
+            {
+                _contextMenuIsOpen = false;
+            };
+            if (_itemCurrentlyRenaming != null)
+            {
+                _itemCurrentlyRenaming.IsRenaming = false;
+            }
+            // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh
+            // on top like Explorer's (decision 2026-11-18).
+            scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own =>
+            {
+                AddViewMenu(own);
+                AddSortMenu(own);
+                own.Add("Refresh", Refresh);
+            });
+        }
+
         private void SymbolIcon_MouseEnter(object sender, MouseEventArgs e)
         {
             InfoFlyout.IsOpen = true;
@@ -4078,19 +4414,26 @@ namespace DeskPortals
                 {
                     Directory.Move(oldPath, newPath);
                 }
+                bool isFolder = _itemCurrentlyRenaming.IsFolder;
+                _undo.Push(() =>
+                {
+                    if (isFolder) Directory.Move(newPath, oldPath);
+                    else File.Move(newPath, oldPath);
+                });
                 _isRenaming = false;
                 _isRenamingFromContextMenu = false;
                 _itemCurrentlyRenaming.Name = newName;
                 _itemCurrentlyRenaming.IsRenaming = false;
                 _itemCurrentlyRenaming.IsSelected = false;
                 _itemCurrentlyRenaming.Background = Brushes.Transparent;
+                this.Focus(); // the keys go back to the frame
             }
             else if (e.Key == Key.Escape && _itemCurrentlyRenaming != null)
             {
                 _itemCurrentlyRenaming.IsRenaming = false;
                 _isRenamingFromContextMenu = false;
                 _isRenaming = false;
-
+                this.Focus();
             }
         }
         private void pickMissingFolderButton_Click(object sender, RoutedEventArgs e)

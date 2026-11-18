@@ -124,6 +124,21 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Frame Settings has no Revert button; changes apply live and Close keeps them.
 - Theme: Settings > Options has Theme (Follow system, Light, Dark), default Follow system (Windows' app mode). It covers Settings, Frame Settings, About, the colour picker, the frame's native menu (and so the file menu) and the tray menu. Frames are not themed. Dark dialogs use own Windows 10 style dark templates (DarkLook.xaml); native menus use the undocumented uxtheme dark mode (Windows 10 1903+).
 
+## Frames act like Explorer folder windows (2026-11-19)
+
+Goal: everything you do with files in a frame works as in a File Explorer folder window.
+
+- Focus: clicking a frame gives it the keyboard until you click elsewhere; it still stays at desktop level, behind windows. Hovering no longer takes the keyboard. The selection stays when the mouse leaves or another window gets focus, like Explorer.
+- Keys: Delete, Shift+Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Z, Enter, Backspace and Alt+Left (Back), Alt+Up, arrows, Home, End, F2, F5, Alt+Enter, Shift+F10 and the menu key, Ctrl+Shift+N. File operations go through the shell, so they behave as in Explorer (Recycle Bin, confirmations, conflict dialogs).
+- Ctrl+Z: Explorer's undo history is inside Explorer and not reachable from another process, so frames keep their own undo for what they do: rename, new folder, paste, and (with the drop rules) drops. Delete is not undone (restore from the Recycle Bin): undoing a recycle has no public API.
+- F2 and Ctrl+scroll come back (this reverses part of 2026-11-18). Ctrl+scroll steps through the views like Explorer: Details, List, then the icon sizes.
+- Typing still opens the frame's filter box (Explorer has type-to-select instead). Backspace edits the filter while it has text, otherwise it goes Back.
+- Back and Alt+Up never go above the frame's own folder.
+- Dragging on empty space in the file area draws a selection box; the frame moves only by its title bar.
+- Right-click and drag-out act on the whole selection.
+- Drops use Explorer's rules: same drive moves, another drive copies, Ctrl copies, Shift moves, right-drag shows the Copy/Move/Create shortcut menu, with the conflict dialog and undo. File frames still make shortcuts for drops and pastes.
+- Shipped as three PRs: focus and keys; selection box and multi-item menu and drag; drop rules.
+
 ## Order of work
 
 | # | Branch | Work | Verify |
