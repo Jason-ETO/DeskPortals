@@ -329,6 +329,16 @@ try {
         if (-not $made) {
             $diag | ForEach-Object { Write-Host "  $_" }
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+            # Paste alone: put a.txt on the clipboard as Explorer would, then Ctrl+V.
+            try {
+                $files = New-Object System.Collections.Specialized.StringCollection
+                $null = $files.Add((Join-Path $docs 'a.txt'))
+                [System.Windows.Forms.Clipboard]::SetFileDropList($files)
+                $null = Click-Item $frameWindow 'a.txt'
+                [Kbd]::Press(0x11, 0x56)
+                Write-Host "  paste alone (file list set by the script): $(if (Wait-Path $copy $true 5) { 'works' } else { 'fails' })"
+                Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+            } catch { Write-Host "  paste alone: $($_.Exception.Message)" }
         }
         if ($made) {
             [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
