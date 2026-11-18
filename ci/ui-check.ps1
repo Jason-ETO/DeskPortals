@@ -418,6 +418,7 @@ try {
         if ($copied.Count -lt 2) {
             $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
             Write-Host "  focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' pid=$($f.ProcessId) (app $($script:app.Id))"
+            try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
             Show-Screenshot $frameWindow
         }
     }
