@@ -1605,13 +1605,13 @@ namespace DeskPortals
             else if (!instance.IsFolderMissing)
             {
                 LoadFiles(instance.Folder);
-                title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                UpdateTitle();
 
                 DataContext = this;
             }
             else if (instance.IsFolderMissing)
             {
-                title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                UpdateTitle();
                 DataContext = this;
                 missingFolderGrid.Visibility = Visibility.Visible;
             }
@@ -2060,7 +2060,7 @@ namespace DeskPortals
                     _currentFolderPath = Instance.Folder;
                     Instance.Name = Path.GetFileName(e.Name!);
                     MainWindow._controller.SaveConfig();
-                    title.Text = Instance.TitleText == "" ? Instance.Name : Instance.TitleText;
+                    UpdateTitle();
                     PathToBackButton.Visibility = Visibility.Collapsed;
                     missingFolderGrid.Visibility = Visibility.Hidden;
                     foreach (var item in FileItems)
@@ -2501,6 +2501,32 @@ namespace DeskPortals
             InitializeFileWatchers();
             FileItems.Clear();
             LoadFiles(path);
+            UpdateTitle();
+        }
+
+        /// <summary>
+        /// Shows the name of the folder the frame is showing, so the title follows opening a subfolder, going back
+        /// and renames (decision 2026-11-18). At the frame's own folder a custom title (Frame Settings) still wins;
+        /// a file frame keeps its name, since its folder is an internal shortcuts folder.
+        /// </summary>
+        public void UpdateTitle()
+        {
+            string current = (string.IsNullOrEmpty(_currentFolderPath) ? Instance.Folder : _currentFolderPath) ?? "";
+            bool atRoot = string.Equals(current.TrimEnd('\\'), (Instance.Folder ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            if (!atRoot)
+            {
+                title.Text = Path.GetFileName(current.TrimEnd('\\'));
+            }
+            else if (!string.IsNullOrEmpty(Instance.TitleText))
+            {
+                title.Text = Instance.TitleText;
+            }
+            else
+            {
+                title.Text = Instance.IsShortcutsOnly || string.IsNullOrEmpty(Instance.Folder)
+                    ? Instance.Name
+                    : Path.GetFileName(Instance.Folder.TrimEnd('\\'));
+            }
         }
         private void FileListView_DoubleClick(object sender, MouseButtonEventArgs e)
         {
@@ -4225,6 +4251,7 @@ namespace DeskPortals
             LoadFiles(parentPath!);
             _currentFolderPath = parentPath!;
             InitializeFileWatchers();
+            UpdateTitle();
         }
 
         private void SymbolIcon_MouseEnter(object sender, MouseEventArgs e)
@@ -4299,7 +4326,7 @@ namespace DeskPortals
                 Instance.TitleText = ""; // A new folder always shows its own name (decision 2026-11-18).
                 MainWindow._controller.SaveConfig();
                 LoadFiles(_currentFolderPath);
-                title.Text = Instance.Name;
+                UpdateTitle();
                 PathToBackButton.Visibility = Visibility.Collapsed;
                 missingFolderGrid.Visibility = Visibility.Hidden;
                 InitializeFileWatchers();
