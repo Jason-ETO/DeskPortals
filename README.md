@@ -18,11 +18,8 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 - Fully customizable colors
 - Background colors with transparency
 - Shows hidden files and file extensions
-- Rearrange items with `ALT` + drag
-- Sticky + lockable frames (hold `ALT` to stick with gap)
+- Sticky + lockable frames
 - Open/close frame toggle
-- `CTRL`+`SCROLL` resize icons
-- Bring to front with `SCROLL` on the title bar
 - Lightweight and fast (~75MB RAM usage)
 - Sorting options (by name, date, type, etc.)
 - Regex search and item filtering
