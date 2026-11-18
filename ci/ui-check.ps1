@@ -183,13 +183,14 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
 # place further on, and a click meant for one of them lands on its neighbour.
 function Wait-Unlisted($window, [string]$name, [int]$seconds = 5) {
     $deadline = (Get-Date).AddSeconds($seconds)
-    while ((Has @(Get-Raw $window) { $_.Name -eq $name }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    while ((Has @(Get-Raw $window) { $_.Name -eq $name -and -not $_.El.Current.IsOffscreen }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
 }
 
 function Click-Item($window, [string]$name, [int]$seconds = 8) {
     $deadline = (Get-Date).AddSeconds($seconds)
     do {
-        $item = @(Get-Raw $window) | Where-Object { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty } | Select-Object -First 1
+        # Not off screen: the hidden details view lists the same names at other places.
+        $item = @(Get-Raw $window) | Where-Object { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty -and -not $_.El.Current.IsOffscreen } | Select-Object -First 1
         if ($null -ne $item) { Click-El $item.El; Start-Sleep -Milliseconds 500; return $true }
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $deadline)
