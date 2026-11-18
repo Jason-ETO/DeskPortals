@@ -320,6 +320,8 @@ try {
         # Diagnostics, printed if the paste fails: where the keyboard is, and what Ctrl+C put on the clipboard.
         Add-Type -AssemblyName System.Windows.Forms
         $diag = @("a.txt clicked: $clicked")
+        $diag += @(Get-Raw $frameWindow) | Where-Object { $_.Name -in 'a.txt', 'hidden.txt', 'New folder' } |
+            ForEach-Object { "item '$($_.Name)' $($_.Type) rect=$($_.El.Current.BoundingRectangle) offscreen=$($_.El.Current.IsOffscreen)" }
         try { [System.Windows.Forms.Clipboard]::SetText('ui-check marker') } catch { $diag += "marker: $($_.Exception.Message)" }
         try {
             $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
@@ -329,7 +331,7 @@ try {
         Start-Sleep -Milliseconds 500
         try {
             $d = [System.Windows.Forms.Clipboard]::GetDataObject()
-            $diag += "after Ctrl+C: $($d.GetFormats() -join ', '); text='$([System.Windows.Forms.Clipboard]::GetText())'"
+            $diag += "after Ctrl+C: files=$([System.Windows.Forms.Clipboard]::GetFileDropList() -join '|')"
             $effect = $d.GetData('Preferred DropEffect')
             if ($effect -is [System.IO.MemoryStream]) { $diag += "Preferred DropEffect: $((New-Object System.IO.BinaryReader $effect).ReadInt32())" }
         } catch { $diag += "after Ctrl+C: $($_.Exception.Message)" }
