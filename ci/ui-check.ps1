@@ -405,7 +405,8 @@ try {
 
         # --- Selection box (decision 2026-11-19): dragging empty file area selects and does not move the frame ---
         $before = $frameWindow.Current.BoundingRectangle
-        [Mouse]::Drag([int]($before.Right - 15), [int]($before.Bottom - 15), [int]($before.X + 8), [int]($before.Y + 40))
+        # Start inside the empty file area, away from the edges, where the file area's scroll bars sit.
+        [Mouse]::Drag([int]($before.X + $before.Width * 0.75), [int]($before.Y + $before.Height * 0.8), [int]($before.X + 8), [int]($before.Y + 40))
         Start-Sleep -Milliseconds 500
         $after = $frameWindow.Current.BoundingRectangle
         Check ($after.X -eq $before.X -and $after.Y -eq $before.Y) 'selection box: the frame did not move'
