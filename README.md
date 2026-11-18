@@ -70,6 +70,23 @@ deskportals-cli reload
 
 Each frame remembers its monitor (by EDID fingerprint) and its position on that monitor. If the monitor is unplugged, the frame is shown on the primary monitor and goes back when the monitor returns. To move a frame to another monitor, right-click its title bar and pick one under "Preferred screen". Each frame also remembers its position and size per display setup (which screens are connected, at which resolution and scaling) and goes back to them when that setup returns.
 
+## 📊 Claude usage meter
+
+A meter frame shows the Claude plan limits on the desktop: the 5-hour and the weekly limit, each with the used percent and the reset time, and the time of the last update ("as of"). Add one with "Add usage meter" in the tray menu; it moves, locks and parks like other frames (kind `meter` in `deskportals-cli state`). It shows "no data" until the file below exists, and greys out a limit whose reset time has passed.
+
+The values come from Claude Code: `tools\claude-statusline.ps1` is a Claude Code [status line](https://code.claude.com/docs/en/statusline) script. Claude Code runs it after each reply; it writes `%APPDATA%\deskportals\claude-usage.json` and prints a short status line such as `5h 42% | wk 18%`. To set it up, add this to `%USERPROFILE%\.claude\settings.json` (with forward slashes in the path to the clone of this repository):
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:/path/to/deskportals/tools/claude-statusline.ps1"
+  }
+}
+```
+
+Limits are reported only for Pro and Max plans, after the first reply of a session. The meter is only as fresh as the last reply of a Claude Code session on this PC; cloud sessions count against the same limits but do not update the file.
+
 ## ⌨️ Tips
 
 - Type while focused to search.

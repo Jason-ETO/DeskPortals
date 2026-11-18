@@ -100,7 +100,8 @@ public class StateFormatterTests
         var state = new StateSnapshot
         {
             App = new AppInfo { Version = "0.1.0", ProcessId = 42, Running = true },
-            Frames = { new FrameState { Id = Guid.Empty, Name = "Docs", X = 120.4, Y = 40, Width = 300, Height = 250, Monitor = @"\\.\DISPLAY1", Locked = true, FolderMissing = true } },
+            Frames = { new FrameState { Id = Guid.Empty, Name = "Docs", X = 120.4, Y = 40, Width = 300, Height = 250, Monitor = @"\\.\DISPLAY1", Locked = true, FolderMissing = true },
+                       new FrameState { Kind = "meter", Name = "Usage meter" } },
             Monitors = { new MonitorState { DeviceName = @"\\.\DISPLAY1", Primary = true, Bounds = new RectState { Width = 2560, Height = 1440 }, WorkArea = new RectState { Width = 2560, Height = 1400 }, Dpi = 144 } },
             Errors = { new ErrorEntry { Message = "config.json failed" } },
         };
@@ -108,7 +109,8 @@ public class StateFormatterTests
         string text = StateFormatter.ToText(state);
 
         Assert.Contains("deskportals 0.1.0, pid 42, running, write commands off", text);
-        Assert.Contains("Docs", text);
+        Assert.Contains("folder  Docs", text);
+        Assert.Contains("meter   Usage meter", text);
         Assert.Contains("120", text);
         Assert.Contains("locked,folder missing", text);
         Assert.Contains("0,0 2560x1440", text);

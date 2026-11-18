@@ -14,7 +14,7 @@ public static class StateFormatter
 
         sb.AppendLine();
         sb.AppendLine($"Frames ({s.Frames.Count}), position and size in DIPs:");
-        var rows = new List<string[]> { new[] { "ID", "NAME", "X", "Y", "WIDTH", "HEIGHT", "MONITOR", "FLAGS" } };
+        var rows = new List<string[]> { new[] { "ID", "KIND", "NAME", "X", "Y", "WIDTH", "HEIGHT", "MONITOR", "FLAGS" } };
         foreach (var f in s.Frames)
         {
             var flags = new List<string>();
@@ -22,7 +22,7 @@ public static class StateFormatter
             if (f.Minimized) flags.Add("minimized");
             if (f.FolderMissing) flags.Add("folder missing");
             if (f.Parked) flags.Add($"parked (belongs to {f.AssignedMonitor})");
-            rows.Add(new[] { f.Id.ToString(), f.Name, N(f.X), N(f.Y), N(f.Width), N(f.Height), f.Monitor, string.Join(",", flags) });
+            rows.Add(new[] { f.Id.ToString(), f.Kind, f.Name, N(f.X), N(f.Y), N(f.Width), N(f.Height), f.Monitor, string.Join(",", flags) });
         }
         AppendTable(sb, rows);
 

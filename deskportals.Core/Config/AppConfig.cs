@@ -73,6 +73,10 @@ public sealed class FrameDefaults
 public sealed class FrameConfig
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    /// <summary>FrameKind.Folder (a folder or file frame) or FrameKind.Meter (Claude usage meter, no folder).</summary>
+    public string Kind { get; set; } = FrameKind.Folder;
+
     public string Name { get; set; } = "";
     public string Folder { get; set; } = "empty";
     public string? TitleText { get; set; }
@@ -142,6 +146,13 @@ public sealed class FrameConfig
     public int[]? ShowOnVirtualDesktops { get; set; }
     public List<string> LastAccessedFiles { get; set; } = new();
     public List<CustomOrderEntry> CustomOrderFiles { get; set; } = new();
+}
+
+/// <summary>Values of FrameConfig.Kind, also shown as the frame kind in state.json and the CLI.</summary>
+public static class FrameKind
+{
+    public const string Folder = "folder";
+    public const string Meter = "meter";
 }
 
 /// <summary>Position of one item in a frame's custom order.</summary>
