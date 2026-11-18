@@ -22,6 +22,15 @@ public static class Mouse {
         mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
     }
 }
+// Keyboard input for the frame's Explorer keys: presses the keys together (modifiers first), then releases them.
+public static class Kbd {
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    public static void Press(params byte[] vks) {
+        foreach (var k in vks) keybd_event(k, 0, 0, UIntPtr.Zero);
+        for (int i = vks.Length - 1; i >= 0; i--) keybd_event(vks[i], 0, 2, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(300);
+    }
+}
 // The frame's title-bar menu is a native Win32 menu. UI Automation shows it as an empty pane, so read it with Win32.
 public static class NativeMenu {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
@@ -160,6 +169,20 @@ function Section([string]$name, $items, [scriptblock]$checks) {
 
 function Has($items, [scriptblock]$match) { @($items | Where-Object $match).Count -gt 0 }
 
+# Waits until $path exists (or is gone); true when it got there.
+function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Test-Path -LiteralPath $path) -ne $exists -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    return (Test-Path -LiteralPath $path) -eq $exists
+}
+
+# Clicks the shown item called $name in a frame; true when it was found.
+function Click-Item([string]$name) {
+    $item = Wait-For { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty }
+    if ($null -ne $item) { Click-El $item.El; Start-Sleep -Milliseconds 500 }
+    return $null -ne $item
+}
+
 # Title-bar icons (SymbolIcon) are not visible to UI Automation, so look at the pixels instead: the width of
 # everything drawn in the right 100 px of the title bar. The chevron alone is about 20 px; the removed loading
 # ring and two icons made it about 80 px.
@@ -266,6 +289,32 @@ try {
                 Close-Window $dialog
             }
         }
+
+        # --- Explorer keys (decision 2026-11-19): a click gives the frame the keyboard ---
+        $newFolder = Join-Path $docs 'New folder'
+        $copy = Join-Path $docs 'a - Copy.txt'
+        Check (Click-Item 'a.txt') 'keys: a.txt found and clicked'
+        [Kbd]::Press(0x11, 0x10, 0x4E)   # Ctrl+Shift+N
+        Check (Wait-Path $newFolder $true) 'keys: Ctrl+Shift+N makes "New folder"'
+        [Kbd]::Press(0x1B)               # Esc ends the rename of the new folder
+        [Kbd]::Press(0x11, 0x5A)         # Ctrl+Z
+        Check (Wait-Path $newFolder $false) 'keys: Ctrl+Z removes the new folder'
+        $null = Click-Item 'a.txt'
+        [Kbd]::Press(0x11, 0x43)         # Ctrl+C
+        [Kbd]::Press(0x11, 0x56)         # Ctrl+V
+        Check (Wait-Path $copy $true) 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
+        [Kbd]::Press(0x11, 0x5A)         # Ctrl+Z
+        Check (Wait-Path $copy $false) 'keys: Ctrl+Z removes the copy'
+        $null = Click-Item 'a.txt'
+        [Kbd]::Press(0x11, 0x43)
+        [Kbd]::Press(0x11, 0x56)
+        if (Wait-Path $copy $true) {
+            Check (Click-Item 'a - Copy.txt') 'keys: the copy is shown in the frame'
+            [Kbd]::Press(0x2E)           # Delete
+            if (-not (Wait-Path $copy $false 3)) { [Kbd]::Press(0x0D) }   # Enter, if Windows asks to confirm
+            Check (Wait-Path $copy $false) 'keys: Delete removes the selected file'
+        }
+        Check (Test-Path -LiteralPath (Join-Path $docs 'a.txt')) 'keys: a.txt itself untouched'
     }
 
     # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
@@ -329,6 +378,7 @@ try {
 finally {
     Get-Process deskportals -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item $hidden -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $docs 'New folder'), (Join-Path $docs 'a - Copy.txt') -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($script:failures.Count -gt 0) {

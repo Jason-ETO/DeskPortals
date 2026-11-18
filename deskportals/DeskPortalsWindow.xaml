@@ -28,6 +28,9 @@
          MouseMove="Window_MouseMove" 
          LocationChanged="Window_LocationChanged"
          KeyDown="Window_KeyDown"
+         PreviewKeyDown="Window_PreviewKeyDown"
+         PreviewMouseDown="Window_PreviewMouseDown"
+         PreviewMouseWheel="Window_PreviewMouseWheel"
          MouseEnter="Window_MouseEnter" MouseLeave="Window_MouseLeave" Closing="Window_Closing">
 
     <Window.Resources>

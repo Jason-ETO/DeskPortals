@@ -516,6 +516,53 @@ namespace DeskPortals.Util
         }
         #endregion
 
+        #region InvokeVerb()
+        /// <summary>
+        /// Runs one shell verb (delete, copy, cut, properties) on items of one folder, as Explorer's keys do
+        /// (decision 2026-11-19). Shift held makes delete permanent, as in Explorer.
+        /// </summary>
+        internal void InvokeVerb(IntPtr handleOwner, FileSystemInfo[] items, string verb)
+        {
+            ReleaseAll();
+            IntPtr pMenu = IntPtr.Zero;
+            IntPtr verbA = Marshal.StringToHGlobalAnsi(verb);
+            IntPtr verbW = Marshal.StringToHGlobalUni(verb);
+            try
+            {
+                _arrPIDLs = GetPIDLs(items);
+                if (_arrPIDLs == null || !GetContextMenuInterfaces(_oParentFolder, _arrPIDLs))
+                {
+                    return;
+                }
+                pMenu = CreatePopupMenu();
+                _oContextMenu.QueryContextMenu(pMenu, 0, CMD_FIRST, CMD_LAST, CMF.NORMAL);
+
+                CMINVOKECOMMANDINFOEX invoke = new CMINVOKECOMMANDINFOEX();
+                invoke.cbSize = cbInvokeCommand;
+                invoke.hwnd = handleOwner;
+                invoke.lpVerb = verbA;
+                invoke.lpVerbW = verbW;
+                invoke.lpDirectory = _strParentFolder;
+                invoke.lpDirectoryW = _strParentFolder;
+                invoke.fMask = CMIC.UNICODE |
+                    ((Control.ModifierKeys & Keys.Control) != 0 ? CMIC.CONTROL_DOWN : 0) |
+                    ((Control.ModifierKeys & Keys.Shift) != 0 ? CMIC.SHIFT_DOWN : 0);
+                invoke.nShow = SW.SHOWNORMAL;
+                _oContextMenu.InvokeCommand(ref invoke);
+            }
+            finally
+            {
+                if (pMenu != IntPtr.Zero)
+                {
+                    DestroyMenu(pMenu);
+                }
+                ReleaseAll();
+                Marshal.FreeHGlobal(verbA);
+                Marshal.FreeHGlobal(verbW);
+            }
+        }
+        #endregion
+
         #region WindowsHookInvoked()
         /// <summary>
         /// Handle messages for context menu
