@@ -43,6 +43,11 @@ jobs:
         shell: pwsh
         run: ./ci/smoke-test.ps1 -PublishDir publish
 
+      # Runs after the smoke test and reuses its config.json. Windows PowerShell for UI Automation.
+      - name: Usage meter check (status line script, meter frame)
+        shell: powershell
+        run: ./ci/meter-check.ps1 -PublishDir publish
+
       # Builds are shared as files on one 'latest' prerelease, not as artifacts: artifact storage is
       # counted in GB-hours over the billing month and ran out. PR runs upload nothing.
       - name: Publish master build as the 'latest' prerelease

@@ -1425,7 +1425,7 @@ namespace DeskPortals
         }
         private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (_isRenaming)
+            if (_isRenaming || Instance.IsMeter)
             {
                 return;
             }
@@ -1613,7 +1613,11 @@ namespace DeskPortals
                 Instance.IsShortcutsOnly = true;
                 Instance.ShowShortcutArrow = false;
             }
-            if (instance.Folder == "empty")
+            if (Instance.IsMeter)
+            {
+                SetupMeter();
+            }
+            else if (instance.Folder == "empty")
             {
                 showFolder.Visibility = Visibility.Hidden;
                 addFolder.Visibility = Visibility.Visible;
@@ -1669,7 +1673,12 @@ namespace DeskPortals
                 {
                 }
             }
-            if (Instance.ShowInGrid)
+            if (Instance.IsMeter)
+            {
+                showFolder.Visibility = Visibility.Hidden;
+                showFolderInGrid.Visibility = Visibility.Hidden;
+            }
+            else if (Instance.ShowInGrid)
             {
                 showFolder.Visibility = Visibility.Visible;
                 showFolderInGrid.Visibility = Visibility.Hidden;
@@ -2025,6 +2034,7 @@ namespace DeskPortals
 
         public void InitializeFileWatchers()
         {
+            if (Instance.IsMeter) return;   // no folder; the meter watches claude-usage.json (DeskPortalsWindow.Meter.cs)
             if (Instance.Folder != null && Instance.Folder != "empty")
             {
                 if (_parentWatcher != null)
@@ -4298,6 +4308,16 @@ namespace DeskPortals
             sortByMenuItem.Items.Add(ascendingMenuItem);
             sortByMenuItem.Items.Add(descendingMenuItem);
 
+            if (Instance.IsMeter)
+            {
+                // A meter has no folder: only the frame items.
+                contextMenu.Items.Add(lockFrame);
+                contextMenu.Items.Add(preferredScreen);
+                contextMenu.Items.Add(new Separator());
+                contextMenu.Items.Add(exitItem);
+                contextMenu.IsOpen = true;
+                return;
+            }
             contextMenu.Items.Add(sortByMenuItem);
             contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(lockFrame);
