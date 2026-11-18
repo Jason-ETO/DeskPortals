@@ -178,20 +178,33 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
     return (Test-Path -LiteralPath $path) -eq $exists
 }
 
-# Clicks the item called $name in a frame window (raw view: item names sit inside templates); true when found.
-# Waits until the frame no longer lists an item that was removed on disk. Until then the items after it sit one
+# The on-screen item (icon tile or row) for a name, or $null. The icon view's labels have no position of their
+# own, so the item around them is used; the hidden details view lists the same names off screen.
+function Get-VisibleItem($window, [string]$name) {
+    foreach ($label in @(Get-Raw $window) | Where-Object { $_.Name -eq $name }) {
+        $el = $label.El
+        while ($null -ne $el -and $el.Current.ControlType.ProgrammaticName -notin 'ControlType.DataItem', 'ControlType.ListItem', 'ControlType.Window') {
+            $el = $walker.GetParent($el)
+        }
+        if ($null -eq $el -or $el.Current.ControlType.ProgrammaticName -eq 'ControlType.Window') { continue }
+        if (-not $el.Current.IsOffscreen -and -not $el.Current.BoundingRectangle.IsEmpty) { return $el }
+    }
+    return $null
+}
+
+# Waits until the frame no longer shows an item that was removed on disk. Until then the items after it sit one
 # place further on, and a click meant for one of them lands on its neighbour.
 function Wait-Unlisted($window, [string]$name, [int]$seconds = 5) {
     $deadline = (Get-Date).AddSeconds($seconds)
-    while ((Has @(Get-Raw $window) { $_.Name -eq $name -and -not $_.El.Current.IsOffscreen }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    while ($null -ne (Get-VisibleItem $window $name) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
 }
 
+# Clicks the item called $name in a frame window; true when found.
 function Click-Item($window, [string]$name, [int]$seconds = 8) {
     $deadline = (Get-Date).AddSeconds($seconds)
     do {
-        # Not off screen: the hidden details view lists the same names at other places.
-        $item = @(Get-Raw $window) | Where-Object { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty -and -not $_.El.Current.IsOffscreen } | Select-Object -First 1
-        if ($null -ne $item) { Click-El $item.El; Start-Sleep -Milliseconds 500; return $true }
+        $item = Get-VisibleItem $window $name
+        if ($null -ne $item) { Click-El $item; Start-Sleep -Milliseconds 500; return $true }
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $deadline)
     return $false
@@ -321,8 +334,7 @@ try {
         # Diagnostics, printed if the paste fails: where the keyboard is, and what Ctrl+C put on the clipboard.
         Add-Type -AssemblyName System.Windows.Forms
         $diag = @("a.txt clicked: $clicked")
-        $diag += @(Get-Raw $frameWindow) | Where-Object { $_.Name -in 'a.txt', 'hidden.txt', 'New folder' } |
-            ForEach-Object { "item '$($_.Name)' $($_.Type) rect=$($_.El.Current.BoundingRectangle) offscreen=$($_.El.Current.IsOffscreen)" }
+        $diag += 'a.txt', 'hidden.txt' | ForEach-Object { $v = Get-VisibleItem $frameWindow $_; "item '$_' on screen at $(if ($v) { $v.Current.BoundingRectangle } else { 'none' })" }
         try { [System.Windows.Forms.Clipboard]::SetText('ui-check marker') } catch { $diag += "marker: $($_.Exception.Message)" }
         try {
             $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
