@@ -189,11 +189,15 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
     return (Test-Path -LiteralPath $path) -eq $exists
 }
 
-# Clicks the shown item called $name in a frame; true when it was found.
-function Click-Item([string]$name) {
-    $item = Wait-For { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty }
-    if ($null -ne $item) { Click-El $item.El; Start-Sleep -Milliseconds 500 }
-    return $null -ne $item
+# Clicks the item called $name in a frame window (raw view: item names sit inside templates); true when found.
+function Click-Item($window, [string]$name, [int]$seconds = 8) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    do {
+        $item = @(Get-Raw $window) | Where-Object { $_.Name -eq $name -and -not $_.El.Current.BoundingRectangle.IsEmpty } | Select-Object -First 1
+        if ($null -ne $item) { Click-El $item.El; Start-Sleep -Milliseconds 500; return $true }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $deadline)
+    return $false
 }
 
 # Title-bar icons (SymbolIcon) are not visible to UI Automation, so look at the pixels instead: the width of
@@ -306,26 +310,32 @@ try {
         # --- Explorer keys (decision 2026-11-19): a click gives the frame the keyboard ---
         $newFolder = Join-Path $docs 'New folder'
         $copy = Join-Path $docs 'a - Copy.txt'
-        Check (Click-Item 'a.txt') 'keys: a.txt found and clicked'
+        Check (Click-Item $frameWindow 'a.txt') 'keys: a.txt found and clicked'
         [Kbd]::Press(0x11, 0x10, 0x4E)   # Ctrl+Shift+N
-        Check (Wait-Path $newFolder $true) 'keys: Ctrl+Shift+N makes "New folder"'
-        [Kbd]::Press(0x1B)               # Esc ends the rename of the new folder
-        [Kbd]::Press(0x11, 0x5A)         # Ctrl+Z
-        Check (Wait-Path $newFolder $false) 'keys: Ctrl+Z removes the new folder'
-        $null = Click-Item 'a.txt'
+        $made = Wait-Path $newFolder $true
+        Check $made 'keys: Ctrl+Shift+N makes "New folder"'
+        if ($made) {
+            [Kbd]::Press(0x1B)           # Esc ends the rename of the new folder
+            [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
+            Check (Wait-Path $newFolder $false) 'keys: Ctrl+Z removes the new folder'
+        }
+        $null = Click-Item $frameWindow 'a.txt'
         [Kbd]::Press(0x11, 0x43)         # Ctrl+C
         [Kbd]::Press(0x11, 0x56)         # Ctrl+V
-        Check (Wait-Path $copy $true) 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
-        [Kbd]::Press(0x11, 0x5A)         # Ctrl+Z
-        Check (Wait-Path $copy $false) 'keys: Ctrl+Z removes the copy'
-        $null = Click-Item 'a.txt'
-        [Kbd]::Press(0x11, 0x43)
-        [Kbd]::Press(0x11, 0x56)
-        if (Wait-Path $copy $true) {
-            Check (Click-Item 'a - Copy.txt') 'keys: the copy is shown in the frame'
-            [Kbd]::Press(0x2E)           # Delete
-            if (-not (Wait-Path $copy $false 3)) { [Kbd]::Press(0x0D) }   # Enter, if Windows asks to confirm
-            Check (Wait-Path $copy $false) 'keys: Delete removes the selected file'
+        $made = Wait-Path $copy $true
+        Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
+        if ($made) {
+            [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
+            Check (Wait-Path $copy $false) 'keys: Ctrl+Z removes the copy'
+            $null = Click-Item $frameWindow 'a.txt'
+            [Kbd]::Press(0x11, 0x43)
+            [Kbd]::Press(0x11, 0x56)
+            if (Wait-Path $copy $true) {
+                Check (Click-Item $frameWindow 'a - Copy.txt') 'keys: the copy is shown in the frame'
+                [Kbd]::Press(0x2E)       # Delete
+                if (-not (Wait-Path $copy $false 3)) { [Kbd]::Press(0x0D) }   # Enter, if Windows asks to confirm
+                Check (Wait-Path $copy $false) 'keys: Delete removes the selected file'
+            }
         }
         Check (Test-Path -LiteralPath (Join-Path $docs 'a.txt')) 'keys: a.txt itself untouched'
 
