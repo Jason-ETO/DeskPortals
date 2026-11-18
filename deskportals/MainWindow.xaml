@@ -16,6 +16,21 @@
                    TooltipText="deskportals" >
         <tray:NotifyIcon.Menu>
             <ContextMenu MinWidth="65">
+                <!-- WPF UI's ContextMenu template without its slide-in animation on open. -->
+                <ContextMenu.Template>
+                    <ControlTemplate TargetType="{x:Type ContextMenu}">
+                        <Border Padding="0,3,0,3"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8">
+                            <StackPanel ClipToBounds="True"
+                                        IsItemsHost="True"
+                                        KeyboardNavigation.DirectionalNavigation="Cycle"
+                                        Orientation="Vertical" />
+                        </Border>
+                    </ControlTemplate>
+                </ContextMenu.Template>
                 <ui:ToggleSwitch x:Name="AutorunToggle" Content="{x:Static prop:Lang.TrayContextMenu_StartOnLogin}"
                              Checked="AutorunToggle_CheckChanged"  Unchecked="AutorunToggle_CheckChanged"  />
                 <!--<ui:ToggleSwitch x:Name="BlurToggle" Content="Enable blur"
