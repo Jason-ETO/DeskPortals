@@ -57,8 +57,10 @@ try {
     Copy-Item (Join-Path $temp 'files\*.exe') $Dest -Force
     Write-Host "Installed to $Dest"
     if ($running) {
-        Start-Process $exe
-        Write-Host 'Started deskportals again.'
+        # Start it through Explorer, not as a child of this script: run from a Claude desktop-app session,
+        # a child process would live in the app's MSIX container and see a redirected %APPDATA% (wrong config).
+        Start-Process explorer.exe -ArgumentList "`"$exe`""
+        Write-Host 'Started deskportals again (through Explorer). If it does not show your frames, quit it and start it by hand.'
     }
     $other = Get-Process deskportals -ErrorAction SilentlyContinue | Where-Object { $_.Path -ne $exe }
     if ($other) { Write-Host "Note: deskportals is running from $($other[0].Path). Quit it before starting the copy in $Dest." }
