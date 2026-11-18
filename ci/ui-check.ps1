@@ -191,6 +191,20 @@ function Wait-Path([string]$path, [bool]$exists, [int]$seconds = 8) {
     return (Test-Path -LiteralPath $path) -eq $exists
 }
 
+# Prints a screenshot of a window to the log as a base64 PNG (artifacts are not used), for failed checks.
+function Show-Screenshot($window) {
+    try {
+        $r = $window.Current.BoundingRectangle
+        $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+        $g.Dispose()
+        $ms = New-Object System.IO.MemoryStream
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        Write-Host "FRAME-PNG-BEGIN $([Convert]::ToBase64String($ms.ToArray())) FRAME-PNG-END"
+    } catch { Write-Host "  screenshot: $($_.Exception.Message)" }
+}
+
 # The on-screen item (icon tile or row) for a name, or $null. The icon view's labels have no position of their
 # own, so the item around them is used; the hidden details view lists the same names off screen.
 function Get-VisibleItem($window, [string]$name) {
@@ -370,17 +384,7 @@ try {
         Check $made 'keys: Ctrl+C, Ctrl+V makes "a - Copy.txt"'
         if (-not $made) {
             $diag | ForEach-Object { Write-Host "  $_" }
-            # A screenshot of the frame, as base64 PNG in the log (artifacts are not used).
-            try {
-                $r = $frameWindow.Current.BoundingRectangle
-                $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
-                $g = [System.Drawing.Graphics]::FromImage($bmp)
-                $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
-                $g.Dispose()
-                $ms = New-Object System.IO.MemoryStream
-                $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-                Write-Host "FRAME-PNG-BEGIN $([Convert]::ToBase64String($ms.ToArray())) FRAME-PNG-END"
-            } catch { Write-Host "  screenshot: $($_.Exception.Message)" }
+            Show-Screenshot $frameWindow
             try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
         }
         if ($made) {
@@ -410,6 +414,11 @@ try {
         Start-Sleep -Milliseconds 500
         $copied = @([System.Windows.Forms.Clipboard]::GetFileDropList())
         Check ($copied.Count -ge 2) "selection box: selects the items under it ($($copied.Count) copied)"
+        if ($copied.Count -lt 2) {
+            $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current
+            Write-Host "  focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' pid=$($f.ProcessId) (app $($script:app.Id))"
+            Show-Screenshot $frameWindow
+        }
     }
 
     # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
