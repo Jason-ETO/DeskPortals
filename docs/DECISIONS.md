@@ -184,3 +184,8 @@ Goal: everything you do with files in a frame works as in a File Explorer folder
 - File changes are debounced (150 ms) and update only what changed: unchanged items keep their object and icon.
 - Folder sizes are worked out in the background and only while Details view is shown; the frame menu's Folder size line appears once it is known.
 - state.json: each frame's `lastLoad` (folder, items, `itemsMs`, `iconsMs`).
+
+## Title bar and right-click (2026-11-23)
+
+- Double-clicking a frame's title bar opens the folder it shows (a subfolder after opening one; a file frame's shortcuts folder) in Explorer. Double-click no longer minimizes; the chevron does. Double-clicks on the title bar's own controls (Back, chevron, search box) are ignored.
+- The ~1 s delay of a right-click on empty space comes from AMD Software's menu extension (atiacm64.dll, CLSID {5E2121EE-0300-11D4-8D3B-444553540000}): its QueryContextMenu takes ~1 s every time; all other extensions together take under 0.1 s. Not fixed in code: Jason disables it himself if wanted (Shell Extensions Blocked key in HKCU).
