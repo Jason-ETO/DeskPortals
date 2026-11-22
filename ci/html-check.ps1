@@ -19,6 +19,18 @@ public static class HtmlMouse {
         mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, UIntPtr.Zero);
         mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
     }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int max);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    // The foreground window's class and process, for a failed keyboard check.
+    public static string Foreground() {
+        IntPtr h = GetForegroundWindow();
+        var sb = new System.Text.StringBuilder(256);
+        GetClassName(h, sb, 256);
+        uint pid;
+        GetWindowThreadProcessId(h, out pid);
+        return sb + " pid=" + pid;
+    }
 }
 // The frame's title-bar menu is a native Win32 menu; read it with Win32 (as in ci/ui-check.ps1).
 public static class HtmlMenu {
@@ -159,6 +171,11 @@ try {
         Start-Sleep -Milliseconds 500
         $value = $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
         Check ($value -eq 'abc') "page: typing into the input after a click (value '$value')"
+        if ($value -ne 'abc') {
+            $f = $A::FocusedElement.Current
+            Write-Host "  focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
+            Write-Host "  foreground: $([HtmlMouse]::Foreground())"
+        }
     }
 
     # A pop-up link opens in the frame, not in a browser window; Back returns.

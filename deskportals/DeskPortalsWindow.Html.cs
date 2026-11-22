@@ -28,6 +28,10 @@ namespace DeskPortals
 
         private CoreWebView2? Page => _webView?.CoreWebView2;
 
+        private const string PageClickMessage = "deskportals:click";
+        private const string PageClickScript =
+            "addEventListener('mousedown', () => chrome.webview.postMessage('" + PageClickMessage + "'), true);";
+
         /// <summary>Sets up an HTML frame. Called from the constructor, before the window handle exists.</summary>
         private void SetupHtml()
         {
@@ -85,6 +89,11 @@ namespace DeskPortals
                         page.Navigate(e.Uri);
                     }
                 };
+                page.WebMessageReceived += (_, e) =>
+                {
+                    if (e.TryGetWebMessageAsString() == PageClickMessage) Dispatcher.BeginInvoke(FocusPage);
+                };
+                await page.AddScriptToExecuteOnDocumentCreatedAsync(PageClickScript);
                 page.DocumentTitleChanged += (_, _) => UpdateTitle();
                 page.HistoryChanged += (_, _) => PathToBackButton.Visibility = page.CanGoBack ? Visibility.Visible : Visibility.Collapsed;
                 page.SourceChanged += (_, _) =>
@@ -264,8 +273,9 @@ namespace DeskPortals
         }
 
         /// <summary>
-        /// A click in the page gives it the keyboard. The click goes to WebView2's own window, so the frame's
-        /// Window_PreviewMouseDown (TakeKeyboard) does not see it; the frame hears of it through WM_PARENTNOTIFY.
+        /// A click in the page gives it the keyboard. The click goes to WebView2's own window (another process),
+        /// so the frame's Window_PreviewMouseDown (TakeKeyboard) does not see it, and Chromium's windows send no
+        /// WM_PARENTNOTIFY; a script in each page reports its mouse-downs instead (PageClickScript).
         /// </summary>
         private void FocusPage()
         {

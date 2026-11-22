@@ -343,11 +343,6 @@ namespace DeskPortals
                 if (WonRight != null) MainWindow._controller.Monitors.AssignFromPosition(WonRight);
                 if (WonLeft != null) MainWindow._controller.Monitors.AssignFromPosition(WonLeft);
             }
-            if (msg == 0x0210 && Instance.IsHtml) // WM_PARENTNOTIFY: a click in the page (its own child window)
-            {
-                int ev = wParam.ToInt32() & 0xFFFF;
-                if (ev is 0x0201 or 0x0204 or 0x0207) Dispatcher.BeginInvoke(FocusPage); // left, right, middle down
-            }
             if (msg == 0x0202) // WM_LBUTTONUP
             {
                 _isLeftButtonDown = false;
