@@ -110,6 +110,8 @@ Learned from PRs #1 to #59. Rules for every session:
 - Shortcuts: Alt while moving (stick with a gap), Alt + drag (reorder), scroll on the title bar (bring forward / send back), double-click on the title bar to minimize.
 - Sort by > Custom and all custom item order code.
 - The Claude usage meter (frame kind `meter`, #46): removed because the desktop app does not run status lines and no other source works unattended. To bring it back, start from the revert of #46.
+- Decided in the upstream audit (2026-11-23), not yet removed in code: auto expand on hover, double-click on the desktop to hide all frames, the virtual desktop filter, grayscale (with "only when inactive" and gray level), resize width to fit icon size (with the scrollbar reserve), hiding title-bar icons when inactive, Settings' "Reload all frames" button, and the Show/Hide files regex filters. Their config keys go too. The unused Lang.resx strings of removed features go in the same PR.
+- Kept in that audit: the first-drop particle effect, idle opacity with the hover fade, the position and size fields in Frame Settings, and Settings' Manage frame menu.
 
 ## Build, CI and distribution
 
