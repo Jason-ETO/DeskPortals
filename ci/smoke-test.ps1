@@ -180,7 +180,7 @@ try {
     Check ($state.frames.Count -eq 2) "move: 2 frames (got $($state.frames.Count))"
     Check ($state.errors.Count -eq 0) "move: no errors ($(($state.errors | ForEach-Object { $_.message }) -join ' | '))"
     Check (Test-Path $configPath) 'move: config.json next to the exe'
-    Check (Test-Path (Join-Path $data "shortcuts\$guidpp.lnk")) 'move: file frame folder next to the exe'
+    Check (Test-Path (Join-Path $data "shortcuts\$guid\app.lnk")) 'move: file frame folder next to the exe'
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
     $fileFrame = $config.frames | Where-Object { $_.folder -like "*$guid" }
     Check ($fileFrame.folder -eq (Join-Path $data "shortcuts\$guid")) "move: file frame path rewritten (got $($fileFrame.folder))"
