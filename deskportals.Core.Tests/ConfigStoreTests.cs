@@ -36,8 +36,6 @@ public class ConfigStoreTests : IDisposable
             PosY = 40,
             IsLocked = true,
             ShowOnVirtualDesktops = new[] { 1, 3 },
-            LastAccessedFiles = { @"C:\Users\jason\Docs\a.txt" },
-            CustomOrderFiles = { new CustomOrderEntry { FileId = "123", Index = 2 } },
         });
 
         ConfigStore.Save(ConfigPath, config);
@@ -46,6 +44,20 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal(ConfigStore.Serialize(config), ConfigStore.Serialize(loaded));
         Assert.Equal(config.Frames[0].Id, loaded.Frames[0].Id);
         Assert.Equal(12.5, loaded.Frames[0].PosX);
+    }
+
+    [Fact]
+    public void Load_DropsRemovedSettings()
+    {
+        // Keys of removed features (decision 2026-11-23) are ignored on load and gone after the next save.
+        string json = "{\"schemaVersion\":1,\"frames\":[{\"name\":\"Docs\",\"showFileExtension\":true,\"customOrderFiles\":[{\"fileId\":\"1\",\"index\":0}],\"lastAccessedFiles\":[\"a\"]}]}";
+
+        string saved = ConfigStore.Serialize(ConfigStore.Deserialize(json));
+
+        Assert.Contains("\"Docs\"", saved);
+        Assert.DoesNotContain("showFileExtension", saved);
+        Assert.DoesNotContain("customOrderFiles", saved);
+        Assert.DoesNotContain("lastAccessedFiles", saved);
     }
 
     [Fact]

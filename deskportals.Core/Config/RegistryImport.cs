@@ -41,10 +41,6 @@ public static class RegistryImport
         d.GrayScaleEnabled_InactiveOnly = root.Bool("GrayScaleEnabled_InactiveOnly");
         d.TitleFontFamily = root.String("TitleFontFamily");
         d.ItemFontFamily = root.String("ItemFontFamily");
-        d.ShowHiddenFiles = root.Bool("ShowHiddenFiles");
-        d.ShowFileExtension = root.Bool("ShowFileExtension");
-        d.ShowFileExtensionIcon = root.Bool("ShowFileExtensionIcon");
-        d.ShowHiddenFilesIcon = root.Bool("ShowHiddenFilesIcon");
         d.ShowDisplayName = root.Bool("ShowDisplayName");
         d.BorderEnabled = root.Bool("BorderEnabled");
         d.ActiveBorderEnabled = root.Bool("ActiveBorderEnabled");
@@ -60,7 +56,6 @@ public static class RegistryImport
         d.ActiveTitleTextColor = root.String("ActiveTitleTextColor");
         d.ActiveBorderColor = root.String("ActiveBorderColor");
         d.ListViewFontColor = root.String("ListViewFontColor");
-        d.ListViewFontShadowColor = root.String("ListViewFontShadowColor");
         d.Opacity = root.Int("Opacity");
         d.SortBy = root.Int("SortBy");
         d.FolderOrder = root.Int("FolderOrder");
@@ -97,17 +92,10 @@ public static class RegistryImport
             f.TitleFontFamily = v.String("TitleFontFamily") ?? f.TitleFontFamily;
             f.ItemFontFamily = v.String("ItemFontFamily") ?? f.ItemFontFamily;
             f.TitleFontSize = v.Double("TitleFontSize") ?? f.TitleFontSize;
-            f.ShowHiddenFiles = v.Bool("ShowHiddenFiles") ?? f.ShowHiddenFiles;
-            f.LastAccessedToFirstRow = v.Bool("LastAccesedToFirstRow") ?? f.LastAccessedToFirstRow;
-            f.EnableCustomItemsOrder = v.Bool("EnableCustomItemsOrder") ?? f.EnableCustomItemsOrder;
-            f.ShowFileExtension = v.Bool("ShowFileExtension") ?? f.ShowFileExtension;
-            f.ShowFileExtensionIcon = v.Bool("ShowFileExtensionIcon") ?? f.ShowFileExtensionIcon;
-            f.ShowHiddenFilesIcon = v.Bool("ShowHiddenFilesIcon") ?? f.ShowHiddenFilesIcon;
             f.ShowDisplayName = v.Bool("ShowDisplayName") ?? f.ShowDisplayName;
             f.ShowInGrid = v.Bool("ShowInGrid") ?? f.ShowInGrid;
             f.AutoExpandOnCursor = v.Bool("AutoExpandonCursor") ?? f.AutoExpandOnCursor;
             f.ShowShortcutArrow = v.Bool("ShowShortcutArrow") ?? f.ShowShortcutArrow;
-            f.FolderOpenInsideFrame = v.Bool("FolderOpenInsideFrame") ?? f.FolderOpenInsideFrame;
             f.HideTitleBarIconsWhenInactive = v.Bool("HideTitleBarIconsWhenInactive") ?? f.HideTitleBarIconsWhenInactive;
             f.SnapWidthToIconWidth = v.Bool("SnapWidthToIconWidth") ?? f.SnapWidthToIconWidth;
             f.SnapWidthToIconWidth_PlusScrollbarWidth = v.Bool("SnapWidthToIconWidth_PlusScrollbarWidth") ?? f.SnapWidthToIconWidth_PlusScrollbarWidth;
@@ -127,18 +115,10 @@ public static class RegistryImport
             f.ActiveBackgroundColor = v.String("ActiveBackgroundColor") ?? f.ActiveBackgroundColor;
             f.ActiveBorderColor = v.String("ActiveBorderColor") ?? f.ActiveBorderColor;
             f.ListViewFontColor = v.String("ListViewFontColor") ?? f.ListViewFontColor;
-            f.ListViewFontShadowColor = v.String("ListViewFontShadowColor") ?? f.ListViewFontShadowColor;
             f.Opacity = v.Int("Opacity") ?? f.Opacity;
             f.SortBy = v.Int("SortBy") ?? f.SortBy;
             f.FolderOrder = v.Int("FolderOrder") ?? f.FolderOrder;
             f.ShowOnVirtualDesktops = v.IntArray("ShowOnVirtualDesktops");
-            f.LastAccessedFiles = v.StringArray("LastAccessedFiles")
-                .Select(p => Rebase(p, oldShortcutRoot, newShortcutRoot) ?? p)
-                .ToList();
-            f.CustomOrderFiles = v.StringArray("CustomOrderFiles")
-                .Select(ParseCustomOrderEntry)
-                .OfType<CustomOrderEntry>()
-                .ToList();
             config.Frames.Add(f);
         }
         return new ImportResult(config, moves);
@@ -150,14 +130,6 @@ public static class RegistryImport
         string prefix = oldRoot.TrimEnd('\\') + "\\";
         if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
         return newRoot.TrimEnd('\\') + "\\" + path.Substring(prefix.Length);
-    }
-
-    // DeskFrame stored each entry as "fileId,index".
-    private static CustomOrderEntry? ParseCustomOrderEntry(string s)
-    {
-        int comma = s.LastIndexOf(',');
-        if (comma <= 0 || !int.TryParse(s.AsSpan(comma + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int index)) return null;
-        return new CustomOrderEntry { FileId = s.Substring(0, comma), Index = index };
     }
 
     /// <summary>Typed reads with DeskFrame's parsing rules; a missing or unparsable value returns null.</summary>

@@ -20,7 +20,6 @@
   <ItemGroup>
     <None Remove="ico.png" />
     <None Remove="Icon\ico.png" />
-    <None Remove="Icon\support_me_on_kofi_badge_dark.png" />
     <None Remove="Shaders\GrayscaleEffect.ps" />
   </ItemGroup>
 
@@ -39,7 +38,6 @@
 
   <ItemGroup>
     <Content Include="Icon\Ico.ico" />
-    <Resource Include="Icon\support_me_on_kofi_badge_dark.png" />
   </ItemGroup>
 
   <ItemGroup>

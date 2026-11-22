@@ -480,11 +480,6 @@ namespace DeskPortals
             OpenColorPicker(ListViewFontColorTextBox);
         }
 
-        private void TitleTextColorTextBox_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            OpenColorPicker(TitleTextColorTextBox);
-        }
-
         private void TitleTextColorTextBoxIcon_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             OpenColorPicker(TitleTextColorTextBox);
@@ -568,18 +563,6 @@ namespace DeskPortals
         private async void ChangePosition(object sender, TextChangedEventArgs args)
         {
             await _frame.AdjustPositionAsync();
-        }
-
-        private void KofiButtonImage_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            try
-            {
-                ProcessStartInfo sInfo = new ProcessStartInfo($"https://ko-fi.com/J3J61PAH6H") { UseShellExecute = true };
-                _ = Process.Start(sInfo);
-            }
-            catch
-            {
-            }
         }
 
         private void MaxGrayScaleStrengthSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
