@@ -197,12 +197,6 @@
 
 
                 </StackPanel>
-                <Image x:Name="KofiButtonImage" VerticalAlignment="Bottom"
-                       Source="/Icon/support_me_on_kofi_badge_dark.png" 
-                       RenderOptions.BitmapScalingMode="Fant" Height="60"
-                       Margin="14"
-                       HorizontalAlignment="Left"
-                       Cursor="Hand" MouseUp="KofiButtonImage_MouseUp"/>
 
                 <Separator HorizontalAlignment="Center"  Grid.Column="1" Margin="0,20,0,20"/>
 

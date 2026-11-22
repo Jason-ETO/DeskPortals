@@ -27,12 +27,6 @@ namespace DeskPortals
                 .FirstOrDefault(i => (string)i.Tag == _controller.Config.Settings.Theme) ?? ThemeComboBox.Items[0];
         }
 
-        private void blurToggle_CheckChanged(object sender, System.Windows.RoutedEventArgs e)
-        {
-            //   _controller.reg.WriteToRegistryRoot("blurBackground", blurToggle.IsChecked!);
-            //   _controller.ChangeBlur((bool)blurToggle.IsChecked!);
-        }
-
         private void ManageFrameButton_Click(object sender, RoutedEventArgs e)
         {
             // Standard Windows look: the popup is outside the window's tree, so it gets the reset styles itself.

@@ -20,13 +20,7 @@ namespace DeskPortals.Util
         [DllImport("user32.dll")]
         public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")]
-        public static extern bool InvalidateRect(IntPtr hWnd, IntPtr lpRect, bool bErase);
-        [DllImport("user32.dll")]
-        public static extern bool UpdateWindow(IntPtr hWnd);
-        [DllImport("user32.dll")]
         public static extern bool SetFocus(IntPtr hWnd);
-        [DllImport("user32.dll")]
-        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -40,9 +34,6 @@ namespace DeskPortals.Util
         [StructLayout(LayoutKind.Sequential)]
         public struct POINT { public int X; public int Y; }
 
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool IsWindow(IntPtr hWnd);
 
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         public static extern uint RegisterWindowMessage(string lpString);
@@ -131,11 +122,6 @@ namespace DeskPortals.Util
 
         public delegate bool EnumedWindow(IntPtr hwnd, ArrayList lParam);
 
-        public static bool EnumWindowCallback(IntPtr hwnd, ArrayList lParam)
-        {
-            lParam.Add(hwnd);
-            return true;
-        }
         [DllImport("user32.dll", SetLastError = true)]
         public static extern IntPtr FindWindowEx(IntPtr hWndParent, IntPtr hWndChildAfter, string lpszClass, string lpszWindow);
         public const int WM_NCACTIVATE = 0x0086;
@@ -193,8 +179,6 @@ namespace DeskPortals.Util
                 Bottom = bottom;
             }
         }
-        [DllImport("dwmapi.dll")]
-        public static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
 
         public enum AccentState
         {
@@ -301,8 +285,6 @@ namespace DeskPortals.Util
         }
 
 
-        [DllImport("shell32.dll", CharSet = CharSet.Auto)]
-        public static extern bool ShellExecuteEx(ref SHELLEXECUTEINFO lpExecInfo);
 
 
         [DllImport("shell32.dll", CharSet = CharSet.Auto)]
@@ -321,8 +303,6 @@ namespace DeskPortals.Util
            [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);
 
 
-        [DllImport("gdi32.dll")]
-        public static extern bool DeleteObject(IntPtr hObject);
 
         internal static int SHGetFileInfo(string path, int v1, ref SHFILEINFO shinfo, uint v2, int flags)
         {

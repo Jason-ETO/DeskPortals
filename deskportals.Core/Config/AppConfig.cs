@@ -42,10 +42,6 @@ public sealed class FrameDefaults
     public bool? GrayScaleEnabled_InactiveOnly { get; set; }
     public string? TitleFontFamily { get; set; }
     public string? ItemFontFamily { get; set; }
-    public bool? ShowHiddenFiles { get; set; }
-    public bool? ShowFileExtension { get; set; }
-    public bool? ShowFileExtensionIcon { get; set; }
-    public bool? ShowHiddenFilesIcon { get; set; }
     public bool? ShowDisplayName { get; set; }
     public bool? BorderEnabled { get; set; }
     public bool? ActiveBorderEnabled { get; set; }
@@ -61,7 +57,6 @@ public sealed class FrameDefaults
     public string? ActiveTitleTextColor { get; set; }
     public string? ActiveBorderColor { get; set; }
     public string? ListViewFontColor { get; set; }
-    public string? ListViewFontShadowColor { get; set; }
     public int? Opacity { get; set; }
     public int? SortBy { get; set; }
     public int? FolderOrder { get; set; }
@@ -103,19 +98,12 @@ public sealed class FrameConfig
     public string TitleFontFamily { get; set; } = "Segoe UI";
     public string ItemFontFamily { get; set; } = "Segoe UI";
     public double TitleFontSize { get; set; } = 13;
-    public bool ShowHiddenFiles { get; set; }
-    public bool LastAccessedToFirstRow { get; set; }
-    public bool EnableCustomItemsOrder { get; set; } = true;
-    public bool ShowFileExtension { get; set; }
-    public bool ShowFileExtensionIcon { get; set; }
-    public bool ShowHiddenFilesIcon { get; set; }
     public bool ShowDisplayName { get; set; } = true;
     public bool ShowInGrid { get; set; } = true;
     /// <summary>With ShowInGrid (icons): Explorer's List view instead of icons.</summary>
     public bool ShowAsList { get; set; }
     public bool AutoExpandOnCursor { get; set; }
     public bool ShowShortcutArrow { get; set; } = true;
-    public bool FolderOpenInsideFrame { get; set; } = true;
     public bool HideTitleBarIconsWhenInactive { get; set; }
     public bool SnapWidthToIconWidth { get; set; }
     public bool SnapWidthToIconWidth_PlusScrollbarWidth { get; set; }
@@ -135,18 +123,8 @@ public sealed class FrameConfig
     public string ActiveBackgroundColor { get; set; } = "#0C000000";
     public string ActiveBorderColor { get; set; } = "#FFFFFF";
     public string ListViewFontColor { get; set; } = "#FFFFFF";
-    public string ListViewFontShadowColor { get; set; } = "#000000";
     public int Opacity { get; set; } = 26;
     public int SortBy { get; set; } = 1;
     public int FolderOrder { get; set; }
     public int[]? ShowOnVirtualDesktops { get; set; }
-    public List<string> LastAccessedFiles { get; set; } = new();
-    public List<CustomOrderEntry> CustomOrderFiles { get; set; } = new();
-}
-
-/// <summary>Position of one item in a frame's custom order.</summary>
-public sealed class CustomOrderEntry
-{
-    public string FileId { get; set; } = "";
-    public int Index { get; set; }
 }

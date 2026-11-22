@@ -38,11 +38,8 @@ public class RegistryImportTests
             ["SortBy"] = 3,
             ["TitleTextAlignment"] = "Left",
             ["TitleBarColor"] = "#FF112233",
-            ["LastAccesedToFirstRow"] = "True",
             ["AutoExpandonCursor"] = "True",
             ["ShowOnVirtualDesktops"] = "1,3",
-            ["LastAccessedFiles"] = new[] { @"D:\Docs\a.txt", @"D:\Docs\b.txt" },
-            ["CustomOrderFiles"] = new[] { "111,0", "222,5" },
         });
 
         var f = Import(snapshot).Config.Frames.Single();
@@ -61,13 +58,8 @@ public class RegistryImportTests
         Assert.Equal(3, f.SortBy);
         Assert.Equal("Left", f.TitleTextAlignment);
         Assert.Equal("#FF112233", f.TitleBarColor);
-        Assert.True(f.LastAccessedToFirstRow);
         Assert.True(f.AutoExpandOnCursor);
         Assert.Equal(new[] { 1, 3 }, f.ShowOnVirtualDesktops);
-        Assert.Equal(new[] { @"D:\Docs\a.txt", @"D:\Docs\b.txt" }, f.LastAccessedFiles);
-        Assert.Equal(2, f.CustomOrderFiles.Count);
-        Assert.Equal("222", f.CustomOrderFiles[1].FileId);
-        Assert.Equal(5, f.CustomOrderFiles[1].Index);
     }
 
     [Fact]
@@ -82,7 +74,6 @@ public class RegistryImportTests
         Assert.Equal(defaults.TitleBarColor, f.TitleBarColor);
         Assert.Null(f.TitleText);
         Assert.Null(f.ShowOnVirtualDesktops);
-        Assert.Empty(f.LastAccessedFiles);
     }
 
     [Fact]
@@ -133,14 +124,12 @@ public class RegistryImportTests
         {
             ["Name"] = "0f8fad5b-d9cb-469f-a165-70867728950e",
             ["Folder"] = oldFolder,
-            ["LastAccessedFiles"] = new[] { oldFolder + @"\app.lnk", @"D:\other.txt" },
         });
 
         var result = Import(snapshot);
         var f = result.Config.Frames.Single();
 
         Assert.Equal(newFolder, f.Folder);
-        Assert.Equal(new[] { newFolder + @"\app.lnk", @"D:\other.txt" }, f.LastAccessedFiles);
         Assert.Equal(new FolderMove(oldFolder, newFolder), result.FolderMoves.Single());
     }
 
@@ -167,7 +156,7 @@ public class RegistryImportTests
         snapshot.Root["AutoUpdate"] = "True";
         snapshot.Root["Opacity"] = "90";
         snapshot.Root["TitleFontFamily"] = "Consolas";
-        snapshot.Root["ShowHiddenFiles"] = "True";
+        snapshot.Root["ShowDisplayName"] = "False";
         snapshot.Root["TitleFontSize"] = "14.5";
 
         var config = Import(snapshot).Config;
@@ -177,7 +166,7 @@ public class RegistryImportTests
         Assert.True(config.Settings.BlurBackground);
         Assert.Equal(90, config.Defaults.Opacity);
         Assert.Equal("Consolas", config.Defaults.TitleFontFamily);
-        Assert.True(config.Defaults.ShowHiddenFiles);
+        Assert.False(config.Defaults.ShowDisplayName);
         Assert.Equal(14.5, config.Defaults.TitleFontSize);
         Assert.Null(config.Defaults.IconSize);
         Assert.Empty(config.Frames);

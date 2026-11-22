@@ -35,14 +35,8 @@ public class Instance : INotifyPropertyChanged
     private string _folder;
     private string _titleFontFamily = "Segoe UI";
     private string _itemFontFamily = "Segoe UI";
-    private bool _lastAccesedToFirstRow = false;
-    private bool _customItemsOrderEnabled = true;
     private bool _settingDefault;
     private bool _minimized;
-    private bool _showHiddenFiles;
-    private bool _showFileExtension;
-    private bool _showFileExtensionIcon;
-    private bool _showHiddenFilesIcon;
     private bool _showDisplayName = true;
     private bool _isLocked;
     private bool _checkFolderSize = false;
@@ -50,7 +44,6 @@ public class Instance : INotifyPropertyChanged
     private bool _showAsList;
     private bool _autoExpandonCursor = false;
     private bool _showShortcutArrow = true;
-    private bool _folderOpenInsideFrame = true;
     private string _titleBarColor = "#0C000000";
     private string _titleTextColor = "#FFFFFF";
     private string _borderColor = "#FFFFFF";
@@ -67,9 +60,6 @@ public class Instance : INotifyPropertyChanged
     private string _activeBorderColor = "#FFFFFF";
     private string _activeTitleTextColor = "#FFFFFF";
     private string _listViewFontColor = "#FFFFFF";
-    private string _listViewFontShadowColor = "#000000";
-    private List<string> _lastAccessedFiles = new List<string>();
-    private List<Tuple<string, string>> _customOderFiles = new List<Tuple<string, string>>();
     private int _opacity = 26;
     private int _sortBy = 1;
     private int _folderOrder = 0;
@@ -138,30 +128,6 @@ public class Instance : INotifyPropertyChanged
             {
                 _iconSize = Math.Clamp(value, 16, 256);
                 OnPropertyChanged(nameof(IconSize), value.ToString());
-            }
-        }
-    }
-    public List<string> LastAccessedFiles
-    {
-        get => _lastAccessedFiles;
-        set
-        {
-            if (_lastAccessedFiles != value)
-            {
-                _lastAccessedFiles = value ?? new List<string>();
-                OnPropertyChanged(nameof(LastAccessedFiles), value.ToString());
-            }
-        }
-    }
-    public List<Tuple<string, string>> CustomOrderFiles
-    {
-        get => _customOderFiles;
-        set
-        {
-            if (_customOderFiles != value)
-            {
-                _customOderFiles = value ?? new List<Tuple<string, string>>();
-                OnPropertyChanged(nameof(CustomOrderFiles), value?.ToString());
             }
         }
     }
@@ -348,81 +314,6 @@ public class Instance : INotifyPropertyChanged
         }
     }
 
-    public bool ShowHiddenFiles
-    {
-        get => true; // Always on: the hidden-files toggles were removed in the UI review (2026-11-16).
-        set
-        {
-            if (_showHiddenFiles != value)
-            {
-                _showHiddenFiles = value;
-                OnPropertyChanged(nameof(ShowHiddenFiles), value.ToString());
-            }
-        }
-    }
-    public bool LastAccesedToFirstRow
-    {
-        get => false; // Always off: the last accessed row was removed in the UI review (2026-11-16).
-        set
-        {
-            if (_lastAccesedToFirstRow != value)
-            {
-                _lastAccesedToFirstRow = value;
-                OnPropertyChanged(nameof(LastAccesedToFirstRow), value.ToString());
-            }
-        }
-    }
-    public bool EnableCustomItemsOrder
-    {
-        get => _customItemsOrderEnabled;
-        set
-        {
-            if (_customItemsOrderEnabled != value)
-            {
-                _customItemsOrderEnabled = value;
-                OnPropertyChanged(nameof(EnableCustomItemsOrder), value.ToString());
-            }
-        }
-    }
-    public bool ShowFileExtension
-    {
-        get => true; // Always on: the file-extension toggles were removed in the UI review (2026-11-16).
-        set
-        {
-            if (_showFileExtension != value)
-            {
-                _showFileExtension = value;
-                OnPropertyChanged(nameof(ShowFileExtension), value.ToString());
-            }
-        }
-    }
-
-    public bool ShowFileExtensionIcon
-    {
-        get => _showFileExtensionIcon;
-        set
-        {
-            if (_showFileExtensionIcon != value)
-            {
-                _showFileExtensionIcon = value;
-                OnPropertyChanged(nameof(ShowFileExtensionIcon), value.ToString());
-            }
-        }
-    }
-
-    public bool ShowHiddenFilesIcon
-    {
-        get => _showHiddenFilesIcon;
-        set
-        {
-            if (_showHiddenFilesIcon != value)
-            {
-                _showHiddenFilesIcon = value;
-                OnPropertyChanged(nameof(ShowHiddenFilesIcon), value.ToString());
-            }
-        }
-    }
-
     public bool ShowDisplayName
     {
         get => _showDisplayName;
@@ -494,18 +385,6 @@ public class Instance : INotifyPropertyChanged
             {
                 _showShortcutArrow = value;
                 OnPropertyChanged(nameof(ShowShortcutArrow), value.ToString());
-            }
-        }
-    }
-    public bool FolderOpenInsideFrame
-    {
-        get => _folderOpenInsideFrame;
-        set
-        {
-            if (_folderOpenInsideFrame != value)
-            {
-                _folderOpenInsideFrame = value;
-                OnPropertyChanged(nameof(FolderOpenInsideFrame), value.ToString());
             }
         }
     }
@@ -720,18 +599,6 @@ public class Instance : INotifyPropertyChanged
             }
         }
     }
-    public string ListViewFontShadowColor
-    {
-        get => _listViewFontShadowColor;
-        set
-        {
-            if (_listViewFontShadowColor != value)
-            {
-                _listViewFontShadowColor = value;
-                OnPropertyChanged(nameof(ListViewFontShadowColor), value);
-            }
-        }
-    }
     public int Opacity
     {
         get => _opacity;
@@ -802,8 +669,6 @@ public class Instance : INotifyPropertyChanged
         _name = instance._name;
         _minimized = instance._minimized;
         _folder = instance._folder;
-        _showHiddenFiles = instance._showHiddenFiles;
-        _showFileExtension = instance._showFileExtension;
         _isLocked = instance._isLocked;
         _titleBarColor = instance._titleBarColor;
         _titleTextColor = instance._titleTextColor;
@@ -820,7 +685,6 @@ public class Instance : INotifyPropertyChanged
         _fileFilterHideRegex = instance._fileFilterHideRegex;
         _listViewBackgroundColor = instance._listViewBackgroundColor;
         _listViewFontColor = instance._listViewFontColor;
-        _listViewFontShadowColor = instance.ListViewFontShadowColor;
         _opacity = instance._opacity;
         _sortBy = instance._sortBy;
         _titleFontSize = instance._titleFontSize;
@@ -828,10 +692,8 @@ public class Instance : INotifyPropertyChanged
         _itemFontFamily = instance._itemFontFamily;
         _autoExpandonCursor = instance._autoExpandonCursor;
         _checkFolderSize = instance._checkFolderSize;
-        _folderOpenInsideFrame = instance._folderOpenInsideFrame;
         _grayScaleEnabled = instance._grayScaleEnabled;
         _grayScaleEnabled_InactiveOnly = instance._grayScaleEnabled_InactiveOnly;
-        _lastAccesedToFirstRow = instance._lastAccesedToFirstRow;
     }
 
     public Instance(string name, bool settingDefault) // default instance
@@ -845,7 +707,6 @@ public class Instance : INotifyPropertyChanged
         _name = name;
         _minimized = false;
         _folder = "empty";
-        _showHiddenFiles = false;
         _isLocked = false;
         if ((name == "empty" || _settingDefault) && MainWindow._controller != null)
         {
@@ -862,10 +723,6 @@ public class Instance : INotifyPropertyChanged
         if (d.GrayScaleEnabled_InactiveOnly != null) _grayScaleEnabled_InactiveOnly = d.GrayScaleEnabled_InactiveOnly.Value;
         if (d.TitleFontFamily != null) _titleFontFamily = d.TitleFontFamily;
         if (d.ItemFontFamily != null) _itemFontFamily = d.ItemFontFamily;
-        if (d.ShowHiddenFiles != null) _showHiddenFiles = d.ShowHiddenFiles.Value;
-        if (d.ShowFileExtension != null) _showFileExtension = d.ShowFileExtension.Value;
-        if (d.ShowFileExtensionIcon != null) _showFileExtensionIcon = d.ShowFileExtensionIcon.Value;
-        if (d.ShowHiddenFilesIcon != null) _showHiddenFilesIcon = d.ShowHiddenFilesIcon.Value;
         if (d.ShowDisplayName != null) _showDisplayName = d.ShowDisplayName.Value;
         if (d.BorderEnabled != null) _borderEnabled = d.BorderEnabled.Value;
         if (d.ActiveBorderEnabled != null) _activeBorderEnabled = d.ActiveBorderEnabled.Value;
@@ -881,7 +738,6 @@ public class Instance : INotifyPropertyChanged
         if (d.ActiveTitleTextColor != null) _activeTitleTextColor = d.ActiveTitleTextColor;
         if (d.ActiveBorderColor != null) _activeBorderColor = d.ActiveBorderColor;
         if (d.ListViewFontColor != null) _listViewFontColor = d.ListViewFontColor;
-        if (d.ListViewFontShadowColor != null) _listViewFontShadowColor = d.ListViewFontShadowColor;
         if (d.Opacity != null) _opacity = d.Opacity.Value;
         if (d.SortBy != null) _sortBy = d.SortBy.Value;
         if (d.FolderOrder != null) _folderOrder = d.FolderOrder.Value;
@@ -924,18 +780,11 @@ public class Instance : INotifyPropertyChanged
         i._titleFontFamily = c.TitleFontFamily;
         i._itemFontFamily = c.ItemFontFamily;
         i._titleFontSize = c.TitleFontSize;
-        i._showHiddenFiles = c.ShowHiddenFiles;
-        i._lastAccesedToFirstRow = c.LastAccessedToFirstRow;
-        i._customItemsOrderEnabled = c.EnableCustomItemsOrder;
-        i._showFileExtension = c.ShowFileExtension;
-        i._showFileExtensionIcon = c.ShowFileExtensionIcon;
-        i._showHiddenFilesIcon = c.ShowHiddenFilesIcon;
         i._showDisplayName = c.ShowDisplayName;
         i._showInGrid = c.ShowInGrid;
         i._showAsList = c.ShowAsList;
         i._autoExpandonCursor = c.AutoExpandOnCursor;
         i._showShortcutArrow = c.ShowShortcutArrow;
-        i._folderOpenInsideFrame = c.FolderOpenInsideFrame;
         i._hideTitleBarIconsWhenInactive = c.HideTitleBarIconsWhenInactive;
         i._snapWidthToIconWidth = c.SnapWidthToIconWidth;
         i._snapWidthToIconWidth_PlusScrollbarWidth = c.SnapWidthToIconWidth_PlusScrollbarWidth;
@@ -955,13 +804,10 @@ public class Instance : INotifyPropertyChanged
         i._activeBackgroundColor = c.ActiveBackgroundColor;
         i._activeBorderColor = c.ActiveBorderColor;
         i._listViewFontColor = c.ListViewFontColor;
-        i._listViewFontShadowColor = c.ListViewFontShadowColor;
         i._opacity = c.Opacity;
         i._sortBy = c.SortBy;
         i._folderOrder = c.FolderOrder;
         i._showOnVirtualDesktops = c.ShowOnVirtualDesktops!;
-        i._lastAccessedFiles = new List<string>(c.LastAccessedFiles);
-        i._customOderFiles = c.CustomOrderFiles.Select(e => Tuple.Create(e.FileId, e.Index.ToString())).ToList();
         return i;
     }
 
@@ -990,18 +836,11 @@ public class Instance : INotifyPropertyChanged
         TitleFontFamily = _titleFontFamily,
         ItemFontFamily = _itemFontFamily,
         TitleFontSize = _titleFontSize,
-        ShowHiddenFiles = _showHiddenFiles,
-        LastAccessedToFirstRow = _lastAccesedToFirstRow,
-        EnableCustomItemsOrder = _customItemsOrderEnabled,
-        ShowFileExtension = _showFileExtension,
-        ShowFileExtensionIcon = _showFileExtensionIcon,
-        ShowHiddenFilesIcon = _showHiddenFilesIcon,
         ShowDisplayName = _showDisplayName,
         ShowInGrid = _showInGrid,
         ShowAsList = _showAsList,
         AutoExpandOnCursor = _autoExpandonCursor,
         ShowShortcutArrow = _showShortcutArrow,
-        FolderOpenInsideFrame = _folderOpenInsideFrame,
         HideTitleBarIconsWhenInactive = _hideTitleBarIconsWhenInactive,
         SnapWidthToIconWidth = _snapWidthToIconWidth,
         SnapWidthToIconWidth_PlusScrollbarWidth = _snapWidthToIconWidth_PlusScrollbarWidth,
@@ -1021,15 +860,10 @@ public class Instance : INotifyPropertyChanged
         ActiveBackgroundColor = _activeBackgroundColor,
         ActiveBorderColor = _activeBorderColor,
         ListViewFontColor = _listViewFontColor,
-        ListViewFontShadowColor = _listViewFontShadowColor,
         Opacity = _opacity,
         SortBy = _sortBy,
         FolderOrder = _folderOrder,
         ShowOnVirtualDesktops = _showOnVirtualDesktops,
-        LastAccessedFiles = new List<string>(_lastAccessedFiles),
-        CustomOrderFiles = _customOderFiles
-            .Select(t => new CustomOrderEntry { FileId = t.Item1, Index = int.TryParse(t.Item2, out int index) ? index : 0 })
-            .ToList(),
     };
     protected void OnPropertyChanged(string propertyName, string value)
     {

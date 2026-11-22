@@ -193,3 +193,9 @@ Goal: everything you do with files in a frame works as in a File Explorer folder
 ## Custom item order removed (2026-11-23)
 
 - Sort by > Custom (Enabled, Delete) is removed: no custom order can be made since Alt + drag went (2026-11-18), and Jason's frames had none saved. Frames no longer apply a saved custom order; `enableCustomItemsOrder` and `customOrderFiles` stay in config.json but are ignored. The unused reorder code (move bar, MoveItemToPosition) is gone too.
+
+## Leftovers removed (2026-11-23)
+
+- Removed code that could no longer run: the last-accessed row (sorting, tracking on open, the resize hook), the hidden-files and file-extension checks (both always on), LoadUrlIconAsync with GetDefaultBrowserPath, ChangeIsBlack, SetCornerRadius, two event handlers with no control, seven unused Win32 imports and EnumWindowCallback.
+- Removed the Ko-fi badge (DeskFrame author's link) from Frame Settings, with its image.
+- Config keys of removed features are no longer kept: showHiddenFiles, showFileExtension, showFileExtensionIcon, showHiddenFilesIcon, lastAccessedToFirstRow, lastAccessedFiles, enableCustomItemsOrder, customOrderFiles, folderOpenInsideFrame and listViewFontShadowColor are ignored on load and gone after the next save (this replaces "the stored value stays in config.json" in the sections above). The DeskFrame import no longer reads them.

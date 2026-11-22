@@ -68,18 +68,6 @@ namespace DeskPortals
         IntPtr shellView = IntPtr.Zero;
 
         private bool _dragdropIntoFolder;
-        public int _itemPerRow;
-        public int ItemPerRow
-        {
-            get => _itemPerRow;
-            set
-            {
-                if (_itemPerRow != value)
-                {
-                    _itemPerRow = value;
-                }
-            }
-        }
         bool _dragMovingWinddow = false;
 
 
@@ -107,7 +95,6 @@ namespace DeskPortals
         private bool _isIngrid = true;
         private bool _grabbedOnLeft;
         private int _snapDistance = 8;
-        private int _gridSnapDistance = 10;
         private int _currentVD;
         int _oriPosX, _oriPosY;
         private bool _isBlack = true;
@@ -120,7 +107,6 @@ namespace DeskPortals
         bool _canAnimate = true;
         private double _originalHeight;
         public int neighborFrameCount = 0;
-        public int _previousItemPerRow = 0;
         private double _previousHeight = -1;
         public bool isMouseDown = false;
         private ICollectionView _collectionView;
@@ -226,35 +212,6 @@ namespace DeskPortals
 
             return sortedFileInfos;
         }
-        public void FirstRowByLastAccessed(List<FileSystemInfo> items, List<string> lastAccessedFileIds, int topN)
-        {
-            if (items == null || items.Count == 0 || lastAccessedFileIds == null || lastAccessedFileIds.Count == 0 || topN <= 0)
-                return;
-
-            var fileLookup = items
-                .Where(f => f.FullName != null)
-                .GroupBy(f => GetFileId(f.FullName).ToString())
-                .ToDictionary(g => g.Key, g => g.ToList());
-
-            var topIds = lastAccessedFileIds
-                .Where(id => fileLookup.ContainsKey(id))
-                .Take(topN)
-                .ToList();
-
-            var topFiles = new List<FileSystemInfo>();
-            foreach (var id in topIds)
-            {
-                if (!fileLookup.ContainsKey(id))
-                    continue;
-                topFiles.AddRange(fileLookup[id]);
-            }
-
-            var remainingFiles = items.Except(topFiles).ToList();
-            items.Clear();
-            items.AddRange(topFiles);
-            items.AddRange(remainingFiles);
-        }
-
         private long GetDirectorySize(DirectoryInfo directory, CancellationToken token)
         {
             long size = 0;
@@ -354,46 +311,6 @@ namespace DeskPortals
                 }
             }
         }
-        public void FirstRowByLastAccessed(ObservableCollection<FileItem> items, List<string> lastAccessedFiles, int topN)
-        {
-            var wrapPanel = FindParentOrChild<WrapPanel>(FileWrapPanel);
-            if (wrapPanel != null)
-            {
-                double itemWidth = wrapPanel.ItemWidth;
-                ItemPerRow = (int)((this.Width) / itemWidth);
-            }
-            if (items == null || items.Count == 0 || lastAccessedFiles == null || lastAccessedFiles.Count == 0 || topN <= 0)
-                return;
-            var fileLookup = items
-                .Where(i => i.FullPath != null)
-                .GroupBy(i => GetFileId(i.FullPath!).ToString())
-                .ToDictionary(g => g.Key, g => g.ToList());
-
-            var topIds = lastAccessedFiles
-                .Where(id => fileLookup.ContainsKey(id))
-                .Take(topN)
-                .ToList();
-
-            int insertIndex = 0;
-            foreach (var id in topIds)
-            {
-                foreach (var item in fileLookup[id])
-                {
-                    int oldIndex = items.IndexOf(item);
-                    if (oldIndex >= 0 && oldIndex != insertIndex)
-                        items.Move(oldIndex, insertIndex);
-                    insertIndex++;
-                }
-            }
-            var remainingItems = new ObservableCollection<FileItem>(items.Skip(insertIndex));
-            var sortedRemaining = SortFileItems(remainingItems, (int)Instance.SortBy, Instance.FolderOrder);
-            for (int i = 0; i < sortedRemaining.Count; i++)
-            {
-                int oldIndex = items.IndexOf(sortedRemaining[i]);
-                if (oldIndex >= 0 && oldIndex != insertIndex + i)
-                    items.Move(oldIndex, insertIndex + i);
-            }
-        }
         private IntPtr WndProc(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             if (!(HwndSource.FromHwnd(hWnd).RootVisual is Window rootVisual))
@@ -484,37 +401,6 @@ namespace DeskPortals
                 else if (!_isMinimized && this.ActualHeight != titleBar.Height && _canAnimate)
                 {
                     Instance.Height = this.ActualHeight;
-                }
-
-                if (Instance.LastAccesedToFirstRow)
-                {
-                    var wrapPanel = FindParentOrChild<WrapPanel>(FileWrapPanel);
-                    if (wrapPanel != null)
-                    {
-                        double width = rect.Right - rect.Left;
-                        double newWidth = rect.Right - rect.Left;
-
-                        if (Instance.SnapWidthToIconWidth)
-                        {
-                            newWidth = Math.Round(width / wrapPanel.ItemWidth) * wrapPanel.ItemWidth + 4; // +4 margin
-                            if (Instance.SnapWidthToIconWidth)
-                            {
-                                FileWrapPanel.Margin = new Thickness(6, 5, 0, 5);
-                                newWidth += 15;
-                            }
-                        }
-                        if (!Instance.SnapWidthToIconWidth)
-                        {
-                            FileWrapPanel.Margin = new Thickness(0, 0, 0, 0);
-                        }
-                        int newItemPerRow = (int)Math.Floor(newWidth / wrapPanel.ItemWidth);
-                        if (_previousItemPerRow != newItemPerRow)
-                        {
-                            ItemPerRow = newItemPerRow;
-                            FirstRowByLastAccessed(FileItems, Instance.LastAccessedFiles, ItemPerRow);
-                            _previousItemPerRow = newItemPerRow;
-                        }
-                    }
                 }
 
                 if (Instance.SnapWidthToIconWidth)
@@ -940,11 +826,6 @@ namespace DeskPortals
                              SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
             }
 
-        }
-
-        public void SetCornerRadius(Border border, double topLeft, double topRight, double bottomLeft, double bottomRight)
-        {
-            border.CornerRadius = new CornerRadius(topLeft, topRight, bottomLeft, bottomRight);
         }
 
         private void SetAsDesktopChild()
@@ -1823,10 +1704,7 @@ namespace DeskPortals
                     if (!renamedItem.IsFolder)
                     {
                         Debug.WriteLine("NOT FOLDER");
-                        string actualExt = Path.GetExtension(fileName);
-                        renamedItem.Name = Instance.ShowFileExtension || string.IsNullOrEmpty(actualExt)
-                             ? fileName
-                             : fileName.Substring(0, fileName.Length - actualExt.Length);
+                        renamedItem.Name = fileName;
                     }
                     else
                     {
@@ -1973,8 +1851,6 @@ namespace DeskPortals
                                 .Concat(directories)
                                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                                 .ToList();
-                    if (!Instance.ShowHiddenFiles)
-                        filteredFiles = filteredFiles.Where(entry => !entry.Attributes.HasFlag(FileAttributes.Hidden)).ToList();
                     if (Instance.FileFilterRegex != null)
                     {
                         var regex = new Regex(Instance.FileFilterRegex);
@@ -1987,22 +1863,8 @@ namespace DeskPortals
                 {
                     return;
                 }
-                if (Instance.LastAccesedToFirstRow)
-                {
-                    var wrapPanel = FindParentOrChild<WrapPanel>(FileWrapPanel);
-                    if (wrapPanel != null)
-                    {
-                        double itemWidth = wrapPanel.ItemWidth;
-                        ItemPerRow = (int)((this.Width) / itemWidth);
-                    }
-                    _previousItemPerRow = ItemPerRow;
-                }
                 fileEntries = SortFileItemsToList(fileEntries, (int)Instance.SortBy, Instance.FolderOrder);
 
-                if (Instance.LastAccesedToFirstRow)
-                {
-                    FirstRowByLastAccessed(fileEntries, Instance.LastAccessedFiles, ItemPerRow);
-                }
                 await IconCache.Shared.Ready;
                 if (loadFiles_cts.IsCancellationRequested)
                 {
@@ -2043,9 +1905,7 @@ namespace DeskPortals
                 }
                 bool isFile = entry is FileInfo;
                 string ext = isFile ? Path.GetExtension(entry.Name) : string.Empty;
-                string name = Instance.ShowFileExtension || string.IsNullOrEmpty(ext)
-                    ? entry.Name
-                    : entry.Name.Substring(0, entry.Name.Length - ext.Length);
+                string name = entry.Name;
                 bool sizeKnown = isFile || (Instance.CheckFolderSize && _folderSizes.ContainsKey(entry.FullName));
                 long size = Math.Min(entry is FileInfo fileInfo ? fileInfo.Length : _folderSizes.GetValueOrDefault(entry.FullName), int.MaxValue);
 
@@ -2211,10 +2071,6 @@ namespace DeskPortals
         {
             var sortedList = SortFileItems(FileItems, (int)Instance.SortBy, Instance.FolderOrder);
 
-            if (Instance.LastAccesedToFirstRow)
-            {
-                FirstRowByLastAccessed(sortedList, Instance.LastAccessedFiles, ItemPerRow);
-            }
             FileItems.Clear();
             foreach (var fileItem in sortedList)
             {
@@ -2673,21 +2529,6 @@ namespace DeskPortals
                     {
                         Process.Start(new ProcessStartInfo(clickedItem.FullPath!) { UseShellExecute = true });
                     }
-                    if (Instance.LastAccesedToFirstRow)
-                    {
-                        var fileId = GetFileId(clickedFileItem.FullPath!).ToString();
-                        var newList = new List<string>(Instance.LastAccessedFiles);
-                        newList.Remove(fileId);
-                        newList.Insert(0, fileId);
-                        Instance.LastAccessedFiles = newList;
-                        var wrapPanel = FindParentOrChild<WrapPanel>(FileWrapPanel);
-                        if (wrapPanel != null)
-                        {
-                            double itemWidth = wrapPanel.ItemWidth;
-                            ItemPerRow = (int)((this.Width) / itemWidth);
-                        }
-                        FirstRowByLastAccessed(FileItems, Instance.LastAccessedFiles, ItemPerRow);
-                    }
                 }
                 catch //(Exception ex)
                 {
@@ -2988,168 +2829,6 @@ namespace DeskPortals
             }
         }
 
-        private Task<BitmapSource?> GetThumbnailAsync(string path)
-        {
-            var done = new TaskCompletionSource<BitmapSource?>();
-            FileSystemInfo entry = Directory.Exists(path) ? new DirectoryInfo(path) : new FileInfo(path);
-            int iconSize = (int)(Instance.IconSize * IconScale);
-            string key = IconCache.Shared.KeyFor(entry, iconSize, Instance.ShowShortcutArrow);
-            if (IconCache.Shared.TryGet(key, out var icon)) return Task.FromResult(icon);
-            IconCache.Shared.Request(key, path, iconSize, Instance.ShowShortcutArrow, IconScale, high: true, result => done.TrySetResult(result));
-            return done.Task;
-        }
-
-        public async Task<BitmapSource?> LoadUrlIconAsync(string path)
-        {
-            try
-            {
-                string iconFile = "";
-                int iconIndex = 0;
-                bool hasHttp = false;
-                bool hasHttps = false;
-                foreach (var line in File.ReadAllLines(path))
-                {
-                    // Debug.WriteLine(line);
-                    if (line.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase))
-                    {
-                        iconFile = line.Substring("IconFile=".Length).Trim();
-                    }
-                    else if (line.StartsWith("IconIndex=", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (int.TryParse(line.Substring("IconIndex=".Length).Trim(), out int i))
-                        {
-                            iconIndex = i;
-                        }
-                    }
-                    else if (iconFile == "")
-                    {
-                        if (line.StartsWith("URL=http://"))
-                        {
-                            hasHttp = true;
-                            break;
-                        }
-                        else if (line.StartsWith("URL=https://"))
-                        {
-                            hasHttps = true;
-                            break;
-                        }
-                    }
-                }
-                if (iconFile == "")
-                {
-                    if (hasHttp)
-                    {
-                        iconFile = GetDefaultBrowserPath("http");
-                    }
-                    else if (hasHttps)
-                    {
-                        iconFile = GetDefaultBrowserPath("https");
-                    }
-                }
-                if (!string.IsNullOrEmpty(iconFile) && File.Exists(iconFile))
-                {
-                    return await Task.Run(() =>
-                    {
-                        IntPtr[] icons = new IntPtr[1];
-                        int extracted = Interop.ExtractIconEx(iconFile, iconIndex, icons, null, 1);
-                        if (extracted > 0 && icons[0] != IntPtr.Zero)
-                        {
-                            var source = Imaging.CreateBitmapSourceFromHIcon(
-                                icons[0],
-                                Int32Rect.Empty,
-                                BitmapSizeOptions.FromEmptyOptions());
-                            Interop.DestroyIcon(icons[0]);
-                            if (Instance.ShowShortcutArrow)
-                            {
-                                IntPtr[] overlayIcons = new IntPtr[1];
-                                int overlayExtracted = Interop.ExtractIconEx(
-                                    Environment.SystemDirectory + "\\shell32.dll",
-                                    29,
-                                    overlayIcons,
-                                    null,
-                                    1);
-
-                                if (overlayExtracted > 0 && overlayIcons[0] != IntPtr.Zero)
-                                {
-                                    var overlay = Imaging.CreateBitmapSourceFromHIcon(
-                                        overlayIcons[0],
-                                        Int32Rect.Empty,
-                                        BitmapSizeOptions.FromEmptyOptions());
-                                    Interop.DestroyIcon(overlayIcons[0]);
-
-                                    var visual = new DrawingVisual();
-                                    using (var dc = visual.RenderOpen())
-                                    {
-                                        dc.DrawImage(source, new Rect(0, 0, source.PixelWidth, source.PixelHeight));
-                                        dc.DrawImage(overlay, new Rect(
-                                            source.PixelWidth - overlay.PixelWidth,
-                                            source.PixelHeight - overlay.PixelHeight,
-                                            overlay.PixelWidth,
-                                            overlay.PixelHeight));
-                                    }
-
-                                    var rtb = new RenderTargetBitmap(
-                                        source.PixelWidth,
-                                        source.PixelHeight,
-                                        source.DpiX,
-                                        source.DpiY,
-                                        PixelFormats.Pbgra32);
-                                    rtb.Render(visual);
-                                    rtb.Freeze();
-
-                                    return rtb;
-                                }
-                            }
-                            source.Freeze();
-                            return source;
-                        }
-                        return null;
-                    });
-                }
-                return null;
-            }
-            catch (Exception e)
-            {
-                Debug.WriteLine("Error loading URL icon: " + e.Message);
-                return await GetThumbnailAsync(path);
-            }
-        }
-        private string GetDefaultBrowserPath(string protocol)
-        {
-            try
-            {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@$"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{protocol}\UserChoice"))
-                {
-                    if (key != null)
-                    {
-                        object progId = key.GetValue("Progid");
-
-                        if (progId == null)
-                        {
-                            return "";
-                        }
-                        using (RegistryKey commandKey = Registry.ClassesRoot.OpenSubKey($@"{progId}\shell\open\command"))
-                        {
-                            if (commandKey != null)
-                            {
-                                object command = commandKey.GetValue("");
-
-                                if (command == null)
-                                {
-                                    return "";
-                                }
-                                return Regex.Match(command.ToString()!, "^\"([^\"]+)\"").Groups[1].Value;
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                return "";
-            }
-            return "";
-        }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             AnimateChevron(_isMinimized, true, 0.01); // When 0 docked window won't open
@@ -3173,10 +2852,6 @@ namespace DeskPortals
             {
 
             }
-        }
-        public void ChangeIsBlack(bool value)
-        {
-            _isBlack = value;
         }
         public void BackgroundType(bool toBlur)
         {
@@ -4313,10 +3988,6 @@ namespace DeskPortals
             if (e.Key == Key.Enter && _itemCurrentlyRenaming != null && (_mouseIsOver || _isRenamingFromContextMenu))
             {
                 string newName = ((TextBox)sender).Text;
-                if (!Instance.ShowFileExtension && newName.Contains('.'))
-                {
-                    return;
-                }
 
                 string oldPath = _itemCurrentlyRenaming.FullPath!;
                 string newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, newName);
