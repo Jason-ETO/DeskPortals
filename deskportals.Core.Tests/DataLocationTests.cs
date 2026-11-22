@@ -98,4 +98,18 @@ public class DataLocationTests : IDisposable
         Assert.Equal("not json", File.ReadAllText(Path.Combine(NewFolder, "config.json")));
         Assert.False(Directory.Exists(OldFolder));
     }
+
+    [Fact]
+    public void MoveDirectory_MovesContents()
+    {
+        string from = Path.Combine(_root, "from");
+        Directory.CreateDirectory(Path.Combine(from, "sub"));
+        File.WriteAllText(Path.Combine(from, "sub", "a.lnk"), "x");
+        string to = Path.Combine(_root, "to");
+
+        DataLocation.MoveDirectory(from, to);
+
+        Assert.False(Directory.Exists(from));
+        Assert.True(File.Exists(Path.Combine(to, "sub", "a.lnk")));
+    }
 }

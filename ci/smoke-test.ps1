@@ -155,7 +155,9 @@ try {
 
     # --- Run 4: settings in %APPDATA%\deskportals (older builds) move next to the exe once ---
     New-Item -ItemType Directory $appData -Force | Out-Null
-    Move-Item (Join-Path $data 'shortcuts') $appData
+    # Copy and delete: Move-Item cannot move a folder to another drive (%APPDATA% is on C:, the runner's publish folder on D:).
+    Copy-Item (Join-Path $data 'shortcuts') $appData -Recurse
+    Remove-Item (Join-Path $data 'shortcuts') -Recurse -Force
     Remove-Item (Join-Path $data 'state.json') -ErrorAction SilentlyContinue
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
     $fileFrame = $config.frames | Where-Object { $_.folder -like "*$guid" }

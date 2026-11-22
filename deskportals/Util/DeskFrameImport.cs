@@ -30,7 +30,7 @@ public static class DeskFrameImport
                 if (Directory.Exists(move.From) && !Directory.Exists(move.To))
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(move.To)!);
-                    Directory.Move(move.From, move.To);
+                    DataLocation.MoveDirectory(move.From, move.To);   // %APPDATA% and the exe folder can be on different drives
                 }
             }
             catch (Exception ex)

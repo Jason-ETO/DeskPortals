@@ -96,6 +96,18 @@ public static class DataLocation
         }
     }
 
+    /// <summary>Moves a folder, also to another drive (Directory.Move only works within one drive).</summary>
+    public static void MoveDirectory(string from, string to)
+    {
+        if (string.Equals(Path.GetPathRoot(Path.GetFullPath(from)), Path.GetPathRoot(Path.GetFullPath(to)), StringComparison.OrdinalIgnoreCase))
+        {
+            Directory.Move(from, to);
+            return;
+        }
+        CopyDirectory(from, to);
+        Directory.Delete(from, recursive: true);
+    }
+
     private static void CopyDirectory(string from, string to)
     {
         Directory.CreateDirectory(to);
