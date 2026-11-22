@@ -42,6 +42,7 @@ namespace DeskPortals
         {
             DeskPortals.MainWindow._controller?.FlushConfig();
             DeskPortals.MainWindow._controller?.Control?.Stop();
+            DeskPortals.Util.IconCache.Shared.Flush();
             base.OnExit(e);
         }
     }

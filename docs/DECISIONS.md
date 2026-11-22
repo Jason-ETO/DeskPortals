@@ -173,3 +173,14 @@ Goal: everything you do with files in a frame works as in a File Explorer folder
 - When the exe's folder is read-only (for example Program Files), the app falls back to `%APPDATA%\deskportals`.
 - First start: if the exe's folder has no config.json and `%APPDATA%\deskportals` has one, everything is copied over, file-frame paths are rewritten, config.json is written last and read back, and only then is `%APPDATA%\deskportals` deleted. If the move fails, the app uses `%APPDATA%\deskportals` for that session and tries again at the next start.
 - Side effects: a test build in another folder keeps its own settings (unless `%APPDATA%\deskportals` still exists, which it then takes over), and Claude sessions on Jason's PC, which see a redirected copy of `%APPDATA%`, can read the real config.json and state.json.
+
+## Folder loading (2026-11-23)
+
+- Cause of the slow, top-to-bottom loading: each item waited for its icon, fetched one at a time on the UI thread, before it was added.
+- Items show in one batch: names at once, cached icons at once, a generic file or folder icon until the real icon arrives from a worker thread (STA, 2-4 threads).
+- Icon cache in memory and in `iconcache.bin` in the data folder: 20 MB, least used dropped, entries of deleted files pruned. A cached icon shows at once and is fetched again once per session at low priority; it is swapped if it changed.
+- Files whose icon comes from their type share one icon. Per-file icons: shortcuts, .exe, .ico and similar, types with a thumbnail or icon handler or a `%1` default icon (from the registry), folders with a desktop.ini, and all folders above 32 px (content previews).
+- After a folder loads, the icons of its direct subfolders (up to 50 folders, 200 items each) load at low priority.
+- File changes are debounced (150 ms) and update only what changed: unchanged items keep their object and icon.
+- Folder sizes are worked out in the background and only while Details view is shown; the frame menu's Folder size line appears once it is known.
+- state.json: each frame's `lastLoad` (folder, items, `itemsMs`, `iconsMs`).
