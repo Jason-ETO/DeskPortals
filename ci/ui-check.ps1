@@ -273,7 +273,7 @@ $sub = Join-Path $docs 'sub'
 New-Item -ItemType Directory -Force $sub | Out-Null
 
 # Turn the removed title-bar icons on in config.json: the old app then draws them; the cleaned-up app ignores the keys.
-$configPath = Join-Path $env:APPDATA 'deskportals\config.json'
+$configPath = Join-Path (Resolve-Path $PublishDir) 'config.json'   # data lives next to deskportals.exe
 $config = Get-Content $configPath -Raw | ConvertFrom-Json
 foreach ($f in $config.frames) {
     $f | Add-Member -NotePropertyName showFileExtensionIcon -NotePropertyValue $true -Force

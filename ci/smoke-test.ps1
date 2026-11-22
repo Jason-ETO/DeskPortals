@@ -1,12 +1,14 @@
 # Smoke test for the published app on a Windows CI runner.
 # Seeds DeskFrame registry settings, starts deskportals.exe three times and checks the
-# import, config.json, state.json and deskportals-cli. Exits 1 if any check fails.
+# import, config.json, state.json and deskportals-cli, then the one-time move of %APPDATA%\deskportals
+# next to the exe. Exits 1 if any check fails.
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
 
 $exe = Join-Path (Resolve-Path $PublishDir) 'deskportals.exe'
 $cli = Join-Path (Resolve-Path $PublishDir) 'deskportals-cli.exe'
-$data = Join-Path $env:APPDATA 'deskportals'
+$data = (Resolve-Path $PublishDir).Path   # data lives next to deskportals.exe
+$appData = Join-Path $env:APPDATA 'deskportals'
 $configPath = Join-Path $data 'config.json'
 $oldData = Join-Path $env:APPDATA 'DeskFrame'
 $regRoot = 'HKCU:\SOFTWARE\DeskFrame'
@@ -52,7 +54,8 @@ function Get-Frame($state, $name) { $state.frames | Where-Object { $_.name -eq $
 function Near($a, $b) { [math]::Abs([double]$a - [double]$b) -le 1 }
 
 # --- Seed DeskFrame settings: one folder frame, one file frame, defaults, autostart entry ---
-Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($item in 'config.json', 'state.json', 'shortcuts') { Remove-Item (Join-Path $data $item) -Recurse -Force -ErrorAction SilentlyContinue }
+Remove-Item $appData -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $regRoot -Recurse -Force -ErrorAction SilentlyContinue
 $docs = Join-Path $env:RUNNER_TEMP 'smoke-docs'
 New-Item -ItemType Directory $docs -Force | Out-Null
@@ -148,6 +151,27 @@ try {
     $docsFrame = Get-Frame (Get-State) 'Docs'
     Check ((Near $docsFrame.offsetX 10) -and (Near $docsFrame.offsetY 20)) "restart: offset kept (got $($docsFrame.offsetX),$($docsFrame.offsetY))"
     Check ((Get-State).errors.Count -eq 0) 'restart: no errors'
+    Stop-App $app
+
+    # --- Run 4: settings in %APPDATA%\deskportals (older builds) move next to the exe once ---
+    New-Item -ItemType Directory $appData -Force | Out-Null
+    Move-Item (Join-Path $data 'shortcuts') $appData
+    Remove-Item (Join-Path $data 'state.json') -ErrorAction SilentlyContinue
+    $config = Get-Content $configPath -Raw | ConvertFrom-Json
+    $fileFrame = $config.frames | Where-Object { $_.folder -like "*$guid" }
+    $fileFrame.folder = Join-Path $appData "shortcuts\$guid"
+    $config | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $appData 'config.json')
+    Remove-Item $configPath
+    $app = Start-App
+    $state = Get-State
+    Check ($state.frames.Count -eq 2) "move: 2 frames (got $($state.frames.Count))"
+    Check ($state.errors.Count -eq 0) "move: no errors ($(($state.errors | ForEach-Object { $_.message }) -join ' | '))"
+    Check (Test-Path $configPath) 'move: config.json next to the exe'
+    Check (Test-Path (Join-Path $data "shortcuts\$guidpp.lnk")) 'move: file frame folder next to the exe'
+    $config = Get-Content $configPath -Raw | ConvertFrom-Json
+    $fileFrame = $config.frames | Where-Object { $_.folder -like "*$guid" }
+    Check ($fileFrame.folder -eq (Join-Path $data "shortcuts\$guid")) "move: file frame path rewritten (got $($fileFrame.folder))"
+    Check (-not (Test-Path $appData)) 'move: %APPDATA%\deskportals removed'
     Stop-App $app
 }
 finally {

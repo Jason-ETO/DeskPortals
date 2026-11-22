@@ -20,7 +20,7 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - Remove the Settings "Export settings" button.
 - Version starts at 0.1.0.
 - Autostart via the registry Run key (value `deskportals`), on by default.
-- Never run elevated (breaks drag-drop from Explorer). Keep settings out of the app folder.
+- Never run elevated (breaks drag-drop from Explorer). Settings live next to the exe (see "App data next to the exe", which replaces "keep settings out of the app folder").
 
 ## Config
 
@@ -82,7 +82,7 @@ deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/Desk
 - A frame belongs to the monitor under its centre.
 - When the saved offset is off the work area (resolution or scaling changed), the frame is shown clamped inside the work area and the saved offset is kept, so it returns to its spot when the resolution comes back.
 - `deskportals-cli frame move ... --monitor <m>`: m is `primary`, a 1-based index in the order of `state` (primary first, then left to right), or a monitor id.
-- Claude reads state.json by Jason connecting `%APPDATA%\deskportals` as a folder; no mirror copy.
+- Claude reads state.json by Jason connecting the data folder (next to deskportals.exe since 2026-11-23) as a folder; no mirror copy.
 - Matching (planned without a decision): same id first; a monitor of the same make and product on another connector only matches at the stored desktop position (a cable moved to another port). This keeps frames of one of two identical monitors from jumping to the other when it is unplugged; they are parked instead.
 
 ## Decisions after step 5
@@ -166,3 +166,10 @@ Goal: everything you do with files in a frame works as in a File Explorer folder
 - Built in #46 (a frame kind `meter` fed by a Claude Code status line script) and removed by Jason on 2026-11-18: too difficult to keep fed.
 - Why: the Claude desktop app does not run status lines, so only CLI sessions updated the meter. No other source works unattended: the desktop app's usage card is not readable by scripts, `~/.claude.json` (`cachedUsageUtilization`) refreshes only in interactive CLI sessions, and polling the unofficial usage endpoint with the CLI login stops ~8 h after the CLI last ran unless deskportals renews the token itself.
 - If it comes back: start from the revert of #46 (code, `ci/meter-check.ps1`, `tools/claude-statusline.ps1`).
+
+## App data next to the exe (2026-11-23)
+
+- All app data lives in the folder of deskportals.exe: config.json and its backups, state.json, the file-frame `shortcuts\<guid>` folders and (with the folder-load work) the icon cache. This replaces the `%APPDATA%\deskportals` paths above.
+- When the exe's folder is read-only (for example Program Files), the app falls back to `%APPDATA%\deskportals`.
+- First start: if the exe's folder has no config.json and `%APPDATA%\deskportals` has one, everything is copied over, file-frame paths are rewritten, config.json is written last and read back, and only then is `%APPDATA%\deskportals` deleted. If the move fails, the app uses `%APPDATA%\deskportals` for that session and tries again at the next start.
+- Side effects: a test build in another folder keeps its own settings (unless `%APPDATA%\deskportals` still exists, which it then takes over), and Claude sessions on Jason's PC, which see a redirected copy of `%APPDATA%`, can read the real config.json and state.json.
