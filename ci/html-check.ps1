@@ -166,7 +166,7 @@ try {
     Check ($null -ne $box) 'page: input found'
     if ($null -ne $box) {
         Click-Center $box
-        Start-Sleep -Milliseconds 500
+        Start-Sleep -Milliseconds 1000
         [System.Windows.Forms.SendKeys]::SendWait('abc')
         Start-Sleep -Milliseconds 500
         $value = $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value

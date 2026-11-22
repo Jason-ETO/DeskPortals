@@ -281,8 +281,17 @@ namespace DeskPortals
         {
             if (_webView == null) return;
             TakeKeyboard();
-            // TakeKeyboard leaves the Win32 focus on the WebView2 host window, and WPF sees the control as
-            // focused already, so WebView2 does not pass it on: focus Chromium's page window directly.
+            // WPF puts its own focus back while it handles the activation, so focus the page after that.
+            Dispatcher.BeginInvoke(FocusPageWindow, DispatcherPriority.ApplicationIdle);
+        }
+
+        /// <summary>
+        /// Focuses Chromium's page window directly: WPF sees the WebView2 control as focused already, so
+        /// _webView.Focus() would not pass the focus on to the page.
+        /// </summary>
+        private void FocusPageWindow()
+        {
+            if (_webView == null) return;
             IntPtr pageWindow = IntPtr.Zero;
             var name = new System.Text.StringBuilder(64);
             Interop.EnumChildWindows(_webView.Handle, (child, _) =>
