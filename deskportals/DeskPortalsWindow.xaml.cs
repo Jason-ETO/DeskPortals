@@ -1389,9 +1389,11 @@ namespace DeskPortals
         {
             if (e.ClickCount == 2)
             {
-                if (e.GetPosition(this).Y <= titleBar.Height)
+                // Double-clicking the title bar opens the folder shown in Explorer; the chevron minimizes
+                // (decision 2026-11-23).
+                if (e.GetPosition(this).Y <= titleBar.Height && !IsTitleBarControl(e.OriginalSource as DependencyObject))
                 {
-                    Minimize_MouseLeftButtonDown(null, null);
+                    OpenInExplorer();
                     return;
                 }
             }
@@ -1407,6 +1409,32 @@ namespace DeskPortals
                 return;
             }
         }
+        /// <summary>True for the title bar's own controls (Back, chevron, search box), which keep their double-click.</summary>
+        private bool IsTitleBarControl(DependencyObject? element)
+        {
+            for (; element != null && element != titleBar; element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+            {
+                if (element is System.Windows.Controls.Primitives.ButtonBase || element is System.Windows.Controls.Primitives.TextBoxBase
+                    || (element is FrameworkElement fe && fe.Cursor == System.Windows.Input.Cursors.Hand)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Opens the folder the frame shows (a file frame's shortcuts folder) in an Explorer window.</summary>
+        private void OpenInExplorer()
+        {
+            string? path = _currentFolderPath;
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return;
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller?.Errors.Add($"Opening {path} in Explorer failed: {ex.Message}");
+            }
+        }
+
         private void Window_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             _dragMovingWinddow = false;
