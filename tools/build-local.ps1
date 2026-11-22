@@ -21,4 +21,5 @@ $env:DOTNET_NOLOGO = '1'
     -p:CsWinRTGenerateProjection=false
 if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)." }
 Write-Host "Built to $((Resolve-Path $Dest).Path)\deskportals.exe"
-Write-Host 'Quit any running deskportals first: only one copy runs at a time, and it uses the same %APPDATA%\deskportals settings.'
+Write-Host 'Quit any running deskportals first: only one copy runs at a time. This build keeps its own settings next to its exe,'
+Write-Host 'but if %APPDATA%\deskportals still exists (the installed copy has not started since data moved next to the exe), its first start moves those settings here.'

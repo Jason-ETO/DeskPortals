@@ -8,9 +8,11 @@ using System.Windows.Threading;
 
 public class InstanceController
 {
-    public static readonly string DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "deskportals");
-    public static readonly string ConfigPath = Path.Combine(DataFolder, "config.json");
-    public static readonly string ShortcutsFolder = Path.Combine(DataFolder, "shortcuts");
+    private static readonly string AppDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "deskportals");
+    /// <summary>The folder of deskportals.exe, or %APPDATA%\deskportals when that folder is read-only.</summary>
+    public static string DataFolder { get; private set; } = AppDataFolder;
+    public static string ConfigPath => Path.Combine(DataFolder, "config.json");
+    public static string ShortcutsFolder => Path.Combine(DataFolder, "shortcuts");
     public AppConfig Config = new AppConfig();
     private readonly DispatcherTimer _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
     private bool _readOnly;
@@ -41,8 +43,42 @@ public class InstanceController
         LoadConfig();
     }
 
+    /// <summary>Picks the data folder and moves the data from %APPDATA%\deskportals there once.</summary>
+    private void ChooseDataFolder()
+    {
+        string exeFolder = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        string folder = DataLocation.Choose(exeFolder, AppDataFolder, IsWritable);
+        try
+        {
+            if (DataLocation.Migrate(AppDataFolder, folder, out string? cleanupError) && cleanupError != null)
+            {
+                Errors.Add(cleanupError);
+            }
+            DataFolder = folder;
+        }
+        catch (Exception ex)
+        {
+            ReportStartupProblem($"Moving the settings from {AppDataFolder} to {folder} failed: {ex.Message} " +
+                $"deskportals uses {AppDataFolder} this session and tries again at the next start.");
+        }
+    }
+
+    private static bool IsWritable(string folder)
+    {
+        try
+        {
+            using (File.Create(Path.Combine(folder, $".write-test-{Guid.NewGuid():N}"), 1, FileOptions.DeleteOnClose)) { }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private void LoadConfig()
     {
+        ChooseDataFolder();
         if (!File.Exists(ConfigPath))
         {
             try

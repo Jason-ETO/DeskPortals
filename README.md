@@ -54,8 +54,8 @@ To test a branch before CI publishes it, build it locally with the .NET 8 SDK (n
 
 ## 🛠️ Control
 
-- Settings are stored in `%APPDATA%\deskportals\config.json`.
-- `%APPDATA%\deskportals\state.json` shows the live frames, monitors and recent errors.
+- Settings are stored in `config.json` next to `deskportals.exe` (in `%APPDATA%\deskportals` when the exe's folder is read-only, for example under Program Files). Settings from older builds in `%APPDATA%\deskportals` move next to the exe at the first start.
+- `state.json` in the same folder shows the live frames, monitors and recent errors.
 - `deskportals-cli.exe` (in the same download) reads and controls the running app:
 
 ```

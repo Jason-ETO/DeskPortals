@@ -5,11 +5,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 
-/// <summary>Writes %APPDATA%\deskportals\state.json and serves deskportals-cli on \\.\pipe\deskportals.</summary>
+/// <summary>Writes state.json in the data folder (InstanceController.DataFolder) and serves deskportals-cli on \\.\pipe\deskportals.</summary>
 public class ControlService
 {
     public const string PipeName = "deskportals";
-    public static readonly string StatePath = Path.Combine(InstanceController.DataFolder, "state.json");
+    public static string StatePath => Path.Combine(InstanceController.DataFolder, "state.json");
 
     private readonly InstanceController _controller;
     private readonly DispatcherTimer _stateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
