@@ -137,7 +137,16 @@ namespace DeskPortals
         private int _folderCount = 0;
         private DateTime _lastUpdated;
         private string _folderSize;
+        private string? _shownPath;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _folderSizes = new(StringComparer.OrdinalIgnoreCase);
+        private DispatcherTimer? _reloadTimer;
         private double _itemWidth;
+
+        /// <summary>The last folder load, for state.json: how long until the items and until every icon showed.</summary>
+        public DeskPortals.Core.Control.FolderLoad? LastLoad { get; private set; }
+
+        // The first load can finish before the window knows its monitor's scaling; AdjustPosition reloads if it differs.
+        private double IconScale => _windowsScalingFactor > 0 ? _windowsScalingFactor : VisualTreeHelper.GetDpi(this).DpiScaleX;
         private double _windowsScalingFactor;
 
         public enum SortBy
@@ -185,15 +194,12 @@ namespace DeskPortals
 
 
 
-        public async Task<List<FileSystemInfo>> SortFileItemsToList(List<FileSystemInfo> fileItems, int sortBy, int folderOrder)
+        // Folder sizes come from the background pass (StartFolderSizes); the sort never waits for them.
+        public List<FileSystemInfo> SortFileItemsToList(List<FileSystemInfo> fileItems, int sortBy, int folderOrder)
         {
-            var fileItemSizes = new List<(FileSystemInfo item, long size)>();
-
-            foreach (var item in fileItems)
-            {
-                long size = await GetItemSizeAsync(item);
-                fileItemSizes.Add((item, size));
-            }
+            var fileItemSizes = fileItems
+                .Select(item => (item, size: item is FileInfo file ? file.Length : _folderSizes.GetValueOrDefault(item.FullName)))
+                .ToList();
 
             var sortOptions = new Dictionary<int, Func<List<(FileSystemInfo item, long size)>, IOrderedEnumerable<(FileSystemInfo item, long size)>>>
                 {
@@ -310,19 +316,6 @@ namespace DeskPortals
             items.AddRange(remainingFiles);
         }
 
-        private async Task<long> GetItemSizeAsync(FileSystemInfo entry, CancellationToken token = default)
-        {
-            if (entry is FileInfo fileInfo)
-            {
-                return fileInfo.Length;
-            }
-            else if (entry is DirectoryInfo directoryInfo && Instance.CheckFolderSize)
-            {
-                return await Task.Run(() => GetDirectorySize(directoryInfo, token), token);
-            }
-
-            return 0;
-        }
         private long GetDirectorySize(DirectoryInfo directory, CancellationToken token)
         {
             long size = 0;
@@ -1102,7 +1095,7 @@ namespace DeskPortals
             }
             catch { }
         }
-        public async void AdjustPosition()
+        public void AdjustPosition()
         {
             SetParent(hwnd, IntPtr.Zero);
             SetAsDesktopChild();
@@ -1117,10 +1110,7 @@ namespace DeskPortals
             if (_windowsScalingFactor != currentScale)
             {
                 _windowsScalingFactor = currentScale;
-                foreach (var item in FileItems)
-                {
-                    item.Thumbnail = await GetThumbnailAsync(item.FullPath!);
-                }
+                if (FileItems?.Count > 0) LoadFiles(_currentFolderPath);
             }
         }
 
@@ -1847,7 +1837,7 @@ namespace DeskPortals
                     missingFolderGrid.Visibility = Visibility.Hidden;
                 }
                 Debug.WriteLine($"File changed: {e.ChangeType} - {e.FullPath}");
-                LoadFiles(_currentFolderPath);
+                ScheduleReload();
             });
         }
         private void OnFileRenamed(object sender, RenamedEventArgs e)
@@ -1993,6 +1983,7 @@ namespace DeskPortals
             loadFilesCancellationToken.Dispose();
             loadFilesCancellationToken = new CancellationTokenSource();
             CancellationToken loadFiles_cts = loadFilesCancellationToken.Token;
+            var watch = Stopwatch.StartNew();
             try
             {
                 if (!Directory.Exists(path))
@@ -2011,7 +2002,7 @@ namespace DeskPortals
                     var directories = dirInfo.GetDirectories();
                     _folderCount = directories.Count();
                     _fileCount = dirInfo.GetFiles().Count().ToString();
-                    _folderSize = !Instance.CheckFolderSize ? "" : Task.Run(() => BytesToStringAsync(dirInfo.EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length))).Result; var filteredFiles = files.Cast<FileSystemInfo>()
+                    var filteredFiles = files.Cast<FileSystemInfo>()
                                 .Concat(directories)
                                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                                 .ToList();
@@ -2039,7 +2030,7 @@ namespace DeskPortals
                     }
                     _previousItemPerRow = ItemPerRow;
                 }
-                fileEntries = await SortFileItemsToList(fileEntries, (int)Instance.SortBy, Instance.FolderOrder);
+                fileEntries = SortFileItemsToList(fileEntries, (int)Instance.SortBy, Instance.FolderOrder);
 
                 if (Instance.EnableCustomItemsOrder)
                 {
@@ -2049,121 +2040,191 @@ namespace DeskPortals
                 {
                     FirstRowByLastAccessed(fileEntries, Instance.LastAccessedFiles, ItemPerRow);
                 }
-                var fileNames = new HashSet<string>(fileEntries.Select(f => f.Name));
-
-
-                await Dispatcher.InvokeAsync(async () =>
+                await IconCache.Shared.Ready;
+                if (loadFiles_cts.IsCancellationRequested)
                 {
-                    if (loadFiles_cts.IsCancellationRequested)
-                    {
-                        return;
-                    }
-                    for (int i = FileItems.Count - 1; i >= 0; i--)  // Remove item that no longer exist
-                    {
-                        if (loadFiles_cts.IsCancellationRequested)
-                        {
-                            return;
-                        }
-                        if (!fileNames.Contains(Path.GetFileName(FileItems[i].FullPath!)))
-                        {
-                            FileItems.RemoveAt(i);
-                        }
-                    }
-
-                    foreach (var entry in fileEntries)
-                    {
-                        if (loadFiles_cts.IsCancellationRequested)
-                        {
-                            return;
-                        }
-
-                        var existingItem = FileItems.FirstOrDefault(item => item.FullPath == entry.FullName);
-
-                        long size = 0;
-                        if (entry is FileInfo fileInfo)
-                            size = fileInfo.Length;
-                        else if (entry is DirectoryInfo directoryInfo && Instance.CheckFolderSize)
-                            size = await Task.Run(() => GetDirectorySize(directoryInfo, loadFiles_cts));
-                        size = size > int.MaxValue ? int.MaxValue : size;
-
-                        string displaySize = entry is FileInfo ? await BytesToStringAsync(size)
-                                                               : Instance.CheckFolderSize ? await BytesToStringAsync(size)
-                                                                                          : "";
-                        var thumbnail = await GetThumbnailAsync(entry.FullName);
-                        bool isFile = entry is FileInfo;
-                        string actualExt = isFile ? Path.GetExtension(entry.Name) : string.Empty;
-                        if (existingItem == null)
-                        {
-                            if (!string.IsNullOrEmpty(Instance.FileFilterHideRegex) &&
-                                new Regex(Instance.FileFilterHideRegex).IsMatch(entry.Name))
-                            {
-                                continue;
-                            }
-
-                            FileItems.Add(new FileItem
-                            {
-                                Name = Instance.ShowFileExtension || string.IsNullOrEmpty(actualExt)
-                                    ? entry.Name
-                                    : entry.Name.Substring(0, entry.Name.Length - actualExt.Length),
-                                FullPath = entry.FullName,
-                                IsFolder = !isFile,
-                                DateModified = entry.LastWriteTime,
-                                DateCreated = entry.CreationTime,
-                                FileType = isFile ? actualExt : string.Empty,
-                                ItemSize = (int)size,
-                                DisplaySize = displaySize,
-                                Thumbnail = thumbnail
-                            });
-                        }
-                        else
-                        {
-                            existingItem.Name = Instance.ShowFileExtension || string.IsNullOrEmpty(actualExt)
-                                    ? entry.Name
-                                    : entry.Name.Substring(0, entry.Name.Length - actualExt.Length);
-                            existingItem.FullPath = entry.FullName;
-                            existingItem.IsFolder = string.IsNullOrEmpty(Path.GetExtension(entry.FullName));
-                            existingItem.DateModified = entry.LastWriteTime;
-                            existingItem.DateCreated = entry.CreationTime;
-                            existingItem.FileType = entry is FileInfo ? entry.Extension : string.Empty;
-                            existingItem.ItemSize = (int)size;
-                            existingItem.DisplaySize = displaySize;
-                            existingItem.Thumbnail = thumbnail;
-                        }
-                    }
-                    var sortedList = FileItems.ToList();
-
-                    FileItems.Clear();
-                    foreach (var fileItem in sortedList)
-                    {
-                        if (Instance.FileFilterHideRegex != null && Instance.FileFilterHideRegex != ""
-                          && new Regex(Instance.FileFilterHideRegex).IsMatch(fileItem.Name))
-                        {
-                            continue;
-                        }
-                        FileItems.Add(fileItem);
-                    }
-                    if (Instance.EnableCustomItemsOrder)
-                    {
-                        SortCustomOrderOc(FileItems, Instance.CustomOrderFiles);
-                    }
-                    if (Instance.LastAccesedToFirstRow)
-                    {
-                        FirstRowByLastAccessed(FileItems, Instance.LastAccessedFiles, ItemPerRow);
-                    }
-                    _lastUpdated = DateTime.Now;
-                    int hiddenCount = Int32.Parse(_fileCount) - (FileItems.Count - _folderCount);
-                    if (hiddenCount > 0)
-                    {
-                        _fileCount += $" ({hiddenCount} hidden)";
-                    }
-                    SortItems();
-                    Debug.WriteLine("LOADEDDDDDDDD");
-                });
+                    return;
+                }
+                ShowEntries(path, fileEntries, watch);
             }
             catch (OperationCanceledException)
             {
                 Debug.WriteLine("LoadFiles was canceled.");
             }
+        }
+
+        /// <summary>
+        /// Shows a folder's entries in one batch (decision 2026-11-23). Items that are still there keep their object, so
+        /// selection and unchanged rows stay; cached icons show at once, the others show a generic icon until a worker
+        /// thread delivers them.
+        /// </summary>
+        private void ShowEntries(string path, List<FileSystemInfo> entries, Stopwatch watch)
+        {
+            double scale = IconScale;
+            int iconSize = (int)(Instance.IconSize * scale);
+            bool arrow = Instance.ShowShortcutArrow;
+            var hide = string.IsNullOrEmpty(Instance.FileFilterHideRegex) ? null : new Regex(Instance.FileFilterHideRegex);
+            var existing = new Dictionary<string, FileItem>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in FileItems)
+            {
+                if (item.FullPath != null) existing.TryAdd(item.FullPath, item);
+            }
+
+            var items = new List<FileItem>(entries.Count);
+            var missing = new List<(FileItem Item, string Key, string Path)>();
+            foreach (var entry in entries)
+            {
+                if (hide != null && hide.IsMatch(entry.Name))
+                {
+                    continue;
+                }
+                bool isFile = entry is FileInfo;
+                string ext = isFile ? Path.GetExtension(entry.Name) : string.Empty;
+                string name = Instance.ShowFileExtension || string.IsNullOrEmpty(ext)
+                    ? entry.Name
+                    : entry.Name.Substring(0, entry.Name.Length - ext.Length);
+                bool sizeKnown = isFile || (Instance.CheckFolderSize && _folderSizes.ContainsKey(entry.FullName));
+                long size = Math.Min(entry is FileInfo fileInfo ? fileInfo.Length : _folderSizes.GetValueOrDefault(entry.FullName), int.MaxValue);
+
+                if (!existing.TryGetValue(entry.FullName, out var item))
+                {
+                    item = new FileItem { FullPath = entry.FullName };
+                }
+                if (item.Name != name) item.Name = name;
+                item.IsFolder = !isFile;
+                item.DateModified = entry.LastWriteTime;
+                item.DateCreated = entry.CreationTime;
+                item.FileType = ext;
+                item.ItemSize = size;
+                item.DisplaySize = sizeKnown ? BytesToString(size) : "";
+
+                string key = IconCache.Shared.KeyFor(entry, iconSize, arrow);
+                item.IconKey = key;
+                if (IconCache.Shared.TryGet(key, out var icon))
+                {
+                    item.Thumbnail = icon;
+                    var shown = item;
+                    IconCache.Shared.Recheck(key, entry.FullName, iconSize, arrow, scale, changed => SetIcon(shown, key, changed));
+                }
+                else
+                {
+                    // A changed file keeps its old icon until the new one arrives.
+                    item.Thumbnail ??= IconCache.Shared.Placeholder(!isFile);
+                    missing.Add((item, key, entry.FullName));
+                }
+                items.Add(item);
+            }
+
+            // Apply the new list with as few changes as possible; another folder replaces everything at once.
+            if (!items.Any(i => existing.ContainsKey(i.FullPath!)))
+            {
+                FileItems.Clear();
+            }
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (i < FileItems.Count && ReferenceEquals(FileItems[i], items[i])) continue;
+                int at = FileItems.IndexOf(items[i]);
+                if (at >= 0) FileItems.Move(at, i);
+                else FileItems.Insert(i, items[i]);
+            }
+            while (FileItems.Count > items.Count)
+            {
+                FileItems.RemoveAt(FileItems.Count - 1);
+            }
+
+            if (path != _shownPath)
+            {
+                _folderSize = "";
+            }
+            _shownPath = path;
+            _lastUpdated = DateTime.Now;
+            int hiddenCount = Int32.Parse(_fileCount) - (FileItems.Count - _folderCount);
+            if (hiddenCount > 0)
+            {
+                _fileCount += $" ({hiddenCount} hidden)";
+            }
+
+            var load = new DeskPortals.Core.Control.FolderLoad { Folder = path, Items = items.Count, ItemsMs = watch.ElapsedMilliseconds };
+            if (missing.Count == 0) load.IconsMs = load.ItemsMs;
+            LastLoad = load;
+            MainWindow._controller?.Control?.ScheduleState();
+            int pending = missing.Count;
+            foreach (var (item, key, itemPath) in missing)
+            {
+                IconCache.Shared.Request(key, itemPath, iconSize, arrow, scale, high: true, icon => Dispatcher.BeginInvoke(() =>
+                {
+                    if (icon != null && item.IconKey == key) item.Thumbnail = icon;
+                    if (--pending == 0 && LastLoad == load)
+                    {
+                        load.IconsMs = watch.ElapsedMilliseconds;
+                        MainWindow._controller?.Control?.ScheduleState();
+                    }
+                }));
+            }
+            IconCache.Shared.Prefetch(path, iconSize, arrow, scale);
+            StartFolderSizes();
+        }
+
+        private void SetIcon(FileItem item, string key, BitmapSource? icon)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (icon != null && item.IconKey == key) item.Thumbnail = icon;
+            });
+        }
+
+        /// <summary>Folder sizes are worked out in the background after the items show, and only in Details view.</summary>
+        private void StartFolderSizes()
+        {
+            if (!Instance.CheckFolderSize || Instance.ShowInGrid || _shownPath == null || FileItems == null) return;
+            string path = _shownPath;
+            var folders = FileItems.Where(i => i.IsFolder && i.FullPath != null).ToList();
+            var token = loadFilesCancellationToken.Token;
+            Task.Run(() =>
+            {
+                long total = 0;
+                try
+                {
+                    total = new DirectoryInfo(path).EnumerateFiles().Sum(f => f.Length);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex.Message);
+                }
+                foreach (var item in folders)
+                {
+                    long size = GetDirectorySize(new DirectoryInfo(item.FullPath!), token);
+                    if (token.IsCancellationRequested) return;
+                    _folderSizes[item.FullPath!] = size;
+                    total += size;
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        item.ItemSize = Math.Min(size, int.MaxValue);
+                        item.DisplaySize = BytesToString(size);
+                    });
+                }
+                Dispatcher.BeginInvoke(() =>
+                {
+                    _folderSize = BytesToString(total);
+                    if (Instance.SortBy == (int)SortBy.ItemSizeAsc || Instance.SortBy == (int)SortBy.ItemSizeDesc) SortItems();
+                });
+            });
+        }
+
+        /// <summary>File changes come in bursts (one save is several events); reload once they settle.</summary>
+        private void ScheduleReload()
+        {
+            if (_reloadTimer == null)
+            {
+                _reloadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+                _reloadTimer.Tick += (_, _) =>
+                {
+                    _reloadTimer.Stop();
+                    LoadFiles(_currentFolderPath);
+                };
+            }
+            _reloadTimer.Stop();
+            _reloadTimer.Start();
         }
         public void TitleBarIconsFadeAnimation(bool show)
         {
@@ -2254,7 +2315,6 @@ namespace DeskPortals
             Search.Margin = PathToBackButton.Visibility == Visibility.Visible ?
                             new Thickness(PathToBackButton.Width + 4, 0, 0, 0) : new Thickness(0, 0, 0, 0);
             InitializeFileWatchers();
-            FileItems.Clear();
             LoadFiles(path);
             UpdateTitle();
         }
@@ -3021,223 +3081,17 @@ namespace DeskPortals
             }
         }
 
-        public BitmapSource? GetThumbnail(string filePath, int size)
+        private Task<BitmapSource?> GetThumbnailAsync(string path)
         {
-            try
-            {
-                ShellObject shellObject = ShellObject.FromParsingName(filePath);
-                ShellThumbnail shellThumbnail = shellObject.Thumbnail;
-                shellThumbnail.CurrentSize = new System.Windows.Size(size, size);
-                BitmapSource thumbnail = shellThumbnail.BitmapSource;
-                thumbnail.Freeze();
-                return thumbnail;
-            }
-            catch
-            {
-                return null;
-            }
+            var done = new TaskCompletionSource<BitmapSource?>();
+            FileSystemInfo entry = Directory.Exists(path) ? new DirectoryInfo(path) : new FileInfo(path);
+            int iconSize = (int)(Instance.IconSize * IconScale);
+            string key = IconCache.Shared.KeyFor(entry, iconSize, Instance.ShowShortcutArrow);
+            if (IconCache.Shared.TryGet(key, out var icon)) return Task.FromResult(icon);
+            IconCache.Shared.Request(key, path, iconSize, Instance.ShowShortcutArrow, IconScale, high: true, result => done.TrySetResult(result));
+            return done.Task;
         }
 
-        private async Task<BitmapSource?> GetThumbnailAsync(string path)
-        {
-            return await Task.Run(async () =>
-            {
-                if (string.IsNullOrWhiteSpace(path) || (!File.Exists(path) && !Directory.Exists(path)))
-                {
-                    Console.WriteLine("Invalid path: " + path);
-                    return null;
-                }
-                IntPtr hBitmap = IntPtr.Zero;
-                BitmapSource? thumbnail = null;
-                int iconSize = (int)(Instance.IconSize * _windowsScalingFactor);
-                if (Path.GetExtension(path).ToLower() == ".svg")
-                {
-                    try
-                    {
-                        thumbnail = await LoadSvgThumbnailAsync(path, iconSize);
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.WriteLine(e);
-                    }
-                    return thumbnail;
-                }
-                string ext = Path.GetExtension(path).ToLowerInvariant();
-                bool isLink = ext == ".lnk" || ext == ".url";
-
-                if (isLink)
-                {
-                    try
-                    {
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            thumbnail = GetThumbnail(path, iconSize);
-                        });
-                        if (Instance.ShowShortcutArrow)
-                        {
-                            return Application.Current.Dispatcher.Invoke(() =>
-                            {
-                                IntPtr[] overlayIcons = new IntPtr[1];
-                                int overlayExtracted = ExtractIconEx(
-                                    Environment.SystemDirectory + "\\shell32.dll",
-                                    29,
-                                    overlayIcons,
-                                    null,
-                                    1);
-
-                                if (overlayExtracted > 0 && overlayIcons[0] != IntPtr.Zero)
-                                {
-                                    var overlay = Imaging.CreateBitmapSourceFromHIcon(
-                                                  overlayIcons[0],
-                                                  Int32Rect.Empty,
-                                                  BitmapSizeOptions.FromEmptyOptions());
-                                    DestroyIcon(overlayIcons[0]);
-
-                                    var visual = new DrawingVisual();
-                                    using (var dc = visual.RenderOpen())
-                                    {
-                                        Debug.WriteLine("iconsize: " + iconSize);
-                                        double scale = iconSize / Math.Max(thumbnail.PixelWidth, thumbnail.PixelHeight);
-                                        double thumbnailWidth = thumbnail.PixelWidth * scale;
-                                        double thumbnailHeight = thumbnail.PixelHeight * scale;
-
-                                        double thumbnailX = (iconSize - thumbnailWidth) / 2.0;
-                                        double thumbnailY = (iconSize - thumbnailHeight) / 2.0;
-
-                                        dc.DrawImage(
-                                            thumbnail,
-                                            new Rect(
-                                                thumbnailX,
-                                                thumbnailY,
-                                                thumbnailWidth,
-                                                thumbnailHeight)
-                                        );
-                                        double overlayScale = (iconSize < 32 ? iconSize / 32.0 : 1.0);
-                                        if (_windowsScalingFactor != 1.0)
-                                        {
-                                            overlayScale *= (1 / _windowsScalingFactor);
-                                        }
-                                        if (overlayScale != 1.0)
-                                        {
-                                            overlay = new TransformedBitmap(overlay, new ScaleTransform(overlayScale, overlayScale));
-                                            overlay.Freeze();
-                                        }
-                                        double overlayX = thumbnailX;
-                                        double overlayY = thumbnailY + thumbnailHeight - overlay.PixelHeight;
-                                        dc.DrawImage(overlay,
-                                            new Rect(
-                                            overlayX,
-                                            overlayY,
-                                            overlay.PixelWidth,
-                                            overlay.PixelHeight)
-                                        );
-                                    }
-
-                                    var rtb = new RenderTargetBitmap(
-                                        iconSize,
-                                        iconSize,
-                                        thumbnail.DpiX,
-                                        thumbnail.DpiY,
-                                        PixelFormats.Pbgra32);
-                                    rtb.Render(visual);
-                                    rtb.Freeze();
-                                    return rtb;
-                                }
-                                return thumbnail;
-                            });
-                        }
-                        return thumbnail;
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.WriteLine(e);
-                    }
-                }
-                else
-                {
-                    try
-                    {
-                        int attempt = 0;
-                        while (attempt < 3 && thumbnail == null)
-                        {
-                            ShellObject? shellObj = null;
-                            shellObj = Directory.Exists(path) ? ShellObject.FromParsingName(path) : ShellFile.FromFilePath(path);
-                            if (shellObj != null)
-                            {
-                                try
-                                {
-                                    Application.Current.Dispatcher.Invoke(() =>
-                                    {
-                                        thumbnail = GetThumbnail(path, iconSize);
-                                    });
-                                    if (thumbnail != null)
-                                    {
-                                        return thumbnail;
-                                    }
-                                }
-                                catch (Exception ex)
-                                {
-                                    Debug.WriteLine("Failed to fetch thumbnail:" + ex.Message);
-                                }
-                                finally
-                                {
-                                    shellObj?.Dispose();
-                                }
-                            }
-                            attempt++;
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.WriteLine(e);
-                    }
-                }
-                if (thumbnail != null)
-                {
-                    return thumbnail;
-                }
-
-                Debug.WriteLine("Failed to retrieve thumbnail after 3 attempts.");
-                return null;
-            });
-        }
-
-
-
-        private async Task<BitmapSource?> LoadSvgThumbnailAsync(string path, int iconSize)
-        {
-            try
-            {
-                var svgDocument = Svg.SvgDocument.Open(path);
-
-                using (var bitmap = svgDocument.Draw(iconSize, iconSize))
-                {
-                    using (var ms = new MemoryStream())
-                    {
-                        bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
-                        ms.Seek(0, SeekOrigin.Begin);
-
-                        BitmapImage bitmapImage = null;
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            bitmapImage = new BitmapImage();
-                            bitmapImage.BeginInit();
-                            bitmapImage.StreamSource = ms;
-                            bitmapImage.DecodePixelWidth = 64;
-                            bitmapImage.DecodePixelHeight = 64;
-                            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-                            bitmapImage.EndInit();
-                        });
-                        return bitmapImage;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Failed to load SVG thumbnail: {ex.Message}");
-                return null;
-            }
-        }
         public async Task<BitmapSource?> LoadUrlIconAsync(string path)
         {
             try
@@ -3655,7 +3509,7 @@ namespace DeskPortals
             menu.AddSeparator();
             menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
             menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
-            if (Instance.CheckFolderSize)
+            if (Instance.CheckFolderSize && !string.IsNullOrEmpty(_folderSize))   // known once Details view worked it out
             {
                 menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
             }
@@ -3783,6 +3637,7 @@ namespace DeskPortals
             // List fills columns top to bottom, so it scrolls sideways like Explorer's.
             scrollViewer.VerticalScrollBarVisibility = list ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
             scrollViewer.HorizontalScrollBarVisibility = list ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            StartFolderSizes();
         }
 
         private void ListView_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -3813,9 +3668,8 @@ namespace DeskPortals
             KeepWindowBehind();
             Debug.WriteLine("Window_StateChanged hide");
         }
-        public Task<string> BytesToStringAsync(long byteCount)
+        public static string BytesToString(long byteCount)
         {
-            return Task.Run(() =>
             {
                 double kilobytes = byteCount / 1024.0;
                 string formattedKilobytes;
@@ -3835,7 +3689,7 @@ namespace DeskPortals
                     }
                 }
                 return formattedKilobytes + " KB";
-            });
+            }
         }
 
         private void FileListView_PreviewMouseUp(object sender, MouseButtonEventArgs e)
@@ -4028,7 +3882,6 @@ namespace DeskPortals
                 ? Visibility.Collapsed : Visibility.Visible;
             Search.Margin = PathToBackButton.Visibility == Visibility.Visible ?
                    new Thickness(PathToBackButton.Width + 4, 0, 0, 0) : new Thickness(0, 0, 0, 0);
-            FileItems.Clear();
             LoadFiles(parentPath!);
             _currentFolderPath = parentPath!;
             InitializeFileWatchers();

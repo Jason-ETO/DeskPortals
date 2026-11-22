@@ -23,12 +23,47 @@ namespace DeskPortals.Core
         private string? _displayName;
         private string? _name;
         public string? FullPath { get; set; }
-        public BitmapSource? Thumbnail { get; set; }
+        private BitmapSource? _thumbnail;
+        private long _itemSize;
+        private string _displaySize = "";
+
+        /// <summary>Icon cache key of the icon this item should show (IconCache); the icon arrives later on a miss.</summary>
+        public string? IconKey { get; set; }
+
+        // Icons and folder sizes arrive after the item is shown, so they notify.
+        public BitmapSource? Thumbnail
+        {
+            get => _thumbnail;
+            set
+            {
+                if (_thumbnail == value) return;
+                _thumbnail = value;
+                OnPropertyChanged(nameof(Thumbnail));
+            }
+        }
         public DateTime DateModified { get; set; }
         public DateTime DateCreated { get; set; }
         public string? FileType { get; set; }
-        public long ItemSize { get; set; }
-        public string DisplaySize { get; set; }
+        public long ItemSize
+        {
+            get => _itemSize;
+            set
+            {
+                if (_itemSize == value) return;
+                _itemSize = value;
+                OnPropertyChanged(nameof(ItemSize));
+            }
+        }
+        public string DisplaySize
+        {
+            get => _displaySize;
+            set
+            {
+                if (_displaySize == value) return;
+                _displaySize = value;
+                OnPropertyChanged(nameof(DisplaySize));
+            }
+        }
 
         public string Name
         {

@@ -1,6 +1,6 @@
 namespace DeskPortals.Core.Control;
 
-/// <summary>Contents of %APPDATA%\deskportals\state.json and of the CLI "state" command.</summary>
+/// <summary>Contents of state.json (in the data folder) and of the CLI "state" command.</summary>
 public sealed class StateSnapshot
 {
     public int SchemaVersion { get; set; } = 1;
@@ -51,6 +51,22 @@ public sealed class FrameState
     public double Height { get; set; }
     public bool Locked { get; set; }
     public bool Minimized { get; set; }
+
+    /// <summary>The last time the frame showed a folder; null until the first load.</summary>
+    public FolderLoad? LastLoad { get; set; }
+}
+
+/// <summary>How long a folder took to show, from the start of the load.</summary>
+public sealed class FolderLoad
+{
+    public string Folder { get; set; } = "";
+    public int Items { get; set; }
+
+    /// <summary>Until every item was shown (cached icons or a generic one).</summary>
+    public long ItemsMs { get; set; }
+
+    /// <summary>Until every icon was shown; null while icons are still loading.</summary>
+    public long? IconsMs { get; set; }
 }
 
 /// <summary>Bounds and work area are in physical pixels.</summary>

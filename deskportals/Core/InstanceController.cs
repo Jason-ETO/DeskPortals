@@ -61,6 +61,7 @@ public class InstanceController
             ReportStartupProblem($"Moving the settings from {AppDataFolder} to {folder} failed: {ex.Message} " +
                 $"deskportals uses {AppDataFolder} this session and tries again at the next start.");
         }
+        DeskPortals.Util.IconCache.Shared.Open(DataFolder);
     }
 
     private static bool IsWritable(string folder)

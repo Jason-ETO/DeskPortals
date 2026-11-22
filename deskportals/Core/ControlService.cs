@@ -112,6 +112,7 @@ public class ControlService
                 Height = i.Height,
                 Locked = i.IsLocked,
                 Minimized = i.Minimized,
+                LastLoad = window.LastLoad,
             });
         }
         foreach (var m in monitors)

@@ -54,7 +54,7 @@ function Get-Frame($state, $name) { $state.frames | Where-Object { $_.name -eq $
 function Near($a, $b) { [math]::Abs([double]$a - [double]$b) -le 1 }
 
 # --- Seed DeskFrame settings: one folder frame, one file frame, defaults, autostart entry ---
-foreach ($item in 'config.json', 'state.json', 'shortcuts') { Remove-Item (Join-Path $data $item) -Recurse -Force -ErrorAction SilentlyContinue }
+foreach ($item in 'config.json', 'state.json', 'shortcuts', 'iconcache.bin') { Remove-Item (Join-Path $data $item) -Recurse -Force -ErrorAction SilentlyContinue }
 Remove-Item $appData -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $regRoot -Recurse -Force -ErrorAction SilentlyContinue
 $docs = Join-Path $env:RUNNER_TEMP 'smoke-docs'
@@ -94,6 +94,12 @@ try {
     Check ($state.errors.Count -eq 0) "state: no errors ($(($state.errors | ForEach-Object { $_.message }) -join ' | '))"
     $docsId = (Get-Frame $state 'Docs').id
 
+    # Folder load times (decision 2026-11-23): items first, then every icon from the worker threads.
+    $deadline = (Get-Date).AddSeconds(10)
+    do { $load = (Get-Frame (Get-State) 'Docs').lastLoad; if ($null -ne $load.iconsMs) { break }; Start-Sleep -Milliseconds 200 } while ((Get-Date) -lt $deadline)
+    Check ($null -ne $load -and $load.items -eq 1) "state: lastLoad lists 1 item (got $($load.items))"
+    Check ($null -ne $load.iconsMs -and $load.iconsMs -ge $load.itemsMs) "state: all icons loaded (items $($load.itemsMs) ms, icons $($load.iconsMs) ms)"
+
     Check (Test-Path $configPath) 'config.json written'
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
     Check ($config.frames.Count -eq 2) 'config.json: 2 frames'
@@ -115,6 +121,11 @@ try {
     Check ((Invoke-Cli frame lock Docs) -eq 1) 'cli: write command refused while off'
     $text = & $cli state 2>&1 | Out-String
     Check ($text -match 'Docs') 'cli: text output lists frames'
+    # The icon cache is written 3 s after new icons arrive.
+    $cachePath = Join-Path $data 'iconcache.bin'
+    $deadline = (Get-Date).AddSeconds(10)
+    while (-not (Test-Path $cachePath) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+    Check (Test-Path $cachePath) 'icon cache written next to the exe'
     Stop-App $app
 
     # --- Run 2: settings load from config.json; write commands enabled ---
