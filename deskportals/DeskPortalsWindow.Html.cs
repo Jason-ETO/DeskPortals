@@ -263,6 +263,17 @@ namespace DeskPortals
             UpdateTitle();
         }
 
+        /// <summary>
+        /// A click in the page gives it the keyboard. The click goes to WebView2's own window, so the frame's
+        /// Window_PreviewMouseDown (TakeKeyboard) does not see it; the frame hears of it through WM_PARENTNOTIFY.
+        /// </summary>
+        private void FocusPage()
+        {
+            if (_webView == null) return;
+            TakeKeyboard();
+            _webView.Focus();
+        }
+
         private void HtmlGoBack()
         {
             if (Page?.CanGoBack == true) Page.GoBack();
