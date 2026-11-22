@@ -1558,7 +1558,9 @@ namespace DeskPortals.Util
                 m_hookType,
                 m_filterFunc,
                 IntPtr.Zero,
-                Thread.CurrentThread.ManagedThreadId); // (int)AppDomain.GetCurrentThreadId());
+                // The Win32 thread id: a managed thread id is a different number, so the hook never saw the
+                // menu messages and submenus filled on open (New, Send to) stayed empty.
+                (int)GetCurrentThreadId());
         }
         // ************************************************************************
 
@@ -1572,6 +1574,9 @@ namespace DeskPortals.Util
 
 
         #region Win32 Imports
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
         // ************************************************************************
         // Win32: SetWindowsHookEx()
         [DllImport("user32.dll")]
