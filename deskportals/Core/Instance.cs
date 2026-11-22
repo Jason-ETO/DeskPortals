@@ -11,6 +11,10 @@ public class Instance : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public Guid Id { get; set; } = Guid.NewGuid();
 
+    // FrameKind.Folder or FrameKind.Html (a web page instead of a folder, see DeskPortalsWindow.Html.cs).
+    public string Kind { get; set; } = FrameKind.Folder;
+    public bool IsHtml => Kind == FrameKind.Html;
+
     // Monitor the frame belongs to and its offset from that monitor's work area (DIPs of that monitor).
     // Set by MonitorService; plain properties, so the setter does not save. Parked is not stored.
     public MonitorRef? MonitorAssignment { get; set; }
@@ -262,6 +266,46 @@ public class Instance : INotifyPropertyChanged
             {
                 _folder = value;
                 OnPropertyChanged(nameof(Folder), value);
+            }
+        }
+    }
+    // HTML frames: the file or URL to open, and the last page shown (kept only with RememberLastPage).
+    private string? _source;
+    private bool _rememberLastPage;
+    private string? _lastPage;
+    public string? Source
+    {
+        get => _source;
+        set
+        {
+            if (_source != value)
+            {
+                _source = value;
+                OnPropertyChanged(nameof(Source), value ?? "");
+            }
+        }
+    }
+    public bool RememberLastPage
+    {
+        get => _rememberLastPage;
+        set
+        {
+            if (_rememberLastPage != value)
+            {
+                _rememberLastPage = value;
+                OnPropertyChanged(nameof(RememberLastPage), value.ToString());
+            }
+        }
+    }
+    public string? LastPage
+    {
+        get => _lastPage;
+        set
+        {
+            if (_lastPage != value)
+            {
+                _lastPage = value;
+                OnPropertyChanged(nameof(LastPage), value ?? "");
             }
         }
     }
@@ -758,6 +802,10 @@ public class Instance : INotifyPropertyChanged
     {
         var i = new Instance("", false);
         i.Id = c.Id;
+        i.Kind = c.Kind;
+        i._source = c.Source;
+        i._rememberLastPage = c.RememberLastPage;
+        i._lastPage = c.LastPage;
         i.MonitorAssignment = c.Monitor;
         i.OffsetX = c.OffsetX;
         i.OffsetY = c.OffsetY;
@@ -814,6 +862,10 @@ public class Instance : INotifyPropertyChanged
     public FrameConfig ToConfig() => new FrameConfig
     {
         Id = Id,
+        Kind = Kind,
+        Source = _source,
+        RememberLastPage = _rememberLastPage,
+        LastPage = _lastPage,
         Monitor = MonitorAssignment,
         OffsetX = OffsetX,
         OffsetY = OffsetY,

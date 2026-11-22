@@ -48,6 +48,10 @@ jobs:
         shell: powershell
         run: ./ci/ui-check.ps1 -PublishDir publish
 
+      - name: HTML frame checks (WebView2 page, keyboard, links, reload, menu)
+        shell: powershell
+        run: ./ci/html-check.ps1 -PublishDir publish
+
       # Builds are shared as files on one 'latest' prerelease, not as artifacts: artifact storage is
       # counted in GB-hours over the billing month and ran out. PR runs upload nothing.
       - name: Publish master build as the 'latest' prerelease
