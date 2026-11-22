@@ -189,3 +189,7 @@ Goal: everything you do with files in a frame works as in a File Explorer folder
 
 - Double-clicking a frame's title bar opens the folder it shows (a subfolder after opening one; a file frame's shortcuts folder) in Explorer. Double-click no longer minimizes; the chevron does. Double-clicks on the title bar's own controls (Back, chevron, search box) are ignored.
 - The ~1 s delay of a right-click on empty space comes from AMD Software's menu extension (atiacm64.dll, CLSID {5E2121EE-0300-11D4-8D3B-444553540000}): its QueryContextMenu takes ~1 s every time; all other extensions together take under 0.1 s. Not fixed in code: Jason disables it himself if wanted (Shell Extensions Blocked key in HKCU).
+
+## Custom item order removed (2026-11-23)
+
+- Sort by > Custom (Enabled, Delete) is removed: no custom order can be made since Alt + drag went (2026-11-18), and Jason's frames had none saved. Frames no longer apply a saved custom order; `enableCustomItemsOrder` and `customOrderFiles` stay in config.json but are ignored. The unused reorder code (move bar, MoveItemToPosition) is gone too.

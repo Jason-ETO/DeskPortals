@@ -89,7 +89,6 @@ namespace DeskPortals
         private FileItem? _focusItem;
         // The frame's own undo (decision 2026-11-19): each entry reverses one rename, new folder or paste.
         private readonly Stack<Action> _undo = new();
-        private FileItem _draggedItem;
         private FileItem _itemUnderCursor;
         private FileItem _itemCurrentlyRenaming;
         string _dropIntoFolderPath;
@@ -97,7 +96,6 @@ namespace DeskPortals
         private bool _isRenaming = true;
         private bool _isTopmost = false;
         private bool _isRenamingFromContextMenu = false;
-        private bool _canChangeItemPosition = false;
         private bool _bringForwardForMove = false;
         private bool _isDragging = false;
         private bool _mouseIsOver;
@@ -228,65 +226,6 @@ namespace DeskPortals
 
             return sortedFileInfos;
         }
-        public void SortCustomOrder(List<FileSystemInfo> items, List<Tuple<string, string>> customOrderedItems)
-        {
-            if (items == null || items.Count == 0 || customOrderedItems == null || customOrderedItems.Count == 0)
-            {
-                return;
-            }
-            foreach (var t in customOrderedItems)
-            {
-                string fileId = t.Item1;
-                if (!int.TryParse(t.Item2, out int targetIndex))
-                {
-                    continue;
-                }
-                var itemToMove = items.FirstOrDefault(f => GetFileId(f.FullName!).ToString() == fileId);
-
-                if (itemToMove == null)
-                {
-                    continue;
-                }
-
-                int currentIndex = items.IndexOf(itemToMove);
-
-                if (currentIndex == targetIndex)
-                {
-                    continue;
-                }
-                if (targetIndex < 0 || targetIndex >= items.Count)
-                {
-                    continue;
-                }
-                items.RemoveAt(currentIndex);
-                items.Insert(targetIndex, itemToMove);
-            }
-        }
-
-
-        public void SortCustomOrderOc(ObservableCollection<FileItem> items, List<Tuple<string, string>> customOrderedItems)
-        {
-
-            if (items == null || items.Count == 0 || customOrderedItems == null || customOrderedItems.Count == 0)
-            {
-                return;
-            }
-            foreach (var t in customOrderedItems)
-            {
-                string fileId = t.Item1;
-                if (!int.TryParse(t.Item2, out int targetIndex)) continue;
-
-                var itemToMove = items.FirstOrDefault(f => GetFileId(f.FullPath!).ToString() == fileId);
-                if (itemToMove == null) continue;
-
-                int currentIndex = items.IndexOf(itemToMove);
-                if (currentIndex != targetIndex && targetIndex >= 0 && targetIndex < items.Count)
-                {
-                    items.Move(currentIndex, targetIndex);
-                }
-            }
-        }
-
         public void FirstRowByLastAccessed(List<FileSystemInfo> items, List<string> lastAccessedFileIds, int topN)
         {
             if (items == null || items.Count == 0 || lastAccessedFileIds == null || lastAccessedFileIds.Count == 0 || topN <= 0)
@@ -2060,10 +1999,6 @@ namespace DeskPortals
                 }
                 fileEntries = SortFileItemsToList(fileEntries, (int)Instance.SortBy, Instance.FolderOrder);
 
-                if (Instance.EnableCustomItemsOrder)
-                {
-                    SortCustomOrder(fileEntries, Instance.CustomOrderFiles);
-                }
                 if (Instance.LastAccesedToFirstRow)
                 {
                     FirstRowByLastAccessed(fileEntries, Instance.LastAccessedFiles, ItemPerRow);
@@ -2276,10 +2211,6 @@ namespace DeskPortals
         {
             var sortedList = SortFileItems(FileItems, (int)Instance.SortBy, Instance.FolderOrder);
 
-            if (Instance.EnableCustomItemsOrder)
-            {
-                SortCustomOrderOc(sortedList, Instance.CustomOrderFiles);
-            }
             if (Instance.LastAccesedToFirstRow)
             {
                 FirstRowByLastAccessed(sortedList, Instance.LastAccessedFiles, ItemPerRow);
@@ -2428,40 +2359,6 @@ namespace DeskPortals
                 scm.ShowContextMenu(windowHelper.Handle, files, drawingPoint, items.Count > 1 || clickedFileItem.FullPath! == _currentFolderPath);
             }
         }
-        private void MoveItemToPosition()
-        {
-            if (_itemUnderCursor == null || _draggedItem == null)
-            {
-                return;
-            }
-            _canChangeItemPosition = false;
-            if (_draggedItem != _itemUnderCursor)
-            {
-                try
-                {
-                    int fromIndex = FileItems.IndexOf(_draggedItem);
-                    int toIndex = FileItems.IndexOf(_itemUnderCursor);
-                    FileItems.Move(fromIndex, toIndex);
-                    _itemUnderCursor.IsMoveBarVisible = false;
-                    _draggedItem.IsSelected = false;
-                    _itemUnderCursor.Background = Brushes.Transparent;
-                    AddToCustomOrder(_draggedItem.FullPath!, toIndex);
-                }
-                catch
-                {
-                    Debug.WriteLine("Failed to swap items");
-                }
-            }
-        }
-        private void AddToCustomOrder(string path, int index)
-        {
-            var fileId = GetFileId(path).ToString();
-            var newList = new List<Tuple<string, string>>(Instance.CustomOrderFiles);
-            newList.RemoveAll(t => t.Item1 == fileId);
-            newList.Add(new Tuple<string, string>(fileId, index.ToString()));
-            Instance.CustomOrderFiles = newList;
-        }
-
         private void Window_Drop(object sender, DragEventArgs e)
         {
             _dragdropIntoFolder = false;
@@ -2473,11 +2370,6 @@ namespace DeskPortals
             });
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
-                if (_canChangeItemPosition)
-                {
-                    MoveItemToPosition();
-                    return;
-                }
                 string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
                 // A folder frame takes drops by Explorer's rules (decision 2026-11-19). Empty, File and
                 // missing-folder frames keep their own handling below.
@@ -2602,7 +2494,7 @@ namespace DeskPortals
         /// <summary>Shows the drop's effect in the cursor: move or copy by Explorer's rules.</summary>
         private void Window_DragOver(object sender, DragEventArgs e)
         {
-            if (_canChangeItemPosition || !e.Data.GetDataPresent(DataFormats.FileDrop) || !IsExplorerDropTarget()) return;
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop) || !IsExplorerDropTarget()) return;
             _rightDrag = (e.KeyStates & DragDropKeyStates.RightMouseButton) != 0;
             var files = (string[])e.Data.GetData(DataFormats.FileDrop);
             string dest = DropFolder();
@@ -3040,19 +2932,7 @@ namespace DeskPortals
             if (sender is Border border && border.DataContext is FileItem fileItem)
             {
                 _itemUnderCursor = fileItem;
-                _canChangeItemPosition = false; // Alt + drag reordering was removed (decision 2026-11-18)
-
-                if (_canChangeItemPosition && _isDragging && !fileItem.IsSelected)
-                {
-                    fileItem.Background = (fileItem.IsSelected ? FileItem.SelectedHoverBrush : FileItem.HoverBrush);
-
-                    fileItem.IsMoveBarVisible = true;
-                }
-                else
-                {
-                    fileItem.IsMoveBarVisible = false;
-                }
-                if (_dragdropIntoFolder && fileItem.IsFolder && !_canChangeItemPosition)
+                if (_dragdropIntoFolder && fileItem.IsFolder)
                 {
                     _dropIntoFolderPath = fileItem.FullPath + "\\";
                     if (showFolderInGrid.Visibility == Visibility.Visible)
@@ -3092,7 +2972,6 @@ namespace DeskPortals
                     fileItem.IsRenaming = false;
                     _isRenaming = false;
                 }
-                fileItem.IsMoveBarVisible = false;
                 _dropIntoFolderPath = "";
                 if (!fileItem.IsSelected)
                 {
@@ -3575,17 +3454,6 @@ namespace DeskPortals
         private void AddSortMenu(NativeMenu parent)
         {
             var sortBy = parent.AddSubmenu(Lang.TitleBarContextMenu_Sortby);
-            var customOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_CustomItemOrder);
-            customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable, () =>
-            {
-                Instance.EnableCustomItemsOrder = !Instance.EnableCustomItemsOrder;
-                SortItems();
-            }, Instance.EnableCustomItemsOrder);
-            customOrder.Add(Lang.TitleBarContextMenu_CustomItemOrder_DeleteOrder, () =>
-            {
-                Instance.CustomOrderFiles = null;
-                SortItems();
-            });
             var folderOrder = sortBy.AddSubmenu(Lang.TitleBarContextMenu_Sortby_FolderOrder);
             folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_None, Instance.FolderOrder == 0, () => { Instance.FolderOrder = 0; SortItems(); });
             folderOrder.AddRadio(Lang.TitleBarContextMenu_Sortby_FolderIder_First, Instance.FolderOrder == 1, () => { Instance.FolderOrder = 1; SortItems(); });
