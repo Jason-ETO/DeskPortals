@@ -1,0 +1,36 @@
+# Testing on Jason's PC
+
+Read this before building, testing or merging deskportals from Jason's PC. Add new environment facts here at once; they cost the most rediscovery.
+
+## Never
+
+- Never run `ci/smoke-test.ps1` locally: it deletes the app data and `HKCU\SOFTWARE\DeskFrame`.
+- Never edit Jason's real config.json while his app runs, and never start his copy from a session; ask Jason to restart it.
+
+## The PC
+
+- Tools: the .NET runtime and a private .NET 8 SDK in `D:\Desktop\deskportals-win-x64\dotnet`. No Visual Studio, no MSBuild, no `gh`.
+- GitHub: create, merge and delete PRs through the GitHub API with the token from `git credential fill` (Jason approved this). The repo deletes head branches on merge; delete a branch only after the merge result says merged. Force-push is blocked: merge, do not rebase.
+- Jason's copy runs from `D:\Desktop\deskportals-win-x64`, so its config.json and state.json are readable there. `deskportals-cli state` reads the running app through the pipe.
+- The Claude desktop app is MSIX-packaged: every process it starts (Bash, PowerShell, terminal tabs) sees a redirected copy of `%APPDATA%`. Data on D: is not redirected. Starting programs through explorer.exe to escape is blocked by auto mode.
+- The desktop app does not run status lines; only the `claude` CLI does.
+- Monitors vary: usually the laptop panel (LEN-4094) is primary with L24-4C (LEN-67DD) above-left at -396,-1080, so the desktop origin is not 0,0; sometimes only L24-4C runs, at 0,0. Read the monitors from `deskportals-cli state` before any scripted drag or screenshot. The laptop runs at 125% when alone.
+- Frames are children of SHELLDLL_DefView, not top-level windows; check placement with screenshots after Show desktop. Check positions in state.json first; take a cropped screenshot only when the numbers look wrong or the check is visual.
+
+## Build and run
+
+- Release build: `tools/build-local.ps1 -Dest <folder>`. It cannot run next to Jason's app (single-instance mutex).
+- Debug build, runs next to Jason's app (no mutex): `dotnet build deskportals\deskportals.csproj -c Debug -o <folder> -p:CsWinRTGenerateProjection=false`.
+- A build in a fresh folder takes over `%APPDATA%\deskportals` if it still exists: put a config.json with one test frame in the build folder first.
+- Every start rewrites the Run key value `deskportals`. After a test run, set it back to `D:\Desktop\deskportals-win-x64\deskportals.exe`.
+- Unit tests: `dotnet test deskportals.Core.Tests` with the SDK above.
+
+## UI checks locally
+
+`ci/ui-check.ps1` runs against a local build: back up the config, write one frame "Docs" pointing at `<scratch>\runner\smoke-docs` (with a.txt inside), set `$env:RUNNER_TEMP=<scratch>\runner`, copy deskportals-cli.exe into the build folder, run it, then restore the config. Its tray check fails locally only (taskbar).
+
+## Tips
+
+- Python in Bash heredocs turns `\a`, `\b`, `\t` in Windows paths into control characters. Write scripts with the Write tool and use raw strings or chr(92).
+- To time shell context menus, a standalone PowerShell Add-Type script that times each handler's QueryContextMenu works well.
+- Folder loads (2026-11-23): a reload in a running frame takes 1-6 ms; the first load at app start ~300 ms, mostly the UI thread building windows. `lastLoad` in state.json keeps the startup load until the frame loads again.
