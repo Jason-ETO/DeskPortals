@@ -155,11 +155,6 @@
             MouseEnter="FileItem_MouseEnter" MouseLeave="FileItem_MouseLeave"
             BorderThickness="1" MouseRightButtonDown="FileItem_RightClick">
                 <Grid>
-                    <Rectangle x:Name="MoveBar"
-                               Visibility="{Binding IsMoveBarVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
-                               Height="auto" Margin="-4,10,0,10" Width="3" 
-                               Fill="{Binding ElementName=title, Path=Foreground}" 
-                               HorizontalAlignment="Left" RadiusX="3" RadiusY="3"/>
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                         <Image Margin="5" Source="{Binding Thumbnail}" 
                            SnapsToDevicePixels="True"

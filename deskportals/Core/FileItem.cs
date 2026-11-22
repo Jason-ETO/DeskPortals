@@ -12,7 +12,6 @@ namespace DeskPortals.Core
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        private bool _isMoveBarVisible;
         private bool _isSelected;
         private bool _isRenaming = false;
         public bool IsNotRenaming => !_isRenaming;
@@ -84,18 +83,6 @@ namespace DeskPortals.Core
                 _isRenaming = value;
                 OnPropertyChanged(nameof(IsRenaming));
                 OnPropertyChanged(nameof(IsNotRenaming));
-            }
-        }
-        public bool IsMoveBarVisible
-        {
-            get => _isMoveBarVisible;
-            set
-            {
-                if (_isMoveBarVisible != value)
-                {
-                    _isMoveBarVisible = value;
-                    OnPropertyChanged(nameof(IsMoveBarVisible));
-                }
             }
         }
         public string DisplayName
