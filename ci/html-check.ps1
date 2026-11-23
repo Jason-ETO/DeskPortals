@@ -77,18 +77,42 @@ public static class FlashMeter {
     static System.Collections.Generic.List<byte[]> pngs = new System.Collections.Generic.List<byte[]>();
     // The worst capture as a PNG, for the log (set by Stop when there is a flash).
     public static byte[] WorstPng;
+    // Per capture: ms since Start, whether the frame is a desktop child (D) or top-level (T), and whether a cover
+    // window (a visible layered top-level window of the app) is up.
+    static System.Collections.Generic.List<string> marks = new System.Collections.Generic.List<string>();
+    static IntPtr frame;
+    static uint appPid;
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    public static void Watch(IntPtr frameHandle, int pid) { frame = frameHandle; appPid = (uint)pid; }
+    static string Mark(long ms) {
+        bool topLevel = (GetWindowLong(frame, -16) & 0x40000000) == 0;   // no WS_CHILD
+        bool cover = false;
+        EnumWindows((h, l) => {
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            if (pid == appPid && h != frame && IsWindowVisible(h) && (GetWindowLong(h, -20) & 0x00080000) != 0) { cover = true; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return ms + "ms " + (topLevel ? "T" : "D") + (cover ? "C" : "-");
+    }
     static System.Threading.Thread worker;
     static volatile bool stop;
     public static int Flashes;
     public static void Start(int x, int y, int w, int h) {
         shots.Clear();
         pngs.Clear();
+        marks.Clear();
         WorstPng = null;
         stop = false;
         worker = new System.Threading.Thread(() => {
             using (var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
             using (var g = System.Drawing.Graphics.FromImage(bmp)) {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 while (!stop) {
+                    if (frame != IntPtr.Zero) marks.Add(Mark(clock.ElapsedMilliseconds)); else marks.Add(clock.ElapsedMilliseconds + "ms");
                     try { g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h)); } catch { continue; }
                     shots.Add(Grid(bmp));
                     using (var ms = new System.IO.MemoryStream()) {
@@ -142,6 +166,14 @@ public static class FlashMeter {
             if (n > worstN) { worstN = n; worst = i; }
         }
         var sb = new System.Text.StringBuilder();
+        if (Flashes > 0) {
+            sb.Append("timeline (capture: time, D desktop child / T top-level, C cover up, cells off vs first/last):");
+            for (int i = 0; i < shots.Count; i++) {
+                if (i % 6 == 0) sb.Append("\n    ");
+                sb.AppendFormat("{0}: {1} {2}/{3}  ", i, i < marks.Count ? marks[i] : "?", Changed(shots[i], first), Changed(shots[i], last));
+            }
+            sb.Append("\n  ");
+        }
         sb.AppendFormat("{0} captures, {1} flash captures, first vs last {2} cells changed", shots.Count, Flashes, Changed(first, last));
         if (worst >= 0 && Flashes > 0) WorstPng = pngs[worst];
         if (worst >= 0) {
@@ -273,6 +305,7 @@ function Measure-Flash([IntPtr]$handle, [string]$what, [scriptblock]$action) {
     $r = New-Object HtmlMouse+RECT
     [void][HtmlMouse]::GetWindowRect($handle, [ref]$r)
     $screen = Get-ScreenPng
+    [FlashMeter]::Watch($handle, $script:app.Id)
     [FlashMeter]::Start($r.L, $r.T, $r.R - $r.L, $r.B - $r.T)
     Start-Sleep -Milliseconds 200
     & $action
