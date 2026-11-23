@@ -1,4 +1,4 @@
-# deskportals
+# DeskPortals
 
 Read `docs/DECISIONS.md` first. It records the agreed plan and decisions; its "Lessons for future work" section holds the working rules learned so far. Before building or testing on Jason's PC, read `docs/TESTING.md`.
 
