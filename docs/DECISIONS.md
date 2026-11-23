@@ -86,11 +86,11 @@ Learned from PRs #1 to #59. Rules for every session:
 - Right-clicking empty space shows Explorer's menu for the folder background (the folder view's IContextMenu with its extensions), with the frame's View, Sort by and Refresh on top. Right-clicking items shows the shell menu for the whole selection.
 - Focus: clicking a frame gives it the keyboard until you click elsewhere; it stays at desktop level. Hovering does not take the keyboard. The selection stays when the mouse leaves or another window gets focus.
 - Keys: Delete, Shift+Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Z, Enter, Backspace, Alt+Left, Alt+Up, arrows, Home, End, F2, F5, Alt+Enter, Shift+F10 and the menu key, Ctrl+Shift+N. File operations go through the shell (Recycle Bin, confirmations, conflict dialogs). Ctrl-click and Shift-click select; renaming also works from the menu.
-- Rename (F2 or the menu) ends with the typed name on Enter or on a click anywhere else: in the frame, on another window, the desktop or another frame (#62). Esc cancels. An unchanged name only closes the box; a rename that fails keeps the old name and adds an error to state.json (no dialog, so the box never stays open).
+- Rename (F2 or the menu) ends with the typed name on Enter or on a click anywhere else: in the frame, on another window, the desktop or another frame (#62). Esc cancels. An unchanged name only closes the box; a rename that fails keeps the old name and adds an error to state.json (no dialog, so the box never stays open). A committed rename clears the box and the item it renamed, so no hidden box keeps the keyboard and Ctrl+Z undoes the rename at once.
 - Typing opens the frame's filter box (not Explorer's type-to-select). Backspace edits the filter while it has text, otherwise goes Back.
 - Dragging on empty space draws a selection box. Drag-out acts on the whole selection.
 - Drops follow Explorer: same drive moves, another drive copies, Ctrl copies, Shift moves, right-drag shows Copy/Move/Create shortcut. File frames make shortcuts for drops and pastes.
-- Ctrl+Z: Explorer's undo history is not reachable from another process, so frames keep their own undo for rename, new folder, paste and drops. Delete is not undone (no public API; use the Recycle Bin).
+- Ctrl+Z: Explorer's undo history is not reachable from another process, so frames keep their own undo for rename, new folder, paste and drops. Delete is not undone (no public API; use the Recycle Bin). The frame's undo wins over the filter box's text undo, so a rename that a click elsewhere committed is undoable at once; Ctrl+A/C/X/V still edit the filter text. HTML frames and an open context menu keep their own keys.
 - The ~1 s delay of a right-click on empty space comes from AMD Software's menu extension (atiacm64.dll, CLSID {5E2121EE-0300-11D4-8D3B-444553540000}). Not fixed in code; Jason can block it (Shell Extensions Blocked key in HKCU).
 
 ### Folder loading
@@ -154,3 +154,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).
 - 2026-11-23: a rename ends with a click elsewhere or when the frame loses the keyboard, as in Explorer (#62).
 - 2026-11-23: HTML frames show .hta files, with an ActiveX stand-in for file reads, Run and HTTP (#64).
+- 2026-11-23: a rename committed by a click elsewhere is undoable at once: the committed box is cleared, and Ctrl+Z reaches the frame's undo before the filter box's text undo.
