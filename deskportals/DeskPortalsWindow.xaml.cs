@@ -3666,7 +3666,9 @@ namespace DeskPortals
             bool ctrl = (mods & ModifierKeys.Control) != 0;
             bool shift = (mods & ModifierKeys.Shift) != 0;
             bool alt = (mods & ModifierKeys.Alt) != 0;
-            // While the filter box has text, its editing keys (Backspace, Delete, Ctrl+A/C/X/V/Z) edit it.
+            // While the filter box has text, its editing keys (Backspace, Delete, Ctrl+A/C/X/V) edit it.
+            // Ctrl+Z is not one of them: the frame's undo stays reachable right after a rename that a click
+            // elsewhere committed (decision 2026-11-23).
             bool editingFilter = FilterTextBox.IsKeyboardFocusWithin && !string.IsNullOrEmpty(FilterTextBox.Text);
             bool plainCtrl = ctrl && !shift && !alt && !editingFilter;
             bool handled = true;
@@ -3679,7 +3681,7 @@ namespace DeskPortals
                     case Key.X when plainCtrl: RunVerb(SelectedFileItems(), "cut"); break;
                     case Key.V when plainCtrl: Paste(); break;
                     case Key.A when plainCtrl: SelectItems(VisibleItems()); break;
-                    case Key.Z when plainCtrl: Undo(); break;
+                    case Key.Z when ctrl && !shift && !alt: Undo(); break;
                     case Key.N when ctrl && shift && !alt: NewFolder(); break;
                     case Key.Enter when alt: ShowProperties(); break;
                     case Key.Enter when !ctrl && !shift: OpenSelected(); break;
@@ -4100,6 +4102,8 @@ namespace DeskPortals
             if (item == null) return;
             string newName = box.Text;
             _isRenaming = false; // first: hiding the box takes its focus, which would commit again
+            _renameBox = null; // a hidden box must not keep the keyboard or a later Ctrl+Z (decision 2026-11-23)
+            if (_itemCurrentlyRenaming == item) _itemCurrentlyRenaming = null;
             _isRenamingFromContextMenu = false;
             item.IsRenaming = false;
             item.IsSelected = false;
