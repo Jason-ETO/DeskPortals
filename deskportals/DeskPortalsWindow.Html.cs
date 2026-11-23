@@ -309,11 +309,8 @@ namespace DeskPortals
             TakeTransitionSnapshot();
             _pageDetached = true;
             // Style first: SetParent(null) on a window that is still WS_CHILD makes it a child of the desktop window.
-            // Without the frame bits too: a top-level window with them shows Windows' standard frame (caption and
-            // borders) for a moment before WindowChrome takes over. They come back when the frame goes back.
             long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64();
-            _detachedFrameBits = style & FrameBits;
-            style = (style & ~(long)Interop.WS_CHILD & ~FrameBits) | 0x80000000L;   // WS_POPUP
+            style = (style & ~(long)Interop.WS_CHILD) | 0x80000000L;   // WS_POPUP
             Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
             Interop.SetParent(hwnd, IntPtr.Zero);
             // No show animation for the now top-level window (DWMWA_TRANSITIONS_FORCEDISABLED).
@@ -324,21 +321,26 @@ namespace DeskPortals
             // Same place on screen: as a desktop child its position was relative to the desktop window.
             Interop.SetWindowPos(hwnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
                 Interop.SWP_NOACTIVATE | 0x0020 /* SWP_FRAMECHANGED */);
+            PaintSnapshotNow(hwnd);
         }
 
-        // WS_THICKFRAME, WS_SYSMENU, WS_MINIMIZEBOX and WS_MAXIMIZEBOX: off while the frame is detached.
-        private const long FrameBits = 0x000F0000L;
-        private long _detachedFrameBits;
+        /// <summary>
+        /// Fills the new window surface at once (WM_ERASEBKGND draws the transition picture): otherwise it stays empty
+        /// until WPF's next render and the desktop shows through for a moment.
+        /// </summary>
+        private static void PaintSnapshotNow(IntPtr hwnd)
+        {
+            // RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW | RDW_ERASENOW | RDW_FRAME; not the page's child windows.
+            Interop.RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0100 | 0x0200 | 0x0400);
+        }
 
         /// <summary>Puts a detached HTML frame back onto the desktop layer, behind other windows.</summary>
         private void ReattachToDesktop()
         {
             if (!_pageDetached) return;
             TakeTransitionSnapshot();
-            var hwnd = new WindowInteropHelper(this).Handle;
-            long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64() | _detachedFrameBits;
-            Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
             SetAsDesktopChild();   // clears _pageDetached
+            PaintSnapshotNow(new WindowInteropHelper(this).Handle);
             KeepWindowBehind();
         }
 

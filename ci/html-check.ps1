@@ -188,6 +188,9 @@ $configPath = Join-Path $publish 'config.json'
 $backup = "$configPath.html-check"
 $pageDir = Join-Path $env:RUNNER_TEMP 'html-check'
 $page = Join-Path $pageDir 'index.html'
+# A folder frame beside it, to compare resizing with.
+$folderDir = Join-Path $env:RUNNER_TEMP 'html-check-folder'
+$folderTitle = 'html-check-folder'
 $A = [System.Windows.Automation.AutomationElement]
 $root = $A::RootElement
 $script:failures = @()
@@ -212,9 +215,18 @@ function Get-Title {
     $cond = New-Object System.Windows.Automation.AndCondition(
         (New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, $script:app.Id)),
         (New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, 'title')))
-    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-    if ($null -eq $el) { return $null }
-    return $el
+    foreach ($el in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+        if ($el.Current.Name -ne $folderTitle) { return $el }   # the HTML frame, not the folder frame
+    }
+    return $null
+}
+
+# The window around a frame's title element.
+function Get-WindowOf($el) {
+    $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    while ($null -ne $el -and $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $el = $w.GetParent($el) }
+    if ($null -eq $el) { return [IntPtr]::Zero }
+    return [IntPtr]$el.Current.NativeWindowHandle
 }
 
 function Wait-Title([string]$text, [int]$seconds = 15) {
@@ -304,12 +316,18 @@ function Get-ScreenPng {
     return $ms.ToArray()
 }
 
-function Get-Frame {
+function Get-Frame([string]$kind = 'html') {
     $state = & $cli state --json | Out-String | ConvertFrom-Json
-    return @($state.frames)[0]
+    return @($state.frames | Where-Object { $_.kind -eq $kind })[0]
 }
 
-New-Item -ItemType Directory -Force $pageDir | Out-Null
+function Get-WindowWidth([IntPtr]$handle) {
+    $r = New-Object HtmlMouse+RECT
+    [void][HtmlMouse]::GetWindowRect($handle, [ref]$r)
+    return $r.R - $r.L
+}
+
+New-Item -ItemType Directory -Force $pageDir, $folderDir | Out-Null
 Write-Page 'deskportals html check'
 Set-Content -LiteralPath (Join-Path $pageDir 'second.html') -Encoding UTF8 -Value '<!doctype html><html><body>Second page</body></html>'
 
@@ -319,7 +337,9 @@ $config = [ordered]@{
     settings = @{ startOnLogin = $false; allowWriteCommands = $true; theme = 'Dark' }
     defaults = @{}
     frames = @(@{ id = 'aaaaaaaa-0000-0000-0000-000000000001'; kind = 'html'; name = 'index.html'; folder = ''; source = $page
-                  posX = 200; posY = 200; width = 420; height = 320 })
+                  posX = 200; posY = 200; width = 420; height = 320 },
+               @{ id = 'aaaaaaaa-0000-0000-0000-000000000002'; name = $folderTitle; folder = $folderDir
+                  posX = 700; posY = 200; width = 250; height = 250 })
 }
 $config | ConvertTo-Json -Depth 10 | Set-Content $configPath
 
@@ -367,14 +387,30 @@ try {
         # A frame in use can still be resized by its edge (it goes back onto the desktop layer first).
         Click-Center $box
         Start-Sleep -Milliseconds 1000
-        $before = (Get-Frame).width
+        $before = Get-WindowWidth $frameHandle
+        $stateBefore = (Get-Frame).width
         $r = New-Object HtmlMouse+RECT
         [void][HtmlMouse]::GetWindowRect($frameHandle, [ref]$r)
         $y = [int](($r.T + $r.B) / 2)
         [HtmlMouse]::Drag($r.R - 2, $y, $r.R + 58, $y)
         Start-Sleep -Milliseconds 1000
-        $after = (Get-Frame).width
-        Check ($after -ge $before + 30) "resize: dragging the edge of a frame in use widens it ($before -> $after)"
+        $after = Get-WindowWidth $frameHandle
+        Check ($after -ge $before + 30) "resize: dragging the edge of a frame in use widens it ($before -> $after px)"
+        Write-Host "  stored width (state): $stateBefore -> $((Get-Frame).width)"
+        # The same drag on a folder frame, for comparison of the stored width.
+        $folderEl = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, $folderTitle)))
+        $folderHandle = if ($null -ne $folderEl) { Get-WindowOf $folderEl } else { [IntPtr]::Zero }
+        if ($folderHandle -ne [IntPtr]::Zero) {
+            $fr = New-Object HtmlMouse+RECT
+            [void][HtmlMouse]::GetWindowRect($folderHandle, [ref]$fr)
+            $fStateBefore = (Get-Frame 'folder').width
+            $fy = [int](($fr.T + $fr.B) / 2)
+            [HtmlMouse]::Drag($fr.R - 2, $fy, $fr.R + 48, $fy)
+            Start-Sleep -Milliseconds 1000
+            Write-Host "  folder frame: window $($fr.R - $fr.L) -> $(Get-WindowWidth $folderHandle) px, stored width $fStateBefore -> $((Get-Frame 'folder').width)"
+        }
+        else { Write-Host '  folder frame: not found' }
         if ($after -lt $before + 30) {
             Write-Host "  frame rect before the drag: $($r.L),$($r.T) - $($r.R),$($r.B); under the drag start: $([HtmlMouse]::ClassAt($r.R - 2, $y))"
             Write-Png 'resize - screen after the drag' (Get-ScreenPng)
