@@ -5,6 +5,8 @@ using Microsoft.Web.WebView2.Wpf;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Brushes = System.Windows.Media.Brushes;
@@ -37,6 +39,7 @@ namespace DeskPortals
         {
             AllowsTransparency = false;
             AllowDrop = false;
+            Deactivated += Window_Deactivated;
             Opacity = 1;   // window opacity needs a layered window
             showFolder.Visibility = Visibility.Hidden;
             showFolderInGrid.Visibility = Visibility.Hidden;
@@ -272,38 +275,60 @@ namespace DeskPortals
             UpdateTitle();
         }
 
+        // True while the frame is a normal top-level window so its page can take the keyboard (DetachForTyping).
+        private bool _pageDetached;
+
         /// <summary>
-        /// A click in the page gives it the keyboard. The click goes to WebView2's own window (another process),
-        /// so the frame's Window_PreviewMouseDown (TakeKeyboard) does not see it, and Chromium's windows send no
-        /// WM_PARENTNOTIFY; a script in each page reports its mouse-downs instead (PageClickScript).
+        /// A click in the page gives it the keyboard (decision 2026-11-23: detach while in use). The page cannot
+        /// get the keyboard while the frame is a child of the desktop window (Explorer's process): Windows refuses
+        /// to move the focus into the page's windows. So the frame becomes a normal top-level window at the same
+        /// place, in front, and goes back onto the desktop layer when it loses activation (Window_Deactivated) or
+        /// when its title bar is dragged. The click itself goes to WebView2's window, so a script in each page
+        /// reports it (PageClickScript).
         /// </summary>
         private void FocusPage()
         {
             if (_webView == null) return;
-            TakeKeyboard();
-            // WPF puts its own focus back while it handles the activation, so focus the page after that.
-            Dispatcher.BeginInvoke(FocusPageWindow, DispatcherPriority.ApplicationIdle);
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_webView == null) return;
+                if (!_pageDetached) DetachForTyping();
+                var hwnd = new WindowInteropHelper(this).Handle;
+                Interop.SetForegroundWindow(hwnd);
+                Activate();
+                // WPF may count the control as focused already; clear it so Focus() passes the focus to the page.
+                Keyboard.ClearFocus();
+                _webView.Focus();
+            }, DispatcherPriority.ApplicationIdle);
         }
 
-        /// <summary>
-        /// Focuses Chromium's page window directly: WPF sees the WebView2 control as focused already, so
-        /// _webView.Focus() would not pass the focus on to the page.
-        /// </summary>
-        private void FocusPageWindow()
+        private void DetachForTyping()
         {
-            if (_webView == null) return;
-            IntPtr pageWindow = IntPtr.Zero;
-            var name = new System.Text.StringBuilder(64);
-            Interop.EnumChildWindows(_webView.Handle, (child, _) =>
-            {
-                name.Clear();
-                Interop.GetClassName(child, name, name.Capacity);
-                if (name.ToString() != "Chrome_RenderWidgetHostHWND") return true;
-                pageWindow = child;
-                return false;
-            }, IntPtr.Zero);
-            if (pageWindow != IntPtr.Zero) Interop.SetFocus(pageWindow);
-            else _webView.Focus();
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
+            _pageDetached = true;
+            Interop.SetParent(hwnd, IntPtr.Zero);
+            long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64();
+            style = (style & ~(long)Interop.WS_CHILD) | 0x80000000L;   // WS_POPUP
+            Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
+            long exStyle = Interop.GetWindowLong(hwnd, Interop.GWL_EXSTYLE).ToInt64() & ~(long)Interop.WS_EX_NOACTIVATE;
+            Interop.SetWindowLong(hwnd, Interop.GWL_EXSTYLE, new IntPtr(exStyle));
+            // Same place on screen: as a desktop child its position was relative to the desktop window.
+            Interop.SetWindowPos(hwnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
+                Interop.SWP_NOACTIVATE | 0x0020 /* SWP_FRAMECHANGED */);
+        }
+
+        /// <summary>Puts a detached HTML frame back onto the desktop layer, behind other windows.</summary>
+        private void ReattachToDesktop()
+        {
+            if (!_pageDetached) return;
+            SetAsDesktopChild();   // clears _pageDetached
+            KeepWindowBehind();
+        }
+
+        private void Window_Deactivated(object? sender, EventArgs e)
+        {
+            if (_pageDetached) Dispatcher.BeginInvoke(ReattachToDesktop);
         }
 
         private void HtmlGoBack()

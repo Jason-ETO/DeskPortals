@@ -1,8 +1,9 @@
 # Checks HTML frames (decision 2026-11-23) on a Windows CI runner, using Windows UI Automation.
 # Run after ci/ui-check.ps1. Starts the published app with one HTML frame on a local test page (its own config.json;
 # the one left by the earlier checks is put back afterwards) and checks: kind and source in state.json, the page
-# title in the title bar, a real click and typing into the page, a pop-up link opening in the frame, Back, reload
-# when the file changes, minimize and restore, and the title-bar menu. Exits 1 if any check fails.
+# title in the title bar, a real click and typing into the page (the frame leaves the desktop layer while in use and
+# goes back when another window is activated), a pop-up link opening in the frame, Back, reload when the file
+# changes, minimize and restore, and the title-bar menu. Exits 1 if any check fails.
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
@@ -30,6 +31,15 @@ public static class HtmlMouse {
         uint pid;
         GetWindowThreadProcessId(h, out pid);
         return sb + " pid=" + pid;
+    }
+    [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+    // The class of a window's parent: SHELLDLL_DefView while the frame is on the desktop layer, "" when top-level.
+    public static string ParentClass(IntPtr h) {
+        IntPtr p = GetParent(h);
+        if (p == IntPtr.Zero) return "";
+        var sb = new System.Text.StringBuilder(256);
+        GetClassName(p, sb, 256);
+        return sb.ToString();
     }
 }
 // The frame's title-bar menu is a native Win32 menu; read it with Win32 (as in ci/ui-check.ps1).
@@ -176,6 +186,21 @@ try {
             Write-Host "  focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
             Write-Host "  foreground: $([HtmlMouse]::Foreground())"
         }
+        # Activating another window puts the frame back onto the desktop layer.
+        $frameHandle = [IntPtr](Get-Title).Current.NativeWindowHandle
+        if ($frameHandle -eq [IntPtr]::Zero) {
+            $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+            $el = Get-Title
+            while ($null -ne $el -and $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $el = $w.GetParent($el) }
+            if ($null -ne $el) { $frameHandle = [IntPtr]$el.Current.NativeWindowHandle }
+        }
+        Check ([HtmlMouse]::ParentClass($frameHandle) -eq '') 'typing: the frame is a normal window while in use'
+        $notepad = Start-Process notepad -PassThru
+        Start-Sleep -Seconds 2
+        $parent = [HtmlMouse]::ParentClass($frameHandle)
+        Check ($parent -eq 'SHELLDLL_DefView') "deactivate: the frame is back on the desktop layer (parent '$parent')"
+        Stop-Process $notepad -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 500
     }
 
     # A pop-up link opens in the frame, not in a browser window; Back returns.
