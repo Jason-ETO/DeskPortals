@@ -553,6 +553,11 @@
 
                 </Grid>
             </Border>
+            <!-- HTML frames (frame kind "html"): the WebView2 page, added by DeskPortalsWindow.Html.cs. -->
+            <Grid x:Name="htmlPanel" Visibility="Collapsed">
+                <TextBlock x:Name="htmlMessage" AutomationProperties.AutomationId="HtmlMessage" Visibility="Collapsed" Margin="12"
+                           TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"/>
+            </Grid>
             <Border x:Name="WindowBorder" 
                     CornerRadius="5"
                     BorderThickness="{Binding Instance.BorderEnabled, Converter={StaticResource BooleanToBorderThicknessConverter}}" 

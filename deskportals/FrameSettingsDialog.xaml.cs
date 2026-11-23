@@ -44,7 +44,7 @@ namespace DeskPortals
             GrayScaleEnabled_InactiveOnly_CheckBox.IsChecked = _instance.GrayScaleEnabled_InactiveOnly;
             MaxGrayScaleStrengthSlider.Value = _instance.MaxGrayScaleStrength * 10;
 
-            if (_instance.Folder == "empty")
+            if (_instance.Folder == "empty" || _instance.IsHtml)
             {
                 ChangeFolderButton.Visibility = Visibility.Collapsed;
             }
