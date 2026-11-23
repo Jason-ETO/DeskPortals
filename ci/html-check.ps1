@@ -7,7 +7,7 @@
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing @'
 using System;
 using System.Runtime.InteropServices;
@@ -33,6 +33,17 @@ public static class HtmlMouse {
         System.Threading.Thread.Sleep(200);
         mouse_event(0x0004u, 0, 0, 0, UIntPtr.Zero);
         System.Threading.Thread.Sleep(300);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; }
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p);
+    // The class and process of the window at a screen point.
+    public static string ClassAt(int x, int y) {
+        IntPtr h = WindowFromPoint(new PT { X = x, Y = y });
+        var sb = new System.Text.StringBuilder(256);
+        GetClassName(h, sb, 256);
+        uint pid;
+        GetWindowThreadProcessId(h, out pid);
+        return sb + " pid=" + pid;
     }
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int max);
@@ -63,11 +74,16 @@ public static class HtmlMouse {
 public static class FlashMeter {
     const int Cols = 12, Rows = 9;
     static System.Collections.Generic.List<int[]> shots = new System.Collections.Generic.List<int[]>();
+    static System.Collections.Generic.List<byte[]> pngs = new System.Collections.Generic.List<byte[]>();
+    // The worst capture as a PNG, for the log (set by Stop when there is a flash).
+    public static byte[] WorstPng;
     static System.Threading.Thread worker;
     static volatile bool stop;
     public static int Flashes;
     public static void Start(int x, int y, int w, int h) {
         shots.Clear();
+        pngs.Clear();
+        WorstPng = null;
         stop = false;
         worker = new System.Threading.Thread(() => {
             using (var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
@@ -75,6 +91,10 @@ public static class FlashMeter {
                 while (!stop) {
                     try { g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h)); } catch { continue; }
                     shots.Add(Grid(bmp));
+                    using (var ms = new System.IO.MemoryStream()) {
+                        bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                        pngs.Add(ms.ToArray());
+                    }
                     System.Threading.Thread.Sleep(5);
                 }
             }
@@ -123,6 +143,7 @@ public static class FlashMeter {
         }
         var sb = new System.Text.StringBuilder();
         sb.AppendFormat("{0} captures, {1} flash captures, first vs last {2} cells changed", shots.Count, Flashes, Changed(first, last));
+        if (worst >= 0 && Flashes > 0) WorstPng = pngs[worst];
         if (worst >= 0) {
             sb.AppendFormat("; worst capture {0} ({1} cells off). Brightness first / worst / last per row:", worst, worstN);
             for (int r = 0; r < Rows; r++) {
@@ -239,6 +260,7 @@ function Get-FrameHandle {
 function Measure-Flash([IntPtr]$handle, [string]$what, [scriptblock]$action) {
     $r = New-Object HtmlMouse+RECT
     [void][HtmlMouse]::GetWindowRect($handle, [ref]$r)
+    $screen = Get-ScreenPng
     [FlashMeter]::Start($r.L, $r.T, $r.R - $r.L, $r.B - $r.T)
     Start-Sleep -Milliseconds 200
     & $action
@@ -246,12 +268,40 @@ function Measure-Flash([IntPtr]$handle, [string]$what, [scriptblock]$action) {
     $report = [FlashMeter]::Stop()
     Write-Host "  $what`: $report"
     Check ([FlashMeter]::Flashes -eq 0) "$what`: no flash"
+    if ([FlashMeter]::Flashes -gt 0) {
+        Write-Png "$what - worst capture" ([FlashMeter]::WorstPng)
+        Write-Png "$what - screen before" $screen
+    }
 }
 
 # A click on empty desktop (top right of the work area, away from the frame) activates the desktop.
 function Click-Desktop {
     $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     [HtmlMouse]::Click($wa.Right - 40, $wa.Top + 40, $false)
+}
+
+# Writes a PNG to the log as base64 between markers (CI keeps no artifacts); tools can decode it from the log.
+function Write-Png([string]$name, [byte[]]$png) {
+    if ($null -eq $png) { return }
+    $b64 = [Convert]::ToBase64String($png)
+    Write-Host "PNG-BEGIN $name"
+    for ($i = 0; $i -lt $b64.Length; $i += 2000) { Write-Host ("PNG|" + $b64.Substring($i, [Math]::Min(2000, $b64.Length - $i))) }
+    Write-Host "PNG-END $name"
+}
+
+# The whole primary screen at half size, as PNG bytes.
+function Get-ScreenPng {
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $full = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($full)
+    $g.CopyFromScreen($b.X, $b.Y, 0, 0, $full.Size)
+    $half = New-Object System.Drawing.Bitmap ([int]($b.Width / 2)), ([int]($b.Height / 2))
+    $g2 = [System.Drawing.Graphics]::FromImage($half)
+    $g2.DrawImage($full, 0, 0, $half.Width, $half.Height)
+    $ms = New-Object System.IO.MemoryStream
+    $half.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $g2.Dispose(); $full.Dispose(); $half.Dispose()
+    return $ms.ToArray()
 }
 
 function Get-Frame {
@@ -325,6 +375,10 @@ try {
         Start-Sleep -Milliseconds 1000
         $after = (Get-Frame).width
         Check ($after -ge $before + 30) "resize: dragging the edge of a frame in use widens it ($before -> $after)"
+        if ($after -lt $before + 30) {
+            Write-Host "  frame rect before the drag: $($r.L),$($r.T) - $($r.R),$($r.B); under the drag start: $([HtmlMouse]::ClassAt($r.R - 2, $y))"
+            Write-Png 'resize - screen after the drag' (Get-ScreenPng)
+        }
         Click-Desktop
         Start-Sleep -Milliseconds 500
     }
