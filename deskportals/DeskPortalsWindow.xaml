@@ -81,7 +81,7 @@
                                        Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
                         </Grid>
                         <Border Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#32FFFFFF">
-                            <TextBox x:Name="RenameTextBox" FontSize="12" MinWidth="120" KeyDown="RenameTextBox_KeyDown"
+                            <TextBox x:Name="RenameTextBox" FontSize="12" MinWidth="120" KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
                                      FontFamily="{DynamicResource ItemFont}" Background="Transparent" BorderThickness="0" Padding="1,0"
                                      Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
                         </Border>
@@ -190,7 +190,7 @@
                                              TextAlignment="Center" 
                                              FontFamily="{DynamicResource ItemFont}" 
                                              x:Name="RenameTextBox"
-                                             KeyDown="RenameTextBox_KeyDown"
+                                             KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
                                              HorizontalAlignment="Center" 
                                              MaxHeight="{Binding MaxHeight}">
                                         <TextBox.Style>
@@ -354,7 +354,7 @@
                                                                          TextAlignment="Center" 
                                                                          FontFamily="{DynamicResource ItemFont}" 
                                                                          x:Name="RenameTextBox"
-                                                                         KeyDown="RenameTextBox_KeyDown"
+                                                                         KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
                                                                          HorizontalAlignment="Center" 
                                                                          MaxHeight="{Binding MaxHeight}">
                                                                     <TextBox.Style>

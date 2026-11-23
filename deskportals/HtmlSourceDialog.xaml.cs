@@ -29,7 +29,7 @@ namespace DeskPortals
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "HTML files (*.html;*.htm)|*.html;*.htm|All files (*.*)|*.*",
+                Filter = "HTML files (*.html;*.htm;*.hta)|*.html;*.htm;*.hta|All files (*.*)|*.*",
             };
             try
             {

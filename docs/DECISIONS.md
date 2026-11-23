@@ -1,6 +1,6 @@
-# deskportals - decisions
+# DeskPortals - decisions
 
-Jason's decisions (GitHub: Jason-ETO), first agreed on 2026-11-04. This file describes how deskportals works now: one current rule per topic, and a dated changelog at the end. Do not re-open a decision unless Jason asks. When a decision changes, edit its topic in place and add a changelog line; do not append "this replaces X above".
+Jason's decisions (GitHub: Jason-ETO), first agreed on 2026-11-04. This file describes how DeskPortals works now: one current rule per topic, and a dated changelog at the end. Do not re-open a decision unless Jason asks. When a decision changes, edit its topic in place and add a changelog line; do not append "this replaces X above".
 
 ## Lessons for future work (2026-11-23)
 
@@ -18,9 +18,10 @@ Learned from PRs #1 to #59. Rules for every session:
 
 ## Goal and identity
 
-- deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/DeskFrame, MIT, C# WPF .NET 8). It started with three additions: JSON config instead of the registry, a control API, and monitor fingerprints with parking. Since then it makes frames behave like Explorer folder windows.
-- deskportals replaces DeskFrame on Jason's PC; they do not run side by side.
-- Full rename from DeskFrame to deskportals (exe, assembly, namespaces, classes, `.sln`/`.csproj`, UI text, tray, Run-key value, data folder). Exceptions: LICENSE.txt and the DeskFrame credit in README (MIT), and the import, which reads `HKCU\SOFTWARE\DeskFrame`.
+- DeskPortals is a private fork of DeskFrame (https://github.com/PinchToDebug/DeskFrame, MIT, C# WPF .NET 8). It started with three additions: JSON config instead of the registry, a control API, and monitor fingerprints with parking. Since then it makes frames behave like Explorer folder windows.
+- DeskPortals replaces DeskFrame on Jason's PC; they do not run side by side.
+- Full rename from DeskFrame (exe, assembly, namespaces, classes, `.sln`/`.csproj`, UI text, tray, Run-key value, data folder). Exceptions: LICENSE.txt and the DeskFrame credit in README (MIT), and the import, which reads `HKCU\SOFTWARE\DeskFrame`.
+- Name: text people read says DeskPortals (README, docs, UI texts, tray, dialogs, CLI and error messages, the exe's product name). File and technical names stay lowercase `deskportals`: the exe and `deskportals-cli`, the data folder, the Run-key value, the pipe and mutex, assembly, project and repository names.
 - No upstream merges; the `upstream` remote is for reference only.
 - No built-in updater and no auto-update. Version started at 0.1.0.
 - Autostart through the HKCU Run key (value `deskportals`), on by default; each start writes it again.
@@ -86,10 +87,11 @@ Learned from PRs #1 to #59. Rules for every session:
 - Right-clicking empty space shows Explorer's menu for the folder background (the folder view's IContextMenu with its extensions), with the frame's View, Sort by and Refresh on top. Right-clicking items shows the shell menu for the whole selection.
 - Focus: clicking a frame gives it the keyboard until you click elsewhere; it stays at desktop level. Hovering does not take the keyboard. The selection stays when the mouse leaves or another window gets focus.
 - Keys: Delete, Shift+Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Z, Enter, Backspace, Alt+Left, Alt+Up, arrows, Home, End, F2, F5, Alt+Enter, Shift+F10 and the menu key, Ctrl+Shift+N. File operations go through the shell (Recycle Bin, confirmations, conflict dialogs). Ctrl-click and Shift-click select; renaming also works from the menu.
+- Rename (F2 or the menu) ends with the typed name on Enter or on a click anywhere else: in the frame, on another window, the desktop or another frame (#62). Esc cancels. An unchanged name only closes the box; a rename that fails keeps the old name and adds an error to state.json (no dialog, so the box never stays open). A committed rename clears the box and the item it renamed, so no hidden box keeps the keyboard and Ctrl+Z undoes the rename at once.
 - Typing opens the frame's filter box (not Explorer's type-to-select). Backspace edits the filter while it has text, otherwise goes Back.
 - Dragging on empty space draws a selection box. Drag-out acts on the whole selection.
 - Drops follow Explorer: same drive moves, another drive copies, Ctrl copies, Shift moves, right-drag shows Copy/Move/Create shortcut. File frames make shortcuts for drops and pastes.
-- Ctrl+Z: Explorer's undo history is not reachable from another process, so frames keep their own undo for rename, new folder, paste and drops. Delete is not undone (no public API; use the Recycle Bin).
+- Ctrl+Z: Explorer's undo history is not reachable from another process, so frames keep their own undo for rename, new folder, paste and drops. Delete is not undone (no public API; use the Recycle Bin). The frame's undo wins over the filter box's text undo, so a rename that a click elsewhere committed is undoable at once; Ctrl+A/C/X/V still edit the filter text. HTML frames and an open context menu keep their own keys.
 - The ~1 s delay of a right-click on empty space comes from AMD Software's menu extension (atiacm64.dll, CLSID {5E2121EE-0300-11D4-8D3B-444553540000}). Not fixed in code; Jason can block it (Shell Extensions Blocked key in HKCU).
 
 ### Folder loading
@@ -113,6 +115,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - After a restart a frame opens its source, or, with "Remember last page" (per frame, off by default), the last page it showed (not the scroll position).
 - Frame Settings applies only to the title-bar look; idle opacity does not apply (window opacity needs a layered window). The page keeps a 5 px edge so the frame can still be resized.
 - WebView2 keeps cookies, logins and cache in one `webview2` folder in the data folder, shared by all HTML frames.
+- .hta files (HTML Applications) show as HTML pages (WebView2 would download them; Browse lists them too). A local .hta page, and only that, gets the HTA bridge: a `window.ActiveXObject` stand-in with Scripting.FileSystemObject (FileExists, OpenTextFile for reading: ReadAll, Close), WScript.Shell Run (without waiting) and MSXML2.ServerXMLHTTP / XMLHTTP (no CORS limits, ServerXMLHTTP's User-Agent). Other ActiveX objects throw. This is the trust Windows gives a double-clicked .hta. Calls are synchronous on the UI thread, so a slow request briefly freezes all frames. Not mshta: the IE11 engine lacks modern JavaScript and CSS.
 
 ## Removed
 
@@ -150,4 +153,8 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-19: frames act like Explorer folder windows: focus and keys (#49), selection box (#50), drop rules (#51). F2 and Ctrl+scroll return.
 - 2026-11-23: app data next to the exe (#53); folder loading (#54); title-bar double-click opens Explorer (#55); custom order removed (#56); leftovers and their config keys removed (#57); file rewritten as current state with a lessons section.
 - 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).
+- 2026-11-23: a rename ends with a click elsewhere or when the frame loses the keyboard, as in Explorer (#62).
+- 2026-11-23: HTML frames show .hta files, with an ActiveX stand-in for file reads, Run and HTTP (#64).
+- 2026-11-23: a rename committed by a click elsewhere is undoable at once: the committed box is cleared, and Ctrl+Z reaches the frame's undo before the filter box's text undo.
+- 2026-11-23: the name people read is DeskPortals; file and technical names stay lowercase.
 - 2026-11-23: upstream audit removals and unused Lang strings removed (#63).

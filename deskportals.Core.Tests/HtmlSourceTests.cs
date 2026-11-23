@@ -31,6 +31,16 @@ public class HtmlSourceTests
     [InlineData("https://example.com/news", "example.com")]
     public void DisplayName_FileNameOrHost(string uri, string expected) => Assert.Equal(expected, HtmlSource.DisplayName(uri));
 
+    [Theory]
+    [InlineData("file:///C:/pages/usage.hta", true)]
+    [InlineData("file:///C:/pages/USAGE.HTA", true)]
+    [InlineData("file://server/share/usage.hta", true)]
+    [InlineData("file:///C:/pages/usage.html", false)]
+    [InlineData("https://example.com/usage.hta", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsHta_OnlyLocalHtaFiles(string? uri, bool expected) => Assert.Equal(expected, HtmlSource.IsHta(uri));
+
     [Fact]
     public void Title_CustomTitleWins() => Assert.Equal("Mine", HtmlSource.Title("Mine", "Page", "https://example.com/"));
 

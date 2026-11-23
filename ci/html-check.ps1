@@ -2,7 +2,8 @@
 # Run after ci/ui-check.ps1. Starts the published app with one HTML frame on a local test page (its own config.json;
 # the one left by the earlier checks is put back afterwards) and checks: kind and source in state.json, the page
 # title in the title bar, a pop-up link opening in the frame, Back, reload when the file changes, minimize and
-# restore, and the title-bar menu. Pages take clicks but not typing (decision 2026-11-23). Exits 1 if any check fails.
+# restore, an .hta page with the HTA bridge, and the title-bar menu. Pages take clicks but not typing
+# (decision 2026-11-23). Exits 1 if any check fails.
 # Needs Windows PowerShell 5.1 (UIAutomationClient).
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
@@ -68,6 +69,7 @@ function Write-Page([string]$title) {
 <html><head><meta charset="utf-8"><title>$title</title></head>
 <body style="font-family:Segoe UI">
 <p><a href="second.html" target="_blank">Second in new window</a></p>
+<p><a href="check.hta">HTA page</a></p>
 </body></html>
 "@
 }
@@ -120,6 +122,21 @@ function Get-Frame {
 New-Item -ItemType Directory -Force $pageDir | Out-Null
 Write-Page 'deskportals html check'
 Set-Content -LiteralPath (Join-Path $pageDir 'second.html') -Encoding UTF8 -Value '<!doctype html><html><body>Second page</body></html>'
+# An .hta page reads a file through the HTA bridge's ActiveXObject and shows its text as the title.
+$htaData = Join-Path $pageDir 'hta-data.txt'
+Set-Content -LiteralPath $htaData -Encoding ASCII -NoNewline -Value 'hta bridge works'
+Set-Content -LiteralPath (Join-Path $pageDir 'check.hta') -Encoding UTF8 -Value @"
+<!doctype html>
+<html><head><meta charset="utf-8"><title>hta loading</title>
+<script>
+try {
+  var fso = new ActiveXObject('Scripting.FileSystemObject');
+  var p = '$($htaData.Replace([char]92, [char]47))';
+  document.title = fso.FileExists(p) ? fso.OpenTextFile(p, 1).ReadAll() : 'hta: file not found';
+} catch (e) { document.title = 'hta error: ' + e.message; }
+</script></head>
+<body>HTA page</body></html>
+"@
 
 Copy-Item $configPath $backup -Force
 $config = [ordered]@{
@@ -161,6 +178,20 @@ try {
         if ($null -ne $back) {
             Click-Center $back
             Check (Wait-Title 'deskportals html check') 'Back: returns to the first page'
+        }
+    }
+
+    # An .hta file shows as a page (not a download) and reads a file through ActiveXObject.
+    $htaLink = Wait-PageElement 'HTA page' ([System.Windows.Automation.ControlType]::Hyperlink)
+    Check ($null -ne $htaLink) 'page: .hta link found'
+    if ($null -ne $htaLink) {
+        Click-Center $htaLink
+        Check (Wait-Title 'hta bridge works') '.hta: shown as a page, reads a file through ActiveXObject'
+        $back = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, 'PathToBackButton')))
+        if ($null -ne $back) {
+            Click-Center $back
+            Check (Wait-Title 'deskportals html check') '.hta: Back returns to the first page'
         }
     }
 

@@ -183,7 +183,7 @@
     <comment>Button</comment>
   </data>
   <data name="DeskPortalsFrameSettings.TitleBarText" xml:space="preserve">
-    <value>deskportals 설정</value>
+    <value>DeskPortals 설정</value>
     <comment>Title of the window</comment>
   </data>
   <data name="DeskPortalsFrameSettings.DefaultFrameStyle" xml:space="preserve">
@@ -315,7 +315,7 @@
     <value>위치 Y:</value>
   </data>
   <data name="DeskPortals.AlreadyRunning" xml:space="preserve">
-    <value>deskportals이(가) 이미 실행 중입니다</value>
+    <value>DeskPortals이(가) 이미 실행 중입니다</value>
   </data>
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>활성 색상 (hex):</value>

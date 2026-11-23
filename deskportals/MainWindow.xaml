@@ -13,7 +13,7 @@
     <tray:NotifyIcon Grid.Row="0" FocusOnLeftClick="True"  
                   
                    Name="TrayIcon" MenuOnRightClick="True"
-                   TooltipText="deskportals" >
+                   TooltipText="DeskPortals" >
         <tray:NotifyIcon.Menu>
             <ContextMenu MinWidth="65">
                 <!-- WPF UI's ContextMenu template without its slide-in animation on open. -->

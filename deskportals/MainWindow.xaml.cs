@@ -29,7 +29,7 @@ namespace DeskPortals
             _controller.Control.Start();
             if (_controller.StartupProblems.Count > 0)
             {
-                System.Windows.MessageBox.Show(string.Join("\n\n", _controller.StartupProblems), "deskportals",
+                System.Windows.MessageBox.Show(string.Join("\n\n", _controller.StartupProblems), "DeskPortals",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             }
         }

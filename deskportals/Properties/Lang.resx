@@ -183,7 +183,7 @@
     <comment>Button</comment>
   </data>
   <data name="DeskPortalsFrameSettings.TitleBarText" xml:space="preserve">
-    <value>deskportals settings</value>
+    <value>DeskPortals settings</value>
     <comment>Title of the window</comment>
   </data>
   <data name="DeskPortalsFrameSettings.DefaultFrameStyle" xml:space="preserve">
@@ -330,7 +330,7 @@
     <comment>TextBlock</comment>
   </data>
   <data name="DeskPortals.AlreadyRunning" xml:space="preserve">
-    <value>deskportals is already running</value>
+    <value>DeskPortals is already running</value>
   </data>
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>Active color (hex)</value>

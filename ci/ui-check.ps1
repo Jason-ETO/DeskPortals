@@ -419,6 +419,47 @@ try {
         }
         Check (Test-Path -LiteralPath (Join-Path $docs 'a.txt')) 'keys: a.txt itself untouched'
 
+        # --- Rename: a click on empty frame space ends it with the typed name, as in Explorer ---
+        $renamed = Join-Path $docs 'renamed.txt'
+        $null = Click-Item $frameWindow 'a.txt'
+        [Kbd]::Press(0x71)               # F2 selects "a" (the name without its extension)
+        foreach ($c in 'RENAMED'.ToCharArray()) { [Kbd]::Press([byte][char]$c) }
+        $r = $frameWindow.Current.BoundingRectangle
+        [Mouse]::Click([int]($r.X + $r.Width * 0.75), [int]($r.Y + $r.Height * 0.8), $false)
+        $made = Wait-Path $renamed $true
+        Check ($made -and -not (Test-Path -LiteralPath (Join-Path $docs 'a.txt'))) 'rename: a click on empty space renames a.txt to renamed.txt'
+        if (-not $made) {
+            try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+            Show-Screenshot $frameWindow
+        }
+        if ($made) {
+            # The rename box is closed: Ctrl+Z reaches the frame (not the box) and renames the file back.
+            [Kbd]::Press(0x11, 0x5A)     # Ctrl+Z
+            Check (Wait-Path (Join-Path $docs 'a.txt') $true) 'rename: the box closed and Ctrl+Z renames it back'
+            Wait-Unlisted $frameWindow 'renamed.txt'
+
+            # A click outside the frame (the desktop beside it) also ends the rename: the frame loses the keyboard.
+            $outside = Join-Path $docs 'outside.txt'
+            $null = Click-Item $frameWindow 'a.txt'
+            [Kbd]::Press(0x71)           # F2
+            foreach ($c in 'OUTSIDE'.ToCharArray()) { [Kbd]::Press([byte][char]$c) }
+            $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $x = if ($r.Right + 150 -lt $screen.Right - 10) { $r.Right + 150 } else { $r.X - 150 }
+            [Mouse]::Click([int]$x, [int]($r.Y + $r.Height / 2), $false)
+            $made = Wait-Path $outside $true
+            Check $made 'rename: a click outside the frame renames a.txt to outside.txt'
+            if (-not $made) {
+                try { (& $cli state --json 2>$null | Out-String | ConvertFrom-Json).errors | Select-Object -Last 8 | ForEach-Object { Write-Host "  app error: $($_.message)" } } catch { }
+                Show-Screenshot $frameWindow
+            }
+            if ($made) {
+                [Mouse]::Click([int]($r.X + $r.Width * 0.75), [int]($r.Y + $r.Height * 0.8), $false)   # the keyboard back to the frame
+                [Kbd]::Press(0x11, 0x5A) # Ctrl+Z
+                Check (Wait-Path (Join-Path $docs 'a.txt') $true) 'rename: Ctrl+Z renames outside.txt back'
+                Wait-Unlisted $frameWindow 'outside.txt'
+            }
+        }
+
         # --- Selection box (decision 2026-11-19): dragging empty file area selects and does not move the frame ---
         $before = $frameWindow.Current.BoundingRectangle
         # Start inside the empty file area, away from the edges, where the file area's scroll bars sit.
@@ -476,8 +517,8 @@ try {
         }
     }
 
-    # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
-    $byName = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'deskportals')
+    # --- Tray menu: the DeskPortals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
+    $byName = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'DeskPortals')
     $tray = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
     if ($null -eq $tray) {
         $more = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
@@ -489,7 +530,7 @@ try {
             while ($null -eq $tray -and (Get-Date) -lt $deadline)
         }
     }
-    Check ($null -ne $tray) 'tray: deskportals icon found'
+    Check ($null -ne $tray) 'tray: DeskPortals icon found'
     if ($null -eq $tray) {
         Write-Host '--- top-level windows ---'
         $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition) |
@@ -542,6 +583,9 @@ finally {
     Get-Process deskportals -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item $hidden -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $docs 'New folder'), (Join-Path $docs 'a - Copy.txt') -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($n in 'renamed.txt', 'outside.txt') {
+        if (-not (Test-Path (Join-Path $docs 'a.txt')) -and (Test-Path (Join-Path $docs $n))) { Move-Item (Join-Path $docs $n) (Join-Path $docs 'a.txt') }
+    }
     if (-not (Test-Path (Join-Path $docs 'a.txt')) -and (Test-Path (Join-Path $sub 'a.txt'))) { Move-Item (Join-Path $sub 'a.txt') $docs }
     Remove-Item $sub -Recurse -Force -ErrorAction SilentlyContinue
 }
