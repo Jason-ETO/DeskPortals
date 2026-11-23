@@ -150,4 +150,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-19: frames act like Explorer folder windows: focus and keys (#49), selection box (#50), drop rules (#51). F2 and Ctrl+scroll return.
 - 2026-11-23: app data next to the exe (#53); folder loading (#54); title-bar double-click opens Explorer (#55); custom order removed (#56); leftovers and their config keys removed (#57); file rewritten as current state with a lessons section.
 - 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).
-- 2026-11-23: upstream audit removals and unused Lang strings removed (#62).
+- 2026-11-23: upstream audit removals and unused Lang strings removed (#63).
