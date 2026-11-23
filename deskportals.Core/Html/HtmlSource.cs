@@ -38,6 +38,14 @@ public static class HtmlSource
         return null;
     }
 
+    /// <summary>
+    /// True for a local .hta file (an HTML Application). HTML frames show it as HTML and give it the HTA bridge
+    /// (decision 2026-11-23).
+    /// </summary>
+    public static bool IsHta(string? uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.IsFile
+        && u.LocalPath.EndsWith(".hta", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A short name for a page address: the file name of a file URL, the host of a web URL.</summary>
     public static string DisplayName(string? uri)
     {

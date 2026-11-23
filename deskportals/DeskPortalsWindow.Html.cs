@@ -85,6 +85,23 @@ namespace DeskPortals
                         page.Navigate(e.Uri);
                     }
                 };
+                // .hta files: shown as HTML (WebView2 would download them) with the HTA bridge (decision 2026-11-23).
+                page.AddWebResourceRequestedFilter("file://*", CoreWebView2WebResourceContext.Document);
+                page.WebResourceRequested += (_, e) =>
+                {
+                    if (!HtmlSource.IsHta(e.Request.Uri)) return;
+                    try
+                    {
+                        var html = new MemoryStream(File.ReadAllBytes(new Uri(e.Request.Uri).LocalPath));
+                        e.Response = environment.CreateWebResourceResponse(html, 200, "OK", "Content-Type: text/html");
+                    }
+                    catch (Exception ex)
+                    {
+                        MainWindow._controller?.Errors.Add($"HTML frame {Instance.Name}: reading {e.Request.Uri} failed: {ex.Message}");
+                    }
+                };
+                page.AddHostObjectToScript("hta", new HtaBridge(() => Page?.Source));
+                await page.AddScriptToExecuteOnDocumentCreatedAsync(HtaBridge.Script);
                 page.DocumentTitleChanged += (_, _) => UpdateTitle();
                 page.HistoryChanged += (_, _) => PathToBackButton.Visibility = page.CanGoBack ? Visibility.Visible : Visibility.Collapsed;
                 page.SourceChanged += (_, _) =>

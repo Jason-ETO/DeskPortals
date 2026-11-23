@@ -114,6 +114,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - After a restart a frame opens its source, or, with "Remember last page" (per frame, off by default), the last page it showed (not the scroll position).
 - Frame Settings applies only to the title-bar look; idle opacity does not apply (window opacity needs a layered window). The page keeps a 5 px edge so the frame can still be resized.
 - WebView2 keeps cookies, logins and cache in one `webview2` folder in the data folder, shared by all HTML frames.
+- .hta files (HTML Applications) show as HTML pages (WebView2 would download them; Browse lists them too). A local .hta page, and only that, gets the HTA bridge: a `window.ActiveXObject` stand-in with Scripting.FileSystemObject (FileExists, OpenTextFile for reading: ReadAll, Close), WScript.Shell Run (without waiting) and MSXML2.ServerXMLHTTP / XMLHTTP (no CORS limits, ServerXMLHTTP's User-Agent). Other ActiveX objects throw. This is the trust Windows gives a double-clicked .hta. Calls are synchronous on the UI thread, so a slow request briefly freezes all frames. Not mshta: the IE11 engine lacks modern JavaScript and CSS.
 
 ## Removed
 
@@ -152,3 +153,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-23: app data next to the exe (#53); folder loading (#54); title-bar double-click opens Explorer (#55); custom order removed (#56); leftovers and their config keys removed (#57); file rewritten as current state with a lessons section.
 - 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).
 - 2026-11-23: a rename ends with a click elsewhere or when the frame loses the keyboard, as in Explorer (#62).
+- 2026-11-23: HTML frames show .hta files, with an ActiveX stand-in for file reads, Run and HTTP (#63).
