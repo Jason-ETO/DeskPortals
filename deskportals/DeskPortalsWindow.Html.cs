@@ -307,10 +307,11 @@ namespace DeskPortals
             var hwnd = new WindowInteropHelper(this).Handle;
             if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
             _pageDetached = true;
-            Interop.SetParent(hwnd, IntPtr.Zero);
+            // Style first: SetParent(null) on a window that is still WS_CHILD makes it a child of the desktop window.
             long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64();
             style = (style & ~(long)Interop.WS_CHILD) | 0x80000000L;   // WS_POPUP
             Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
+            Interop.SetParent(hwnd, IntPtr.Zero);
             long exStyle = Interop.GetWindowLong(hwnd, Interop.GWL_EXSTYLE).ToInt64() & ~(long)Interop.WS_EX_NOACTIVATE;
             Interop.SetWindowLong(hwnd, Interop.GWL_EXSTYLE, new IntPtr(exStyle));
             // Same place on screen: as a desktop child its position was relative to the desktop window.

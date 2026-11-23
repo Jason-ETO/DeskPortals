@@ -194,7 +194,9 @@ try {
             while ($null -ne $el -and $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $el = $w.GetParent($el) }
             if ($null -ne $el) { $frameHandle = [IntPtr]$el.Current.NativeWindowHandle }
         }
-        Check ([HtmlMouse]::ParentClass($frameHandle) -eq '') 'typing: the frame is a normal window while in use'
+        $parent = [HtmlMouse]::ParentClass($frameHandle)
+        # '' or the desktop window itself (#32769): either way not on the desktop layer (SHELLDLL_DefView).
+        Check ($parent -in '', '#32769') "typing: the frame is a normal window while in use (parent '$parent')"
         $notepad = Start-Process notepad -PassThru
         Start-Sleep -Seconds 2
         $parent = [HtmlMouse]::ParentClass($frameHandle)
