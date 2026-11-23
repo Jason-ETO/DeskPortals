@@ -338,6 +338,7 @@ namespace DeskPortals
             }
             if (msg == 0x0232) // WM_EXITSIZEMOVE: a move or resize by the user ended
             {
+                SyncSizeFromWindow();   // before AssignFromPosition, which records the location profile
                 MainWindow._controller.Monitors.AssignFromPosition(this);
                 if (WonRight != null) MainWindow._controller.Monitors.AssignFromPosition(WonRight);
                 if (WonLeft != null) MainWindow._controller.Monitors.AssignFromPosition(WonLeft);
@@ -1797,6 +1798,31 @@ namespace DeskPortals
             // A frame docked to the bottom moves while it resizes (WM_SIZE handler, partly deferred with
             // BeginInvoke); afterwards, record where it ended up.
             if (recordPosition) Dispatcher.BeginInvoke(new Action(SyncPositionFromWindow), DispatcherPriority.Background);
+        }
+
+        /// <summary>
+        /// Takes the frame's size from the window after the user resized it. WPF does not update Width and Height
+        /// of a frame (a child of the desktop window) on a resize by hand, so WM_SIZING stored the old width and a
+        /// restart or Lock put it back. WPF's own size is set too, so code that reads it (Lock) keeps the new size.
+        /// </summary>
+        private void SyncSizeFromWindow()
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
+            double scale = GetDpiForWindow(hwnd) / 96.0;
+            double width = (rect.Right - rect.Left) / scale;
+            if (Math.Abs(width - Instance.Width) >= 1)
+            {
+                Instance.Width = width;
+                this.Width = width;
+            }
+            if (_isMinimized) return;   // a minimized frame is only its title bar; keep the expanded height
+            double height = (rect.Bottom - rect.Top) / scale;
+            if (Math.Abs(height - Instance.Height) >= 1)
+            {
+                Instance.Height = height;
+                this.Height = height;
+            }
         }
 
         private void SyncPositionFromWindow()

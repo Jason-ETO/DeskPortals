@@ -199,3 +199,7 @@ Goal: everything you do with files in a frame works as in a File Explorer folder
 - Removed code that could no longer run: the last-accessed row (sorting, tracking on open, the resize hook), the hidden-files and file-extension checks (both always on), LoadUrlIconAsync with GetDefaultBrowserPath, ChangeIsBlack, SetCornerRadius, two event handlers with no control, seven unused Win32 imports and EnumWindowCallback.
 - Removed the Ko-fi badge (DeskFrame author's link) from Frame Settings, with its image.
 - Config keys of removed features are no longer kept: showHiddenFiles, showFileExtension, showFileExtensionIcon, showHiddenFilesIcon, lastAccessedToFirstRow, lastAccessedFiles, enableCustomItemsOrder, customOrderFiles, folderOpenInsideFrame and listViewFontShadowColor are ignored on load and gone after the next save (this replaces "the stored value stays in config.json" in the sections above). The DeskFrame import no longer reads them.
+
+## Frame size saved after a resize (2026-11-23)
+
+- Resizing a frame by hand did not save its new width: WPF does not update Width and Height of a frame (a child of the desktop window), and WM_SIZING stored that old value, so a restart or Lock put the old width back. The frame now takes its size from the window when a move or resize ends (WM_EXITSIZEMOVE), before the location profile is recorded; a minimized frame keeps its expanded height. ui-check drags the Docs frame's edge and checks the stored width.

@@ -313,6 +313,15 @@ try {
             Check (Has $items { $_.Name -eq 'hidden.txt' }) 'frame: hidden files shown (hidden.txt)'
         }
 
+        # --- Resize: dragging the right edge stores the new width (WPF does not update it for frames) ---
+        $r = $frameWindow.Current.BoundingRectangle
+        $before = @((& $cli state --json | Out-String | ConvertFrom-Json).frames | Where-Object { $_.name -eq 'Docs' })[0].width
+        $y = [int]($r.Y + $r.Height / 2)
+        [Mouse]::Drag([int]($r.Right - 2), $y, [int]($r.Right + 48), $y)
+        Start-Sleep -Seconds 1
+        $after = @((& $cli state --json | Out-String | ConvertFrom-Json).frames | Where-Object { $_.name -eq 'Docs' })[0].width
+        Check ($after -ge $before + 30) "frame: dragging the right edge stores the new width ($before -> $after)"
+
         # --- Frame title-bar menu (native Win32 menu, read with [NativeMenu]) ---
         $menu = [IntPtr]::Zero
         for ($try = 0; $try -lt 3; $try++) {
