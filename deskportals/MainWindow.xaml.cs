@@ -100,6 +100,14 @@ namespace DeskPortals
         {
             _controller.AddInstance();
         }
+        private void addHtmlFrame_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new HtmlSourceDialog();
+            if (dialog.ShowDialog() == true)
+            {
+                _controller.AddHtmlFrame(dialog.Source, dialog.Uri);
+            }
+        }
         private void Window_Initialized(object sender, EventArgs e)
         {
             this.ShowInTaskbar = false;

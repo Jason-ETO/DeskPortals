@@ -97,9 +97,11 @@ public class ControlService
             state.Frames.Add(new FrameState
             {
                 Id = i.Id,
+                Kind = i.Kind,
                 Name = i.Name,
                 Title = string.IsNullOrEmpty(i.TitleText) ? i.Name : i.TitleText,
                 Folder = i.Folder,
+                Source = i.Source,
                 FolderMissing = i.IsFolderMissing,
                 Monitor = rect == null ? "" : Placement.MonitorAt(rect, monitors)?.Id ?? "",
                 AssignedMonitor = i.MonitorAssignment?.Id ?? "",

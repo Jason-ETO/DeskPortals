@@ -50,6 +50,8 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 2. Run `deskportals.exe`. Do not run it as administrator (this breaks drag-drop from Explorer).
 3. Drag a folder into the frame.
 
+To show a web page or a local `.html` file instead of a folder, pick **Add HTML frame** in the tray menu and enter the file or URL. HTML frames use the Microsoft Edge WebView2 Runtime (part of Windows 10 and 11). A local page reloads when a file in its folder changes; the title-bar menu has Refresh, "Change file or URL..." and "Remember last page".
+
 To test a branch before CI publishes it, build it locally with the .NET 8 SDK (no Visual Studio needed): `powershell -ExecutionPolicy Bypass -File tools\build-local.ps1`. The script's header shows how to install the SDK.
 
 ## 🛠️ Control
