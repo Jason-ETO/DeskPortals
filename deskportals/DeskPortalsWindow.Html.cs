@@ -4,6 +4,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -40,15 +41,6 @@ namespace DeskPortals
             AllowsTransparency = false;
             AllowDrop = false;
             Deactivated += Window_Deactivated;
-            // Software rendering: with Direct3D, WPF's surface is rebuilt when the frame changes parent, and until it
-            // presents again Windows shows the default background (white) or nothing: the flash.
-            SourceInitialized += (_, _) =>
-            {
-                if (PresentationSource.FromVisual(this) is HwndSource source)
-                {
-                    source.CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
-                }
-            };
             Opacity = 1;   // window opacity needs a layered window
             showFolder.Visibility = Visibility.Hidden;
             showFolderInGrid.Visibility = Visibility.Hidden;
@@ -316,6 +308,7 @@ namespace DeskPortals
             var hwnd = new WindowInteropHelper(this).Handle;
             if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
             TakeTransitionSnapshot();
+            ShowTransitionCover(rect);
             _pageDetached = true;
             // Style first: SetParent(null) on a window that is still WS_CHILD makes it a child of the desktop window.
             long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64();
@@ -330,17 +323,85 @@ namespace DeskPortals
             // Same place on screen: as a desktop child its position was relative to the desktop window.
             Interop.SetWindowPos(hwnd, IntPtr.Zero, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
                 Interop.SWP_NOACTIVATE | 0x0020 /* SWP_FRAMECHANGED */);
-            PaintSnapshotNow(hwnd);
         }
 
+        private System.Windows.Forms.NativeWindow? _cover;
+        private DispatcherTimer? _coverTimer;
+
         /// <summary>
-        /// Fills the new window surface at once (WM_ERASEBKGND draws the transition picture): otherwise it stays empty
-        /// until WPF's next render and the desktop shows through for a moment.
+        /// Covers the frame with its picture while it leaves the desktop layer. For about 30 ms after the parent change
+        /// Windows shows the window before WPF has drawn it (the default background, or nothing), and nothing drawn
+        /// inside the window shows in time (CI measured it). The cover is a separate topmost, click-through layered
+        /// window, filled atomically by UpdateLayeredWindow, and goes away once the frame has repainted.
         /// </summary>
-        private static void PaintSnapshotNow(IntPtr hwnd)
+        private void ShowTransitionCover(Interop.RECT rect)
         {
-            // RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW | RDW_ERASENOW | RDW_FRAME; not the page's child windows.
-            Interop.RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0100 | 0x0200 | 0x0400);
+            if (_transitionSnapshot == null) return;
+            HideTransitionCover();
+            int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
+            var cover = new System.Windows.Forms.NativeWindow();
+            cover.CreateHandle(new System.Windows.Forms.CreateParams
+            {
+                X = rect.Left,
+                Y = rect.Top,
+                Width = width,
+                Height = height,
+                Style = unchecked((int)0x80000000),   // WS_POPUP
+                // WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOPMOST
+                ExStyle = 0x00080000 | 0x00000080 | 0x08000000 | 0x00000020 | 0x00000008,
+            });
+            IntPtr screenDc = Cover.GetDC(IntPtr.Zero);
+            IntPtr memoryDc = Cover.CreateCompatibleDC(screenDc);
+            IntPtr bitmap = _transitionSnapshot.GetHbitmap();
+            IntPtr old = Cover.SelectObject(memoryDc, bitmap);
+            try
+            {
+                var position = new Interop.POINT { X = rect.Left, Y = rect.Top };
+                var source = new Interop.POINT();
+                var size = new Cover.SIZE { cx = width, cy = height };
+                var blend = new Cover.BLENDFUNCTION { SourceConstantAlpha = 255 };
+                Cover.UpdateLayeredWindow(cover.Handle, screenDc, ref position, ref size, memoryDc, ref source, 0, ref blend, 4 /* ULW_OPAQUE */);
+            }
+            finally
+            {
+                Cover.SelectObject(memoryDc, old);
+                Cover.DeleteObject(bitmap);
+                Cover.DeleteDC(memoryDc);
+                Cover.ReleaseDC(IntPtr.Zero, screenDc);
+            }
+            Cover.ShowWindow(cover.Handle, 4 /* SW_SHOWNOACTIVATE */);
+            _cover = cover;
+            if (_coverTimer == null)
+            {
+                _coverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+                _coverTimer.Tick += (_, _) => HideTransitionCover();
+            }
+            _coverTimer.Stop();
+            _coverTimer.Start();
+        }
+
+        private void HideTransitionCover()
+        {
+            _coverTimer?.Stop();
+            _cover?.DestroyHandle();
+            _cover = null;
+        }
+
+        private static class Cover
+        {
+            [StructLayout(LayoutKind.Sequential)] public struct SIZE { public int cx, cy; }
+            [StructLayout(LayoutKind.Sequential)]
+            public struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
+            [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+            [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+            [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr hdc);
+            [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
+            [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
+            [DllImport("user32.dll")]
+            public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref Interop.POINT pptDst, ref SIZE psize,
+                IntPtr hdcSrc, ref Interop.POINT pptSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
         }
 
         /// <summary>Puts a detached HTML frame back onto the desktop layer, behind other windows.</summary>
@@ -349,7 +410,6 @@ namespace DeskPortals
             if (!_pageDetached) return;
             TakeTransitionSnapshot();
             SetAsDesktopChild();   // clears _pageDetached
-            PaintSnapshotNow(new WindowInteropHelper(this).Handle);
             KeepWindowBehind();
         }
 
@@ -428,6 +488,7 @@ namespace DeskPortals
             _pageReloadTimer?.Stop();
             _webView?.Dispose();
             _transitionSnapshot?.Dispose();
+            HideTransitionCover();
         }
     }
 }
