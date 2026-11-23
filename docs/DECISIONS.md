@@ -44,11 +44,11 @@ Learned from PRs #1 to #59. Rules for every session:
 
 ## Control API
 
-- state.json (data folder): frames (id, name, title, folder, monitor and assigned monitor, offset, position, size, locked, minimized, parked, `lastLoad`), monitors, the last 50 errors (in memory, no log file). Debounced atomic writes on change. Reason: a Claude session may only be able to read files, not reach named pipes.
+- state.json (data folder): frames (id, name, title, kind (`folder` or `html`), folder, source (HTML frames), monitor and assigned monitor, offset, position, size, locked, minimized, parked, `lastLoad`), monitors, the last 50 errors (in memory, no log file). Debounced atomic writes on change. Reason: a Claude session may only be able to read files, not reach named pipes.
 - Named pipe `\\.\pipe\deskportals`, current Windows user only.
 - `deskportals-cli.exe`: a separate NativeAOT console exe in the same download. Readable text by default, `--json` for JSON (`state --json` prints the same document as state.json).
 - A frame is named by GUID or name; a name that matches more than one frame is refused with the matching GUIDs.
-- Read commands are always on. Write commands (move, resize, lock/unlock, minimize/restore, reload) need the Settings toggle "Allow control commands" (config key, off by default). No add/remove frame.
+- Read commands are always on. Write commands (move, resize, lock/unlock, minimize/restore, reload; `reload` also reloads HTML frames' pages) need the Settings toggle "Allow control commands" (config key, off by default). No add/remove frame.
 - `frame move <frame> <x> <y>` uses desktop coordinates in DIPs and refuses a position that puts the frame's centre off every monitor (exit 1, nothing moves). `--monitor <m>` (m = `primary`, a 1-based index in `state` order (primary first, then left to right), or a monitor id) keeps the offset and shows the frame clamped.
 
 ## Monitors and placement
@@ -57,7 +57,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - A frame belongs to the monitor under its centre (its home or preferred screen) and stores its offset from that monitor's work area, in that monitor's DIPs. Handles hot-plug and per-monitor DPI.
 - Home monitor missing: the frame is parked at the same relative position on the primary monitor's work area, clamped, and returns when the monitor comes back. Moving a parked frame by hand reassigns it.
 - Offset off the work area (resolution or scaling changed): shown clamped, saved offset kept.
-- Explicit actions save the new spot: a move by hand, a CLI move or resize (also when shown clamped), a Preferred screen pick. Automatic placement (clamping, parking) keeps the old offset. A parked frame keeps its assignment after a CLI resize.
+- Explicit actions save the new spot: a move by hand, a CLI move or resize (also when shown clamped), a Preferred screen pick. A resize by hand saves the size too: WPF does not update Width and Height of a frame (a child of the desktop window), so the frame takes its size from the window when the move or resize ends (WM_EXITSIZEMOVE), before the location profile is recorded; a minimized frame keeps its expanded height. Automatic placement (clamping, parking) keeps the old offset. A parked frame keeps its assignment after a CLI resize.
 - Preferred screen: the title-bar menu lists the screens in `state` order with the current one marked and unplugged ones as disconnected. A pick moves the frame there at the same offset, clamped.
 - Location profiles: each frame keeps a profile (monitor, offset, width, height) per display setup (the set of connected EDID ids with each one's resolution and scaling). On a setup change the frame's position and size are saved for the old setup and its profile for the new setup is restored; a new setup uses the rules above. Explicit actions change only the current setup. The last setup is stored in config.json, so a change while the app is closed is handled at the next start.
 
@@ -101,6 +101,19 @@ Learned from PRs #1 to #59. Rules for every session:
 - File changes are debounced (150 ms) and update only what changed.
 - Folder sizes are worked out in the background, only while Details view is shown.
 
+### HTML frames
+
+- Frame kind `html` (FrameConfig.Kind; folder and file frames are `folder`) shows a local .html file or an http(s) URL (FrameConfig.Source). Added from the tray: "Add HTML frame" asks for the file or URL (text box and Browse).
+- Engine: WebView2 (Edge, ships with Windows 10/11). WebView2 cannot draw in the layered see-through windows of folder frames, so HTML frames use an opaque window. A page with no background colour shows the app theme's background (dark grey or white). A missing WebView2 Runtime shows a message in the frame and an error in state.json.
+- Same title bar as other frames: move, lock, minimize, parking and location profiles work the same. Title: the custom title if set, else the page's `<title>`, else the file name or host. Back and Alt+Left use the page history. Double-clicking the title bar shows a local file in Explorer and opens a URL in the default browser.
+- The title-bar menu hides folder-only items (Sort by, View, Open folder, the file counts) and adds "Change file or URL...", Refresh and "Remember last page". Change file or URL resets a custom title, like Change folder. The new texts are English in all languages.
+- No typing: a page cannot get the keyboard while its frame is a child of the desktop window (Explorer's process); every way of moving the focus into the page failed. A normal window while in use worked but flashed when it left the desktop layer. So pages can be clicked, scrolled and read, not typed into. F5 and Alt+Left work on the title bar.
+- Links and pop-ups always open in the frame. No default page menu and no DevTools (the page's own right-click handling still works). Ctrl+scroll zooms the page; the zoom is not saved.
+- Reload: a local page reloads when a file in its folder changes (its own file, styles, scripts); Refresh in the title-bar menu and F5 reload any page. A minimized frame suspends its page.
+- After a restart a frame opens its source, or, with "Remember last page" (per frame, off by default), the last page it showed (not the scroll position).
+- Frame Settings applies only to the title-bar look; idle opacity does not apply (window opacity needs a layered window). The page keeps a 5 px edge so the frame can still be resized.
+- WebView2 keeps cookies, logins and cache in one `webview2` folder in the data folder, shared by all HTML frames.
+
 ## Removed
 
 - DeskFrame's updater, "Check for updates", AutoUpdate toggle and "Export settings" button; upstream issue templates.
@@ -115,7 +128,7 @@ Learned from PRs #1 to #59. Rules for every session:
 
 ## Build, CI and distribution
 
-- CI: one GitHub Actions job on `windows-latest`: unit tests, a Release publish (MSBuild; the COM reference that once required it is gone, and `dotnet build` works locally with `tools/build-local.ps1`), the NativeAOT CLI, `ci/smoke-test.ps1` (DeskFrame import, config.json, state.json, CLI; no monitor unplugging) and `ci/ui-check.ps1` (UI Automation on the runner). Docs-only changes (`**.md`, `docs/**`) skip CI.
+- CI: one GitHub Actions job on `windows-latest`: unit tests, a Release publish (MSBuild; the COM reference that once required it is gone, and `dotnet build` works locally with `tools/build-local.ps1`), the NativeAOT CLI, `ci/smoke-test.ps1` (DeskFrame import, config.json, state.json, CLI; no monitor unplugging) `ci/ui-check.ps1` (UI Automation on the runner) and `ci/html-check.ps1` (HTML frames). Docs-only changes (`**.md`, `docs/**`) skip CI.
 - Builds are not CI artifacts (the artifact storage quota is counted in GB-hours per month and ran out on 2026-11-17). Each green `master` build replaces the exe files on the `latest` prerelease; `tools/get-latest.ps1` downloads it. PR runs upload nothing. Smoke-test data is uploaded only when a run fails (3 days).
 - Unsigned builds; exe size (about 82 MB zipped) left as is.
 - Compiler warnings (mostly nullable, from upstream): fix only in code we touch; no project-wide cleanup or suppression.
@@ -136,3 +149,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-18: animation lag fix (#34); native title-bar menu, desktop-icon look, standard dialogs, theme, Show edge, Explorer views and folder menu, shortcuts removed, title follows the folder (#36-#45); usage meter added and removed (#46, #47).
 - 2026-11-19: frames act like Explorer folder windows: focus and keys (#49), selection box (#50), drop rules (#51). F2 and Ctrl+scroll return.
 - 2026-11-23: app data next to the exe (#53); folder loading (#54); title-bar double-click opens Explorer (#55); custom order removed (#56); leftovers and their config keys removed (#57); file rewritten as current state with a lessons section.
+- 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).

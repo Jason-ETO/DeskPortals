@@ -68,8 +68,21 @@ public sealed class FrameDefaults
 public sealed class FrameConfig
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    /// <summary>FrameKind.Folder (a folder or file frame) or FrameKind.Html (a web page, no folder).</summary>
+    public string Kind { get; set; } = FrameKind.Folder;
+
     public string Name { get; set; } = "";
     public string Folder { get; set; } = "empty";
+
+    /// <summary>HTML frames: the local .html file or http(s) URL the frame opens.</summary>
+    public string? Source { get; set; }
+
+    /// <summary>HTML frames: open the last page shown (LastPage) instead of Source after a restart.</summary>
+    public bool RememberLastPage { get; set; }
+
+    public string? LastPage { get; set; }
+
     public string? TitleText { get; set; }
     public double PosX { get; set; }
     public double PosY { get; set; }
@@ -127,4 +140,11 @@ public sealed class FrameConfig
     public int SortBy { get; set; } = 1;
     public int FolderOrder { get; set; }
     public int[]? ShowOnVirtualDesktops { get; set; }
+}
+
+/// <summary>Values of FrameConfig.Kind, also shown as the frame kind in state.json and the CLI.</summary>
+public static class FrameKind
+{
+    public const string Folder = "folder";
+    public const string Html = "html";
 }

@@ -26,9 +26,16 @@ public sealed class AppInfo
 public sealed class FrameState
 {
     public Guid Id { get; set; }
+
+    /// <summary>"folder" (a folder or file frame) or "html" (a web page); see Config.FrameKind.</summary>
+    public string Kind { get; set; } = "folder";
+
     public string Name { get; set; } = "";
     public string Title { get; set; } = "";
     public string Folder { get; set; } = "";
+
+    /// <summary>HTML frames: the file or URL the frame opens.</summary>
+    public string? Source { get; set; }
     public bool FolderMissing { get; set; }
 
     /// <summary>Id of the monitor the frame is shown on.</summary>

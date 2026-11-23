@@ -1,4 +1,5 @@
 ﻿using DeskPortals.Core;
+using DeskPortals.Core.Html;
 using DeskPortals.Properties;
 using DeskPortals.Shaders;
 using DeskPortals.Util;
@@ -338,6 +339,7 @@ namespace DeskPortals
             }
             if (msg == 0x0232) // WM_EXITSIZEMOVE: a move or resize by the user ended
             {
+                SyncSizeFromWindow();   // before AssignFromPosition, which records the location profile
                 MainWindow._controller.Monitors.AssignFromPosition(this);
                 if (WonRight != null) MainWindow._controller.Monitors.AssignFromPosition(WonRight);
                 if (WonLeft != null) MainWindow._controller.Monitors.AssignFromPosition(WonLeft);
@@ -347,12 +349,12 @@ namespace DeskPortals
                 _isLeftButtonDown = false;
                 _bringForwardForMove = false;
             }
-            if (msg == 0x0205) // WM_RBUTTONUP
+            if (msg == 0x0205 && !Instance.IsHtml) // WM_RBUTTONUP
             {
                 HandleRightClick(rootVisual, lParam);
                 handled = true;
             }
-            if (msg == 0x0205) // WM_RBUTTONUP
+            if (msg == 0x0205 && !Instance.IsHtml) // WM_RBUTTONUP: the folder's background menu
             {
                 int x = lParam.ToInt32() & 0xFFFF;
                 int y = (lParam.ToInt32() >> 16) & 0xFFFF;
@@ -953,7 +955,7 @@ namespace DeskPortals
         }
         private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (_isRenaming)
+            if (_isRenaming || Instance.IsHtml)
             {
                 return;
             }
@@ -1144,7 +1146,11 @@ namespace DeskPortals
                 Instance.IsShortcutsOnly = true;
                 Instance.ShowShortcutArrow = false;
             }
-            if (instance.Folder == "empty")
+            if (Instance.IsHtml)
+            {
+                SetupHtml();
+            }
+            else if (instance.Folder == "empty")
             {
                 showFolder.Visibility = Visibility.Hidden;
                 addFolder.Visibility = Visibility.Visible;
@@ -1243,6 +1249,11 @@ namespace DeskPortals
         /// <summary>Opens the folder the frame shows (a file frame's shortcuts folder) in an Explorer window.</summary>
         private void OpenInExplorer()
         {
+            if (Instance.IsHtml)
+            {
+                ShowPageOutside();
+                return;
+            }
             string? path = _currentFolderPath;
             if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return;
             try
@@ -1326,7 +1337,7 @@ namespace DeskPortals
         {
 
             AnimateChevron(_isMinimized, false, Instance.AnimationSpeed);
-            if (showFolder.Visibility == Visibility.Hidden && showFolderInGrid.Visibility == Visibility.Hidden)
+            if (!Instance.IsHtml && showFolder.Visibility == Visibility.Hidden && showFolderInGrid.Visibility == Visibility.Hidden)
             {
                 return;
             }
@@ -1352,6 +1363,7 @@ namespace DeskPortals
                 // Debug.WriteLine("unminimize: " + Instance.Height);
                 AnimateWindowHeight(Instance.Height, Instance.AnimationSpeed);
             }
+            if (Instance.IsHtml) SetPageShown(!_isMinimized);
             HandleWindowMove(false);
         }
 
@@ -1366,6 +1378,7 @@ namespace DeskPortals
         }
         public void AnimateWindowOpacity(double value, double animationSpeed)
         {
+            if (Instance.IsHtml) return;   // window opacity needs a layered window; HTML frames are opaque
             var animation = new DoubleAnimation
             {
                 To = value,
@@ -1557,6 +1570,7 @@ namespace DeskPortals
 
         public void InitializeFileWatchers()
         {
+            if (Instance.IsHtml) return;   // no folder; a local page watches its own folder (DeskPortalsWindow.Html.cs)
             if (Instance.Folder != null && Instance.Folder != "empty")
             {
                 if (_parentWatcher != null)
@@ -1797,6 +1811,31 @@ namespace DeskPortals
             // A frame docked to the bottom moves while it resizes (WM_SIZE handler, partly deferred with
             // BeginInvoke); afterwards, record where it ended up.
             if (recordPosition) Dispatcher.BeginInvoke(new Action(SyncPositionFromWindow), DispatcherPriority.Background);
+        }
+
+        /// <summary>
+        /// Takes the frame's size from the window after the user resized it. WPF does not update Width and Height
+        /// of a frame (a child of the desktop window) on a resize by hand, so WM_SIZING stored the old width and a
+        /// restart or Lock put it back. WPF's own size is set too, so code that reads it (Lock) keeps the new size.
+        /// </summary>
+        private void SyncSizeFromWindow()
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
+            double scale = GetDpiForWindow(hwnd) / 96.0;
+            double width = (rect.Right - rect.Left) / scale;
+            if (Math.Abs(width - Instance.Width) >= 1)
+            {
+                Instance.Width = width;
+                this.Width = width;
+            }
+            if (_isMinimized) return;   // a minimized frame is only its title bar; keep the expanded height
+            double height = (rect.Bottom - rect.Top) / scale;
+            if (Math.Abs(height - Instance.Height) >= 1)
+            {
+                Instance.Height = height;
+                this.Height = height;
+            }
         }
 
         private void SyncPositionFromWindow()
@@ -2141,6 +2180,11 @@ namespace DeskPortals
         /// </summary>
         public void UpdateTitle()
         {
+            if (Instance.IsHtml)
+            {
+                title.Text = HtmlSource.Title(Instance.TitleText, Page?.DocumentTitle, Page?.Source ?? HtmlSource.ToUri(Instance.Source));
+                return;
+            }
             string current = (string.IsNullOrEmpty(_currentFolderPath) ? Instance.Folder : _currentFolderPath) ?? "";
             bool atRoot = string.Equals(current.TrimEnd('\\'), (Instance.Folder ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
             if (!atRoot)
@@ -3037,8 +3081,11 @@ namespace DeskPortals
             // one-of-a-group choices are radio bullets.
             using var menu = new NativeMenu();
 
-            AddSortMenu(menu);
-            menu.AddSeparator();
+            if (!Instance.IsHtml)
+            {
+                AddSortMenu(menu);
+                menu.AddSeparator();
+            }
             menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
             {
                 _isLocked = !_isLocked;
@@ -3066,11 +3113,18 @@ namespace DeskPortals
                 preferredScreen.Add($"{Instance.MonitorAssignment.Id} - {Lang.TitleBarContextMenu_PreferredScreen_Disconnected}", null, true);
             }
 
-            if (hasFolder)
+            if (Instance.IsHtml)
             {
-                menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
+                AddHtmlMenu(menu);
             }
-            AddViewMenu(menu);
+            else
+            {
+                if (hasFolder)
+                {
+                    menu.Add(Lang.TitleBarContextMenu_OpenFolder, OpenFolder);
+                }
+                AddViewMenu(menu);
+            }
             menu.AddSeparator();
             menu.Add(Lang.TitleBarContextMenu_FrameSettings, () =>
             {
@@ -3085,17 +3139,21 @@ namespace DeskPortals
                 {
                     Minimize_MouseLeftButtonDown(null, null);
                 }
-                LoadFiles(_currentFolderPath);
+                if (Instance.IsHtml) UpdateHtmlLayout();   // the title bar height follows the title font size
+                else LoadFiles(_currentFolderPath);
             });
 
-            menu.AddSeparator();
-            menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
-            menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
-            if (Instance.CheckFolderSize && !string.IsNullOrEmpty(_folderSize))   // known once Details view worked it out
+            if (!Instance.IsHtml)
             {
-                menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
+                menu.AddSeparator();
+                menu.Add(Lang.TitleBarContextMenu_Info_Files + _fileCount, null);
+                menu.Add(Lang.TitleBarContextMenu_Info_Folders + _folderCount, null);
+                if (Instance.CheckFolderSize && !string.IsNullOrEmpty(_folderSize))   // known once Details view worked it out
+                {
+                    menu.Add(Lang.TitleBarContextMenu_Info_FolderSize + _folderSize, null);
+                }
+                menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
             }
-            menu.Add(Lang.TitleBarContextMenu_Info_LastUpdated + _lastUpdated.ToString("hh:mm tt"), null);
 
             menu.AddSeparator();
             menu.Add(Lang.TitleBarContextMenu_Remove, () =>
@@ -3199,6 +3257,7 @@ namespace DeskPortals
         // Icons and List share the items control (different template and panel); Details is the list view.
         private void ApplyView()
         {
+            if (Instance.IsHtml) return;
             bool details = !Instance.ShowInGrid;
             bool list = !details && Instance.ShowAsList;
             showFolderInGrid.Visibility = details ? Visibility.Visible : Visibility.Hidden;
@@ -3225,6 +3284,7 @@ namespace DeskPortals
         {
             Resources["ItemHoverBrush"] = FileItem.HoverBrush;
             Resources["ItemSelectedBrush"] = FileItem.SelectedBrush;
+            if (Instance.IsHtml) ApplyPageBackground();
             foreach (var item in FileItems)
             {
                 if (item.IsSelected)
@@ -3408,7 +3468,10 @@ namespace DeskPortals
         public bool IsCursorWithinWindowBounds()
         {
             Point cursor = System.Windows.Forms.Cursor.Position;
-            bool cursorIsOverTheWindow = WindowFromPoint(new POINT { X = cursor.X, Y = cursor.Y }) == new WindowInteropHelper(this).Handle;
+            // The page of an HTML frame is a child window of the frame.
+            IntPtr underCursor = WindowFromPoint(new POINT { X = cursor.X, Y = cursor.Y });
+            IntPtr frameHandle = new WindowInteropHelper(this).Handle;
+            bool cursorIsOverTheWindow = underCursor == frameHandle || IsChild(frameHandle, underCursor);
 
             Interop.GetWindowRect(new WindowInteropHelper(this).Handle, out RECT rect);
             Point point = System.Windows.Forms.Cursor.Position;
@@ -3446,6 +3509,11 @@ namespace DeskPortals
 
         private void PathToBackButton_Click(object sender, RoutedEventArgs e)
         {
+            if (Instance.IsHtml)
+            {
+                HtmlGoBack();
+                return;
+            }
             var parentPath = Path.GetDirectoryName(_currentFolderPath) == Instance.Folder
                 ? Instance.Folder : Path.GetDirectoryName(_currentFolderPath);
             Debug.WriteLine(parentPath);
@@ -3467,6 +3535,7 @@ namespace DeskPortals
             // Always take the Win32 focus back: after a shell dialog or file operation Windows can give the
             // foreground to another window while WPF still sees focus inside the frame.
             TakeKeyboard();
+            if (Instance.IsHtml) return;
             if (e.ChangedButton == MouseButton.Left && IsEmptyFileArea(e))
             {
                 // Start a selection box; Ctrl adds to the selection. The frame moves only by its title bar.
@@ -3577,6 +3646,15 @@ namespace DeskPortals
             if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
                 or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin)) _keyPresses++;
             if (_isRenaming || _contextMenuIsOpen) return;
+            if (Instance.IsHtml)
+            {
+                // Keys typed in the page go to the page, where F5 and Alt+Left work too; these are for the title bar.
+                if (key == Key.F5 && Keyboard.Modifiers == ModifierKeys.None) ReloadPage();
+                else if (key == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt) HtmlGoBack();
+                else return;
+                e.Handled = true;
+                return;
+            }
             var mods = Keyboard.Modifiers;
             bool ctrl = (mods & ModifierKeys.Control) != 0;
             bool shift = (mods & ModifierKeys.Shift) != 0;
@@ -3623,7 +3701,7 @@ namespace DeskPortals
 
         private void Window_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+            if ((Keyboard.Modifiers & ModifierKeys.Control) == 0 || Instance.IsHtml) return;
             e.Handled = true;
             bool bigger = e.Delta > 0;
             bool details = !Instance.ShowInGrid;
@@ -4055,6 +4133,7 @@ namespace DeskPortals
         private void Window_Closing(object sender, CancelEventArgs e)
         {
             Instance.isWindowClosing = true;
+            CloseHtml();
         }
     }
 }

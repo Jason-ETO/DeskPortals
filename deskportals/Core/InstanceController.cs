@@ -191,6 +191,23 @@ public class InstanceController
         _subWindowsPtr.Add(new WindowInteropHelper(subWindow).Handle);
         InitDetails();
     }
+    /// <summary>Adds an HTML frame (tray menu) that shows the given file or URL (decision 2026-11-23).</summary>
+    public void AddHtmlFrame(string source, string uri)
+    {
+        var instance = new Instance("empty", false) { Kind = FrameKind.Html, Folder = "", Source = source };
+        instance.Name = DeskPortals.Core.Html.HtmlSource.DisplayName(uri);
+        instance.Width = 400;
+        instance.Height = 300;
+        Instances.Add(instance);
+        var subWindow = new DeskPortalsWindow(instance);
+        subWindow.ChangeBackgroundOpacity(instance.Opacity);
+        _subWindows.Add(subWindow);
+        subWindow.Show();
+        _subWindowsPtr.Add(new WindowInteropHelper(subWindow).Handle);
+        InitDetails();
+        Monitors.AssignFromPosition(subWindow);
+        SaveConfig();
+    }
     public void RemoveInstance(Instance instance, DeskPortalsWindow window)
     {
         Instances.Remove(instance);
@@ -270,7 +287,7 @@ public class InstanceController
             foreach (var frame in Config.Frames)
             {
                 Instance temp = Instance.FromConfig(frame);
-                if (!Path.Exists(temp.Folder))
+                if (!temp.IsHtml && !Path.Exists(temp.Folder))
                 {
                     temp.IsFolderMissing = true;
                 }

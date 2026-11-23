@@ -37,6 +37,15 @@ public class ConfigStoreTests : IDisposable
             IsLocked = true,
             ShowOnVirtualDesktops = new[] { 1, 3 },
         });
+        config.Frames.Add(new FrameConfig
+        {
+            Kind = FrameKind.Html,
+            Name = "example.com",
+            Folder = "",
+            Source = "https://example.com/",
+            RememberLastPage = true,
+            LastPage = "https://example.com/news",
+        });
 
         ConfigStore.Save(ConfigPath, config);
         var loaded = ConfigStore.Load(ConfigPath)!;
@@ -44,6 +53,9 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal(ConfigStore.Serialize(config), ConfigStore.Serialize(loaded));
         Assert.Equal(config.Frames[0].Id, loaded.Frames[0].Id);
         Assert.Equal(12.5, loaded.Frames[0].PosX);
+        Assert.Equal(FrameKind.Folder, loaded.Frames[0].Kind);
+        Assert.Equal(FrameKind.Html, loaded.Frames[1].Kind);
+        Assert.Equal("https://example.com/news", loaded.Frames[1].LastPage);
     }
 
     [Fact]
