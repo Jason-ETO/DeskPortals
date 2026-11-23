@@ -309,8 +309,11 @@ namespace DeskPortals
             TakeTransitionSnapshot();
             _pageDetached = true;
             // Style first: SetParent(null) on a window that is still WS_CHILD makes it a child of the desktop window.
+            // Without the frame bits too: a top-level window with them shows Windows' standard frame (caption and
+            // borders) for a moment before WindowChrome takes over. They come back when the frame goes back.
             long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64();
-            style = (style & ~(long)Interop.WS_CHILD) | 0x80000000L;   // WS_POPUP
+            _detachedFrameBits = style & FrameBits;
+            style = (style & ~(long)Interop.WS_CHILD & ~FrameBits) | 0x80000000L;   // WS_POPUP
             Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
             Interop.SetParent(hwnd, IntPtr.Zero);
             // No show animation for the now top-level window (DWMWA_TRANSITIONS_FORCEDISABLED).
@@ -323,11 +326,18 @@ namespace DeskPortals
                 Interop.SWP_NOACTIVATE | 0x0020 /* SWP_FRAMECHANGED */);
         }
 
+        // WS_THICKFRAME, WS_SYSMENU, WS_MINIMIZEBOX and WS_MAXIMIZEBOX: off while the frame is detached.
+        private const long FrameBits = 0x000F0000L;
+        private long _detachedFrameBits;
+
         /// <summary>Puts a detached HTML frame back onto the desktop layer, behind other windows.</summary>
         private void ReattachToDesktop()
         {
             if (!_pageDetached) return;
             TakeTransitionSnapshot();
+            var hwnd = new WindowInteropHelper(this).Handle;
+            long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64() | _detachedFrameBits;
+            Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
             SetAsDesktopChild();   // clears _pageDetached
             KeepWindowBehind();
         }

@@ -331,6 +331,10 @@ namespace DeskPortals
                 _bringForwardForMove = false;
                 return -1;
             }
+            if (msg == 0x00A1 && _pageDetached) // WM_NCLBUTTONDOWN on a resize edge: resize on the desktop layer
+            {
+                ReattachToDesktop();
+            }
             if (msg == 0x0014 && Instance.IsHtml) // WM_ERASEBKGND: no white flash when the frame changes parent
             {
                 EraseHtmlBackground(wParam);

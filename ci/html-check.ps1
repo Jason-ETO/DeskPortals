@@ -20,6 +20,20 @@ public static class HtmlMouse {
         mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, UIntPtr.Zero);
         mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
     }
+    // Left-drags from (x1, y1) to (x2, y2) in small steps.
+    public static void Drag(int x1, int y1, int x2, int y2) {
+        SetCursorPos(x1, y1);
+        System.Threading.Thread.Sleep(100);
+        mouse_event(0x0002u, 0, 0, 0, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(100);
+        for (int i = 1; i <= 10; i++) {
+            SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
+            System.Threading.Thread.Sleep(60);
+        }
+        System.Threading.Thread.Sleep(200);
+        mouse_event(0x0004u, 0, 0, 0, UIntPtr.Zero);
+        System.Threading.Thread.Sleep(300);
+    }
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int max);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -299,6 +313,20 @@ try {
         Measure-Flash $frameHandle 'going back to the desktop layer (click on the desktop)' { Click-Desktop }
         $parent = [HtmlMouse]::ParentClass($frameHandle)
         Check ($parent -eq 'SHELLDLL_DefView') "deactivate: the frame is back on the desktop layer (parent '$parent')"
+
+        # A frame in use can still be resized by its edge (it goes back onto the desktop layer first).
+        Click-Center $box
+        Start-Sleep -Milliseconds 1000
+        $before = (Get-Frame).width
+        $r = New-Object HtmlMouse+RECT
+        [void][HtmlMouse]::GetWindowRect($frameHandle, [ref]$r)
+        $y = [int](($r.T + $r.B) / 2)
+        [HtmlMouse]::Drag($r.R - 2, $y, $r.R + 58, $y)
+        Start-Sleep -Milliseconds 1000
+        $after = (Get-Frame).width
+        Check ($after -ge $before + 30) "resize: dragging the edge of a frame in use widens it ($before -> $after)"
+        Click-Desktop
+        Start-Sleep -Milliseconds 500
     }
 
     # A pop-up link opens in the frame, not in a browser window; Back returns.
