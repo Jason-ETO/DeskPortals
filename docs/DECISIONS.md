@@ -1,6 +1,6 @@
-# deskportals - decisions
+# DeskPortals - decisions
 
-Jason's decisions (GitHub: Jason-ETO), first agreed on 2026-11-04. This file describes how deskportals works now: one current rule per topic, and a dated changelog at the end. Do not re-open a decision unless Jason asks. When a decision changes, edit its topic in place and add a changelog line; do not append "this replaces X above".
+Jason's decisions (GitHub: Jason-ETO), first agreed on 2026-11-04. This file describes how DeskPortals works now: one current rule per topic, and a dated changelog at the end. Do not re-open a decision unless Jason asks. When a decision changes, edit its topic in place and add a changelog line; do not append "this replaces X above".
 
 ## Lessons for future work (2026-11-23)
 
@@ -18,9 +18,10 @@ Learned from PRs #1 to #59. Rules for every session:
 
 ## Goal and identity
 
-- deskportals is a private fork of DeskFrame (https://github.com/PinchToDebug/DeskFrame, MIT, C# WPF .NET 8). It started with three additions: JSON config instead of the registry, a control API, and monitor fingerprints with parking. Since then it makes frames behave like Explorer folder windows.
-- deskportals replaces DeskFrame on Jason's PC; they do not run side by side.
-- Full rename from DeskFrame to deskportals (exe, assembly, namespaces, classes, `.sln`/`.csproj`, UI text, tray, Run-key value, data folder). Exceptions: LICENSE.txt and the DeskFrame credit in README (MIT), and the import, which reads `HKCU\SOFTWARE\DeskFrame`.
+- DeskPortals is a private fork of DeskFrame (https://github.com/PinchToDebug/DeskFrame, MIT, C# WPF .NET 8). It started with three additions: JSON config instead of the registry, a control API, and monitor fingerprints with parking. Since then it makes frames behave like Explorer folder windows.
+- DeskPortals replaces DeskFrame on Jason's PC; they do not run side by side.
+- Full rename from DeskFrame (exe, assembly, namespaces, classes, `.sln`/`.csproj`, UI text, tray, Run-key value, data folder). Exceptions: LICENSE.txt and the DeskFrame credit in README (MIT), and the import, which reads `HKCU\SOFTWARE\DeskFrame`.
+- Name: text people read says DeskPortals (README, docs, UI texts, tray, dialogs, CLI and error messages, the exe's product name). File and technical names stay lowercase `deskportals`: the exe and `deskportals-cli`, the data folder, the Run-key value, the pipe and mutex, assembly, project and repository names.
 - No upstream merges; the `upstream` remote is for reference only.
 - No built-in updater and no auto-update. Version started at 0.1.0.
 - Autostart through the HKCU Run key (value `deskportals`), on by default; each start writes it again.
@@ -155,3 +156,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-23: a rename ends with a click elsewhere or when the frame loses the keyboard, as in Explorer (#62).
 - 2026-11-23: HTML frames show .hta files, with an ActiveX stand-in for file reads, Run and HTTP (#64).
 - 2026-11-23: a rename committed by a click elsewhere is undoable at once: the committed box is cleared, and Ctrl+Z reaches the frame's undo before the filter box's text undo.
+- 2026-11-23: the name people read is DeskPortals; file and technical names stay lowercase.

@@ -1,6 +1,6 @@
 # Testing on Jason's PC
 
-Read this before building, testing or merging deskportals from Jason's PC. Add new environment facts here at once; they cost the most rediscovery.
+Read this before building, testing or merging DeskPortals from Jason's PC. Add new environment facts here at once; they cost the most rediscovery.
 
 ## Never
 

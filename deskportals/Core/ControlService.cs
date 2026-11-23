@@ -153,7 +153,7 @@ public class ControlService
         if (r.Command == Commands.State) return ControlResponse.Success(BuildState(running: true));
         if (!_controller.Config.Settings.AllowWriteCommands)
         {
-            return ControlResponse.Failure("Write commands are off. Turn on \"Allow control commands\" in deskportals Settings.");
+            return ControlResponse.Failure("Write commands are off. Turn on \"Allow control commands\" in DeskPortals Settings.");
         }
         if (r.Command == Commands.Reload)
         {

@@ -23,7 +23,7 @@ namespace DeskPortals
 
                 var dialog = new Wpf.Ui.Controls.MessageBox
                 {
-                    Title = "deskportals",
+                    Title = "DeskPortals",
                     Content = Lang.DeskPortals_AlreadyRunning,
                 };
 

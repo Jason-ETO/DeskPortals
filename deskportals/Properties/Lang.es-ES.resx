@@ -224,7 +224,7 @@
     <comment>Button</comment>
   </data>
   <data name="DeskPortalsFrameSettings.TitleBarText" xml:space="preserve">
-    <value>Configuración de deskportals</value>
+    <value>Configuración de DeskPortals</value>
     <comment>Title of the window</comment>
   </data>
   <data name="DeskPortalsFrameSettings.DefaultFrameStyle" xml:space="preserve">
@@ -264,7 +264,7 @@
     <comment>Toggle</comment>
   </data>
   <data name="TitleBarContextMenu.FrameSettings" xml:space="preserve">
-    <value>deskportals configuración</value>
+    <value>DeskPortals configuración</value>
   </data>
   <data name="TitleBarContextMenu.Info.Files" xml:space="preserve">
     <value>Archivos: </value>
@@ -408,7 +408,7 @@
     <value>Posición Y:</value>
   </data>
   <data name="DeskPortals.AlreadyRunning" xml:space="preserve">
-    <value>deskportals ya se está ejecutando</value>
+    <value>DeskPortals ya se está ejecutando</value>
   </data>
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>Color activo (hex):</value>

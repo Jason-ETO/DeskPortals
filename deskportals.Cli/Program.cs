@@ -27,12 +27,12 @@ try
 }
 catch (TimeoutException)
 {
-    Console.Error.WriteLine("deskportals is not running (no answer on \\\\.\\pipe\\deskportals).");
+    Console.Error.WriteLine("DeskPortals is not running (no answer on \\\\.\\pipe\\deskportals).");
     return 3;
 }
 catch (IOException ex)
 {
-    Console.Error.WriteLine($"Talking to deskportals failed: {ex.Message}");
+    Console.Error.WriteLine($"Talking to DeskPortals failed: {ex.Message}");
     return 1;
 }
 
