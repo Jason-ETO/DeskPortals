@@ -224,7 +224,7 @@
     <comment>按钮</comment>
   </data>
   <data name="DeskPortalsFrameSettings.TitleBarText" xml:space="preserve">
-    <value>deskportals 设置</value>
+    <value>DeskPortals 设置</value>
     <comment>窗口标题</comment>
   </data>
   <data name="DeskPortalsFrameSettings.DefaultFrameStyle" xml:space="preserve">
@@ -407,7 +407,7 @@
     <value>位置 Y：</value>
   </data>
   <data name="DeskPortals.AlreadyRunning" xml:space="preserve">
-    <value>deskportals 已在运行</value>
+    <value>DeskPortals 已在运行</value>
   </data>
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>活动颜色（hex）：</value>

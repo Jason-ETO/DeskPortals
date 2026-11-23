@@ -108,7 +108,7 @@ public class StateFormatterTests
 
         string text = StateFormatter.ToText(state);
 
-        Assert.Contains("deskportals 0.1.0, pid 42, running, write commands off", text);
+        Assert.Contains("DeskPortals 0.1.0, pid 42, running, write commands off", text);
         Assert.Contains("folder  Docs", text);
         Assert.Contains("html    Clock", text);
         Assert.Contains("120", text);

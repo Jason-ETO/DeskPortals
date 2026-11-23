@@ -35,7 +35,7 @@ function Start-App {
         & $cli state --json *> $null
         if ($LASTEXITCODE -eq 0) { return $p }
     }
-    throw "deskportals did not answer on the pipe within 60 s"
+    throw "DeskPortals did not answer on the pipe within 60 s"
 }
 
 function Stop-App($p) {

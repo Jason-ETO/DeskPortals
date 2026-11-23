@@ -59,7 +59,7 @@ public class InstanceController
         catch (Exception ex)
         {
             ReportStartupProblem($"Moving the settings from {AppDataFolder} to {folder} failed: {ex.Message} " +
-                $"deskportals uses {AppDataFolder} this session and tries again at the next start.");
+                $"DeskPortals uses {AppDataFolder} this session and tries again at the next start.");
         }
         DeskPortals.Util.IconCache.Shared.Open(DataFolder);
     }
@@ -91,7 +91,7 @@ public class InstanceController
                 // The DeskFrame registry key is only deleted after a successful import. Do not write
                 // config.json this session, so the import is tried again on the next start.
                 ReportStartupProblem($"Importing the DeskFrame settings failed: {ex.Message} The DeskFrame registry settings were kept. " +
-                    "deskportals will try again at the next start and does not save changes until then.");
+                    "DeskPortals will try again at the next start and does not save changes until then.");
                 _readOnly = true;
             }
         }
@@ -106,18 +106,18 @@ public class InstanceController
             try
             {
                 File.Move(ConfigPath, badPath);
-                ReportStartupProblem($"{ex.Message} It was renamed to {Path.GetFileName(badPath)} and deskportals started with empty settings.");
+                ReportStartupProblem($"{ex.Message} It was renamed to {Path.GetFileName(badPath)} and DeskPortals started with empty settings.");
             }
             catch (Exception moveEx)
             {
-                ReportStartupProblem($"{ex.Message} It could not be renamed ({moveEx.Message}), so deskportals does not save changes this session.");
+                ReportStartupProblem($"{ex.Message} It could not be renamed ({moveEx.Message}), so DeskPortals does not save changes this session.");
                 _readOnly = true;
             }
         }
         catch (Exception ex)
         {
             // Unreadable (for example locked): run with defaults and do not overwrite it.
-            ReportStartupProblem($"Could not read config.json: {ex.Message} deskportals started with empty settings and does not save changes this session.");
+            ReportStartupProblem($"Could not read config.json: {ex.Message} DeskPortals started with empty settings and does not save changes this session.");
             Config = new AppConfig();
             _readOnly = true;
         }

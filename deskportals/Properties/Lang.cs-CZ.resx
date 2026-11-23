@@ -224,7 +224,7 @@
     <comment>Button</comment>
   </data>
   <data name="DeskPortalsFrameSettings.TitleBarText" xml:space="preserve">
-    <value>Nastavení deskportals</value>
+    <value>Nastavení DeskPortals</value>
     <comment>Title of the window</comment>
   </data>
   <data name="DeskPortalsFrameSettings.DefaultFrameStyle" xml:space="preserve">
@@ -413,7 +413,7 @@
     <comment>TextBlock</comment>
   </data>
   <data name="DeskPortals.AlreadyRunning" xml:space="preserve">
-    <value>deskportals už běží</value>
+    <value>DeskPortals už běží</value>
   </data>
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>Aktivní barva (hex)</value>

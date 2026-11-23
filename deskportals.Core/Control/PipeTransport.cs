@@ -77,8 +77,8 @@ public static class PipeClient
         var reader = new StreamReader(client, new UTF8Encoding(false), false, 4096, leaveOpen: true);
         writer.WriteLine(JsonSerializer.Serialize(request, CompactJson.Default.ControlRequest));
         string? line = reader.ReadLine();
-        if (line == null) throw new IOException("deskportals closed the connection without a reply.");
+        if (line == null) throw new IOException("DeskPortals closed the connection without a reply.");
         return JsonSerializer.Deserialize(line, CompactJson.Default.ControlResponse)
-            ?? throw new IOException("deskportals sent an empty reply.");
+            ?? throw new IOException("DeskPortals sent an empty reply.");
     }
 }

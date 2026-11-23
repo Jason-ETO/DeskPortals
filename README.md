@@ -1,6 +1,6 @@
-# deskportals
+# DeskPortals
 
-deskportals puts frames on the Windows desktop. Each frame shows a folder or a web page. It is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug. Plans and decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+DeskPortals puts frames on the Windows desktop. Each frame shows a folder or a web page. It is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug. Plans and decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Features
 

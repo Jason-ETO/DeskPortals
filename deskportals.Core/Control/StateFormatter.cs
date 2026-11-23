@@ -9,7 +9,7 @@ public static class StateFormatter
     public static string ToText(StateSnapshot s)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"deskportals {s.App.Version}, pid {s.App.ProcessId}, {(s.App.Running ? "running" : "not running")}, " +
+        sb.AppendLine($"DeskPortals {s.App.Version}, pid {s.App.ProcessId}, {(s.App.Running ? "running" : "not running")}, " +
                       $"write commands {(s.App.WriteCommandsEnabled ? "on" : "off")}, updated {s.UpdatedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}");
 
         sb.AppendLine();

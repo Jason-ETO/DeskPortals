@@ -514,8 +514,8 @@ try {
         }
     }
 
-    # --- Tray menu: the deskportals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
-    $byName = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'deskportals')
+    # --- Tray menu: the DeskPortals icon on the taskbar (owned by Explorer), usually under "Show Hidden Icons" ---
+    $byName = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'DeskPortals')
     $tray = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
     if ($null -eq $tray) {
         $more = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
@@ -527,7 +527,7 @@ try {
             while ($null -eq $tray -and (Get-Date) -lt $deadline)
         }
     }
-    Check ($null -ne $tray) 'tray: deskportals icon found'
+    Check ($null -ne $tray) 'tray: DeskPortals icon found'
     if ($null -eq $tray) {
         Write-Host '--- top-level windows ---'
         $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition) |
