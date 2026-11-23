@@ -86,6 +86,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - Right-clicking empty space shows Explorer's menu for the folder background (the folder view's IContextMenu with its extensions), with the frame's View, Sort by and Refresh on top. Right-clicking items shows the shell menu for the whole selection.
 - Focus: clicking a frame gives it the keyboard until you click elsewhere; it stays at desktop level. Hovering does not take the keyboard. The selection stays when the mouse leaves or another window gets focus.
 - Keys: Delete, Shift+Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Z, Enter, Backspace, Alt+Left, Alt+Up, arrows, Home, End, F2, F5, Alt+Enter, Shift+F10 and the menu key, Ctrl+Shift+N. File operations go through the shell (Recycle Bin, confirmations, conflict dialogs). Ctrl-click and Shift-click select; renaming also works from the menu.
+- Rename (F2 or the menu) ends with the typed name on Enter or on a click anywhere else: in the frame, on another window, the desktop or another frame (#62). Esc cancels. An unchanged name only closes the box; a rename that fails keeps the old name and adds an error to state.json (no dialog, so the box never stays open).
 - Typing opens the frame's filter box (not Explorer's type-to-select). Backspace edits the filter while it has text, otherwise goes Back.
 - Dragging on empty space draws a selection box. Drag-out acts on the whole selection.
 - Drops follow Explorer: same drive moves, another drive copies, Ctrl copies, Shift moves, right-drag shows Copy/Move/Create shortcut. File frames make shortcuts for drops and pastes.
@@ -150,3 +151,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-19: frames act like Explorer folder windows: focus and keys (#49), selection box (#50), drop rules (#51). F2 and Ctrl+scroll return.
 - 2026-11-23: app data next to the exe (#53); folder loading (#54); title-bar double-click opens Explorer (#55); custom order removed (#56); leftovers and their config keys removed (#57); file rewritten as current state with a lessons section.
 - 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).
+- 2026-11-23: a rename ends with a click elsewhere or when the frame loses the keyboard, as in Explorer (#62).

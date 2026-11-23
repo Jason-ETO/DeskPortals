@@ -80,6 +80,7 @@ namespace DeskPortals
         private readonly Stack<Action> _undo = new();
         private FileItem _itemUnderCursor;
         private FileItem _itemCurrentlyRenaming;
+        private TextBox? _renameBox; // the box of the rename in progress
         string _dropIntoFolderPath;
         FrameworkElement _lastBorder;
         private bool _isRenaming = true;
@@ -3535,6 +3536,12 @@ namespace DeskPortals
             // Always take the Win32 focus back: after a shell dialog or file operation Windows can give the
             // foreground to another window while WPF still sees focus inside the frame.
             TakeKeyboard();
+            // A click anywhere but in the rename box ends the rename with the typed name, as in Explorer.
+            if (_isRenaming && _renameBox != null && !_renameBox.IsMouseOver)
+            {
+                CommitRename(_renameBox);
+                this.Focus();
+            }
             if (Instance.IsHtml) return;
             if (e.ChangedButton == MouseButton.Left && IsEmptyFileArea(e))
             {
@@ -3837,6 +3844,7 @@ namespace DeskPortals
                 _isRenamingFromContextMenu = true;
                 var renameTextBox = FindParentOrChild<TextBox>(ContainerOf(item)!);
                 renameTextBox!.Text = item.Name;
+                _renameBox = renameTextBox;
                 _isRenaming = true;
                 FocusRenameBox(renameTextBox, item);
                 // A box that just became visible (a new folder) is not laid out yet and refuses focus: retry
@@ -4065,46 +4073,66 @@ namespace DeskPortals
         {
             if (e.Key == Key.Enter && _itemCurrentlyRenaming != null && (_mouseIsOver || _isRenamingFromContextMenu))
             {
-                string newName = ((TextBox)sender).Text;
-
-                string oldPath = _itemCurrentlyRenaming.FullPath!;
-                string newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, newName);
-
-                if (!_itemCurrentlyRenaming.IsFolder)
-                {
-                    var ext = Path.GetExtension(oldPath);
-                    if (!string.IsNullOrEmpty(ext) && string.IsNullOrEmpty(Path.GetExtension(newName)))
-                    {
-                        newPath += ext;
-
-                    }
-                    File.Move(oldPath, newPath);
-                }
-                else
-                {
-                    Directory.Move(oldPath, newPath);
-                }
-                bool isFolder = _itemCurrentlyRenaming.IsFolder;
-                _undo.Push(() =>
-                {
-                    if (isFolder) Directory.Move(newPath, oldPath);
-                    else File.Move(newPath, oldPath);
-                });
-                _isRenaming = false;
-                _isRenamingFromContextMenu = false;
-                _itemCurrentlyRenaming.Name = newName;
-                _itemCurrentlyRenaming.IsRenaming = false;
-                _itemCurrentlyRenaming.IsSelected = false;
-                _itemCurrentlyRenaming.Background = Brushes.Transparent;
+                CommitRename((TextBox)sender);
                 this.Focus(); // the keys go back to the frame
             }
             else if (e.Key == Key.Escape && _itemCurrentlyRenaming != null)
             {
+                _isRenaming = false; // first: hiding the box takes its focus, which would commit the rename
                 _itemCurrentlyRenaming.IsRenaming = false;
                 _isRenamingFromContextMenu = false;
-                _isRenaming = false;
                 this.Focus();
             }
+        }
+
+        // Like Explorer, the rename also ends with the typed name when the box loses the keyboard: another
+        // window, the desktop or another frame was clicked. Clicks inside the frame commit in Window_PreviewMouseDown.
+        private void RenameTextBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (_isRenaming && sender == _renameBox) CommitRename(_renameBox);
+        }
+
+        /// <summary>Ends the rename with the name in the box (Enter, or a click elsewhere); Ctrl+Z undoes it.
+        /// An unchanged name only closes the box; a failed rename keeps the old name and adds an error to state.json.</summary>
+        private void CommitRename(TextBox box)
+        {
+            var item = _itemCurrentlyRenaming;
+            if (item == null) return;
+            string newName = box.Text;
+            _isRenaming = false; // first: hiding the box takes its focus, which would commit again
+            _isRenamingFromContextMenu = false;
+            item.IsRenaming = false;
+            item.IsSelected = false;
+            item.Background = Brushes.Transparent;
+
+            string oldPath = item.FullPath!;
+            string newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, newName);
+            bool isFolder = item.IsFolder;
+            if (!isFolder)
+            {
+                var ext = Path.GetExtension(oldPath);
+                if (!string.IsNullOrEmpty(ext) && string.IsNullOrEmpty(Path.GetExtension(newName)))
+                {
+                    newPath += ext;
+                }
+            }
+            if (newPath == oldPath) return;
+            try
+            {
+                if (isFolder) Directory.Move(oldPath, newPath);
+                else File.Move(oldPath, newPath);
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller.Errors.Add($"Renaming {oldPath} to {newName} failed: {ex.Message}");
+                return;
+            }
+            _undo.Push(() =>
+            {
+                if (isFolder) Directory.Move(newPath, oldPath);
+                else File.Move(newPath, oldPath);
+            });
+            item.Name = newName;
         }
         private void pickMissingFolderButton_Click(object sender, RoutedEventArgs e)
         {
