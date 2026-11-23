@@ -94,7 +94,7 @@ public static class FlashMeter {
         for (int c = 0; c < a.Length; c++) if (Math.Abs(a[c] - b[c]) > 30) n++;
         return n;
     }
-    // Stops capturing; returns a report. Flashes: captures that differ from both ends in at least 8 cells.
+    // Stops capturing; returns a report. Flashes: captures that differ from both ends in at least 5 cells.
     public static string Stop() {
         stop = true;
         worker.Join();
@@ -104,7 +104,7 @@ public static class FlashMeter {
         int worst = -1, worstN = 0;
         for (int i = 1; i < shots.Count - 1; i++) {
             int n = Math.Min(Changed(shots[i], first), Changed(shots[i], last));
-            if (n >= 8) Flashes++;
+            if (n >= 5) Flashes++;
             if (n > worstN) { worstN = n; worst = i; }
         }
         var sb = new System.Text.StringBuilder();
@@ -293,8 +293,9 @@ try {
         }
         # Activating another window (here the desktop) puts the frame back onto the desktop layer.
         $parent = [HtmlMouse]::ParentClass($frameHandle)
-        # '' or the desktop window itself (#32769): either way not on the desktop layer (SHELLDLL_DefView).
-        Check ($parent -in '', '#32769') "typing: the frame is a normal window while in use (parent '$parent')"
+        # GetParent gives the owner of a top-level window (the app's own window); only SHELLDLL_DefView means the
+        # frame is still on the desktop layer.
+        Check ($parent -ne 'SHELLDLL_DefView') "typing: the frame is a normal window while in use (parent '$parent')"
         Measure-Flash $frameHandle 'going back to the desktop layer (click on the desktop)' { Click-Desktop }
         $parent = [HtmlMouse]::ParentClass($frameHandle)
         Check ($parent -eq 'SHELLDLL_DefView') "deactivate: the frame is back on the desktop layer (parent '$parent')"

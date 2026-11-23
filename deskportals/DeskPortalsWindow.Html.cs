@@ -306,12 +306,16 @@ namespace DeskPortals
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
+            TakeTransitionSnapshot();
             _pageDetached = true;
             // Style first: SetParent(null) on a window that is still WS_CHILD makes it a child of the desktop window.
             long style = Interop.GetWindowLong(hwnd, Interop.GWL_STYLE).ToInt64();
             style = (style & ~(long)Interop.WS_CHILD) | 0x80000000L;   // WS_POPUP
             Interop.SetWindowLong(hwnd, Interop.GWL_STYLE, new IntPtr(style));
             Interop.SetParent(hwnd, IntPtr.Zero);
+            // No show animation for the now top-level window (DWMWA_TRANSITIONS_FORCEDISABLED).
+            int disable = 1;
+            Interop.DwmSetWindowAttribute(hwnd, 3, ref disable, sizeof(int));
             long exStyle = Interop.GetWindowLong(hwnd, Interop.GWL_EXSTYLE).ToInt64() & ~(long)Interop.WS_EX_NOACTIVATE;
             Interop.SetWindowLong(hwnd, Interop.GWL_EXSTYLE, new IntPtr(exStyle));
             // Same place on screen: as a desktop child its position was relative to the desktop window.
@@ -323,6 +327,7 @@ namespace DeskPortals
         private void ReattachToDesktop()
         {
             if (!_pageDetached) return;
+            TakeTransitionSnapshot();
             SetAsDesktopChild();   // clears _pageDetached
             KeepWindowBehind();
         }
@@ -330,6 +335,65 @@ namespace DeskPortals
         private void Window_Deactivated(object? sender, EventArgs e)
         {
             if (_pageDetached) Dispatcher.BeginInvoke(ReattachToDesktop);
+        }
+
+        // The frame as it looked just before it left or rejoined the desktop layer (see EraseHtmlBackground).
+        private System.Drawing.Bitmap? _transitionSnapshot;
+        private DispatcherTimer? _snapshotTimer;
+
+        /// <summary>
+        /// Takes a picture of the frame, page included. A window that changes parent gets a new surface, which
+        /// Windows fills (white) before WPF and the page have painted it again: the flash. Until they have, the
+        /// background is erased with this picture instead (decision 2026-11-23).
+        /// </summary>
+        private void TakeTransitionSnapshot()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
+            int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
+            if (width <= 0 || height <= 0) return;
+            var bitmap = new System.Drawing.Bitmap(width, height);
+            using (var g = System.Drawing.Graphics.FromImage(bitmap))
+            {
+                IntPtr hdc = g.GetHdc();
+                try
+                {
+                    Interop.PrintWindow(hwnd, hdc, 2);   // PW_RENDERFULLCONTENT: includes the page
+                }
+                finally
+                {
+                    g.ReleaseHdc(hdc);
+                }
+            }
+            _transitionSnapshot?.Dispose();
+            _transitionSnapshot = bitmap;
+            if (_snapshotTimer == null)
+            {
+                _snapshotTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _snapshotTimer.Tick += (_, _) =>
+                {
+                    _snapshotTimer.Stop();
+                    _transitionSnapshot?.Dispose();
+                    _transitionSnapshot = null;
+                };
+            }
+            _snapshotTimer.Stop();
+            _snapshotTimer.Start();
+        }
+
+        /// <summary>WM_ERASEBKGND of an HTML frame: the transition picture, else the page background colour.</summary>
+        private void EraseHtmlBackground(IntPtr hdc)
+        {
+            using var g = System.Drawing.Graphics.FromHdc(hdc);
+            if (_transitionSnapshot != null)
+            {
+                g.DrawImageUnscaled(_transitionSnapshot, 0, 0);
+            }
+            else
+            {
+                var c = ((SolidColorBrush)Background).Color;
+                g.Clear(System.Drawing.Color.FromArgb(c.R, c.G, c.B));
+            }
         }
 
         private void HtmlGoBack()
@@ -342,6 +406,7 @@ namespace DeskPortals
             _pageWatcher?.Dispose();
             _pageReloadTimer?.Stop();
             _webView?.Dispose();
+            _transitionSnapshot?.Dispose();
         }
     }
 }

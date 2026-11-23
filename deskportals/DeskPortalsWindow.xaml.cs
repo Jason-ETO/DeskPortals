@@ -331,6 +331,12 @@ namespace DeskPortals
                 _bringForwardForMove = false;
                 return -1;
             }
+            if (msg == 0x0014 && Instance.IsHtml) // WM_ERASEBKGND: no white flash when the frame changes parent
+            {
+                EraseHtmlBackground(wParam);
+                handled = true;
+                return (IntPtr)1;
+            }
             if (msg == 0x0201) // WM_LBUTTONDOWN
             {
                 _isLeftButtonDown = true;
