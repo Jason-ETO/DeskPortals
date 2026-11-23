@@ -331,16 +331,6 @@ namespace DeskPortals
                 _bringForwardForMove = false;
                 return -1;
             }
-            if (msg == 0x00A1 && _pageDetached) // WM_NCLBUTTONDOWN on a resize edge: resize on the desktop layer
-            {
-                ReattachToDesktop();
-            }
-            if (msg == 0x0014 && Instance.IsHtml) // WM_ERASEBKGND: no white flash when the frame changes parent
-            {
-                EraseHtmlBackground(wParam);
-                handled = true;
-                return (IntPtr)1;
-            }
             if (msg == 0x0201) // WM_LBUTTONDOWN
             {
                 _isLeftButtonDown = true;
@@ -885,12 +875,6 @@ namespace DeskPortals
                          pt.X, pt.Y,
                          0, 0,
                          SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-            if (_pageDetached)
-            {
-                // An HTML frame that was a normal window for typing is back on the desktop layer.
-                _pageDetached = false;
-                SetNoActivate();
-            }
         }
 
         public async Task AdjustPositionAsync()
@@ -1244,7 +1228,6 @@ namespace DeskPortals
                 // The frame moves only by its title bar; dragging the file area draws a selection box.
                 if (!_isLocked && e.GetPosition(this).Y <= titleBar.ActualHeight)
                 {
-                    ReattachToDesktop();   // an HTML frame moves on the desktop layer, like folder frames
                     _dragMovingWinddow = true;
                     this.DragMove();
                 }

@@ -48,7 +48,7 @@ jobs:
         shell: powershell
         run: ./ci/ui-check.ps1 -PublishDir publish
 
-      - name: HTML frame checks (WebView2 page, keyboard, links, reload, menu)
+      - name: HTML frame checks (WebView2 page, links, reload, menu)
         shell: powershell
         run: ./ci/html-check.ps1 -PublishDir publish
 
