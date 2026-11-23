@@ -79,15 +79,6 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Change icon size.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_ChangeIconSizeDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.ChangeIconSizeDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Default frame style.
         /// </summary>
         public static string DeskPortalsFrameSettings_DefaultFrameStyle {
@@ -106,123 +97,6 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Double click on desktop to toggle hide every frame.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DoubleClickHide {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DoubleClickHide", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to DRAG.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_Drag {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.Drag", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Double-click to visit GitHub page.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_DoubleClickToGithub {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.DoubleClickToGithub", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to • Move any window with right‑click drag.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_Feature1 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.Feature1", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to • Resize any window from edges and corners.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_Feature2 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.Feature2", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to • Scroll between virtual desktops with gestures.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_Feature3 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.Feature3", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to • Change window opacity (Alt + mouse wheel).
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_Feature4 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.Feature4", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to • Scroll through windows with mouse wheel.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_Feature5 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.Feature5", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Main features:.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_DragWinToolTip_MainFeatures {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.DragWinToolTip.MainFeatures", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Replaces Windows search with Everything search.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_EQSToolTip_Feature1 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings_EQSToolTip_Feature1", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Preview images and videos.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_EQSToolTip_Feature2 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings_EQSToolTip_Feature2", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Calculator in search bar.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_EQSToolTip_Feature3 {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings_EQSToolTip_Feature3", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Made with .
-        /// </summary>
-        public static string DeskPortalsFrameSettings_MadewithSpace {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.MadewithSpace", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Manage frame.
         /// </summary>
         public static string DeskPortalsFrameSettings_ManageFrameButton {
@@ -232,83 +106,11 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Reload all frames.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_ReloadAllFramesButton {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.ReloadAllFramesButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Rename items, ENTER to confirm.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_RenameFilesDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.RenameFilesDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to [File] Change the order of the file.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_ReorderDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings_ReorderDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Reset default style.
         /// </summary>
         public static string DeskPortalsFrameSettings_ResetDefaultStyle {
             get {
                 return ResourceManager.GetString("DeskPortalsFrameSettings.ResetDefaultStyle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to SCROLL.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_Scroll {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.Scroll", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to [DOWN] on title bar: send window back.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_ScrollDownDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.ScrollDownDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to [UP] on title bar: bring window forward.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_ScrollUpDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.ScrollUpDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to To search move the cursor over the frame you want to search in and start typing.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_SearchDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings_SearchDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to [Frame] Snap frame with 10 pixel distance.
-        /// </summary>
-        public static string DeskPortalsFrameSettings_SnapDescription {
-            get {
-                return ResourceManager.GetString("DeskPortalsFrameSettings.SnapDescription", resourceCulture);
             }
         }
         
@@ -363,15 +165,6 @@ namespace DeskPortals.Properties {
         public static string FrameSettings_AnimationSpeed {
             get {
                 return ResourceManager.GetString("FrameSettings.AnimationSpeed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Expand on cursor over.
-        /// </summary>
-        public static string FrameSettings_AutoExpandonCursor {
-            get {
-                return ResourceManager.GetString("FrameSettings.AutoExpandonCursor", resourceCulture);
             }
         }
         
@@ -457,15 +250,6 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Open folder inside window.
-        /// </summary>
-        public static string FrameSettings_FolderOpenInsideFrame {
-            get {
-                return ResourceManager.GetString("FrameSettings.FolderOpenInsideFrame", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Font:.
         /// </summary>
         public static string FrameSettings_Font {
@@ -489,51 +273,6 @@ namespace DeskPortals.Properties {
         public static string FrameSettings_FrameWidth {
             get {
                 return ResourceManager.GetString("FrameSettings.FrameWidth", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enable grayscale.
-        /// </summary>
-        public static string FrameSettings_GrayscaleEnable {
-            get {
-                return ResourceManager.GetString("FrameSettings.GrayscaleEnable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Grayscale only when frame is inactive.
-        /// </summary>
-        public static string FrameSettings_GrayScaleEnabledInactiveOnly {
-            get {
-                return ResourceManager.GetString("FrameSettings.GrayScaleEnabledInactiveOnly", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Gray level:.
-        /// </summary>
-        public static string FrameSettings_GrayScaleMaxLevel {
-            get {
-                return ResourceManager.GetString("FrameSettings.GrayScaleMaxLevel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Hide files (regex):.
-        /// </summary>
-        public static string FrameSettings_HideFilesRegex {
-            get {
-                return ResourceManager.GetString("FrameSettings.HideFilesRegex", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Hide icons on inactive window.
-        /// </summary>
-        public static string FrameSettings_HideTitleBarIconsWhenInactive {
-            get {
-                return ResourceManager.GetString("FrameSettings.HideTitleBarIconsWhenInactive", resourceCulture);
             }
         }
         
@@ -574,47 +313,11 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Revert.
-        /// </summary>
-        public static string FrameSettings_RevertButton {
-            get {
-                return ResourceManager.GetString("FrameSettings.RevertButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Search....
         /// </summary>
         public static string FrameSettings_Searchdot {
             get {
                 return ResourceManager.GetString("FrameSettings.Searchdot", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to File extensions.
-        /// </summary>
-        public static string FrameSettings_ShowFileExtensionIcon {
-            get {
-                return ResourceManager.GetString("FrameSettings.ShowFileExtensionIcon", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show files (regex):.
-        /// </summary>
-        public static string FrameSettings_ShowFilesRegex {
-            get {
-                return ResourceManager.GetString("FrameSettings.ShowFilesRegex", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Hidden files.
-        /// </summary>
-        public static string FrameSettings_ShowHiddenFilesIcon {
-            get {
-                return ResourceManager.GetString("FrameSettings.ShowHiddenFilesIcon", resourceCulture);
             }
         }
         
@@ -628,56 +331,11 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Show last accessed items first.
-        /// </summary>
-        public static string FrameSettings_ShowLastAccessedItem {
-            get {
-                return ResourceManager.GetString("FrameSettings.ShowLastAccessedItem", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Visible on virtual desktop:.
-        /// </summary>
-        public static string FrameSettings_ShowOnVirtualDesktopLabel {
-            get {
-                return ResourceManager.GetString("FrameSettings.ShowOnVirtualDesktopLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to All (or e.g. 1,2,3).
-        /// </summary>
-        public static string FrameSettings_ShowOnVirtualDesktopPlaceHolder {
-            get {
-                return ResourceManager.GetString("FrameSettings.ShowOnVirtualDesktopPlaceHolder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Show shortcut arrow.
         /// </summary>
         public static string FrameSettings_ShowShortcutArrow {
             get {
                 return ResourceManager.GetString("FrameSettings.ShowShortcutArrow", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Resize width to fit icon size.
-        /// </summary>
-        public static string FrameSettings_SnapWidthToIconWidth {
-            get {
-                return ResourceManager.GetString("FrameSettings.SnapWidthToIconWidth", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Reserve space for scrollbar.
-        /// </summary>
-        public static string FrameSettings_SnapWidthToIconWidth_PlusScrollbarWidth {
-            get {
-                return ResourceManager.GetString("FrameSettings.SnapWidthToIconWidth_PlusScrollbarWidth", resourceCulture);
             }
         }
         
@@ -700,29 +358,11 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Text shadow color (hex):.
-        /// </summary>
-        public static string FrameSettings_TextShadowColor {
-            get {
-                return ResourceManager.GetString("FrameSettings.TextShadowColor", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Text size:.
         /// </summary>
         public static string FrameSettings_TextSize {
             get {
                 return ResourceManager.GetString("FrameSettings.TextSize", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Title bar icons:.
-        /// </summary>
-        public static string FrameSettings_TitleBarIcons {
-            get {
-                return ResourceManager.GetString("FrameSettings.TitleBarIcons", resourceCulture);
             }
         }
         
@@ -790,101 +430,11 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Drop a folder.
-        /// </summary>
-        public static string showFolderInGrid_DropFolder {
-            get {
-                return ResourceManager.GetString("showFolderInGrid.DropFolder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Change view.
-        /// </summary>
-        public static string TitleBarContextMenu_ChangeView {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.ChangeView", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Custom.
-        /// </summary>
-        public static string TitleBarContextMenu_CustomItemOrder {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.CustomItemOrder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Delete.
-        /// </summary>
-        public static string TitleBarContextMenu_CustomItemOrder_DeleteOrder {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.CustomItemOrder.DeleteOrder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Disabled.
-        /// </summary>
-        public static string TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Enabled.
-        /// </summary>
-        public static string TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Details view.
-        /// </summary>
-        public static string TitleBarContextMenu_DetailsView {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.DetailsView", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to File extensions.
-        /// </summary>
-        public static string TitleBarContextMenu_FileExtensions {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.FileExtensions", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Frame Settings.
         /// </summary>
         public static string TitleBarContextMenu_FrameSettings {
             get {
                 return ResourceManager.GetString("TitleBarContextMenu.FrameSettings", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Grid view.
-        /// </summary>
-        public static string TitleBarContextMenu_GridView {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.GridView", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Hidden files.
-        /// </summary>
-        public static string TitleBarContextMenu_HiddenFiles {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.HiddenFiles", resourceCulture);
             }
         }
         
@@ -916,15 +466,6 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to (hidden).
-        /// </summary>
-        public static string TitleBarContextMenu_Info_HiddenFiles {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.Info.HiddenFiles", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Last Updated: .
         /// </summary>
         public static string TitleBarContextMenu_Info_LastUpdated {
@@ -952,15 +493,6 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Reload.
-        /// </summary>
-        public static string TitleBarContextMenu_Reload {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.Reload", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Remove.
         /// </summary>
         public static string TitleBarContextMenu_Remove {
@@ -979,29 +511,11 @@ namespace DeskPortals.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to No.
-        /// </summary>
-        public static string TitleBarContextMenu_RemoveMessageBox_No {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.RemoveMessageBox.No", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Confirm.
         /// </summary>
         public static string TitleBarContextMenu_RemoveMessageBox_Title {
             get {
                 return ResourceManager.GetString("TitleBarContextMenu.RemoveMessageBox.Title", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Yes.
-        /// </summary>
-        public static string TitleBarContextMenu_RemoveMessageBox_Yes {
-            get {
-                return ResourceManager.GetString("TitleBarContextMenu.RemoveMessageBox.Yes", resourceCulture);
             }
         }
         
@@ -1182,15 +696,6 @@ namespace DeskPortals.Properties {
         public static string TrayContextMenu_StartOnLogin {
             get {
                 return ResourceManager.GetString("TrayContextMenu.StartOnLogin", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Visit github.
-        /// </summary>
-        public static string TrayContextMenu_VisitGithub {
-            get {
-                return ResourceManager.GetString("TrayContextMenu.VisitGithub", resourceCulture);
             }
         }
     }

@@ -38,8 +38,6 @@ public class RegistryImportTests
             ["SortBy"] = 3,
             ["TitleTextAlignment"] = "Left",
             ["TitleBarColor"] = "#FF112233",
-            ["AutoExpandonCursor"] = "True",
-            ["ShowOnVirtualDesktops"] = "1,3",
         });
 
         var f = Import(snapshot).Config.Frames.Single();
@@ -58,8 +56,6 @@ public class RegistryImportTests
         Assert.Equal(3, f.SortBy);
         Assert.Equal("Left", f.TitleTextAlignment);
         Assert.Equal("#FF112233", f.TitleBarColor);
-        Assert.True(f.AutoExpandOnCursor);
-        Assert.Equal(new[] { 1, 3 }, f.ShowOnVirtualDesktops);
     }
 
     [Fact]
@@ -73,27 +69,16 @@ public class RegistryImportTests
         Assert.Equal(defaults.ShowDisplayName, f.ShowDisplayName);
         Assert.Equal(defaults.TitleBarColor, f.TitleBarColor);
         Assert.Null(f.TitleText);
-        Assert.Null(f.ShowOnVirtualDesktops);
     }
 
     [Fact]
     public void Frame_UnparsableValues_KeepDefaults()
     {
-        var f = Import(WithFrame("Docs", new() { ["Name"] = "Docs", ["Width"] = "wide", ["IsLocked"] = "yes", ["ShowOnVirtualDesktops"] = "1,x" }))
+        var f = Import(WithFrame("Docs", new() { ["Name"] = "Docs", ["Width"] = "wide", ["IsLocked"] = "yes" }))
             .Config.Frames.Single();
 
         Assert.Equal(175, f.Width);
         Assert.False(f.IsLocked);
-        Assert.Null(f.ShowOnVirtualDesktops);
-    }
-
-    [Fact]
-    public void Frame_EmptyVirtualDesktops_IsEmptyArray()
-    {
-        var f = Import(WithFrame("Docs", new() { ["Name"] = "Docs", ["ShowOnVirtualDesktops"] = "" })).Config.Frames.Single();
-
-        Assert.NotNull(f.ShowOnVirtualDesktops);
-        Assert.Empty(f.ShowOnVirtualDesktops!);
     }
 
     [Fact]
@@ -151,7 +136,6 @@ public class RegistryImportTests
     {
         var snapshot = new RegistrySnapshot();
         snapshot.Root["startOnLogin"] = "False";
-        snapshot.Root["DoubleClickToHide"] = "True";
         snapshot.Root["blurBackground"] = "True";
         snapshot.Root["AutoUpdate"] = "True";
         snapshot.Root["Opacity"] = "90";
@@ -162,7 +146,6 @@ public class RegistryImportTests
         var config = Import(snapshot).Config;
 
         Assert.False(config.Settings.StartOnLogin);
-        Assert.True(config.Settings.DoubleClickToHide);
         Assert.True(config.Settings.BlurBackground);
         Assert.Equal(90, config.Defaults.Opacity);
         Assert.Equal("Consolas", config.Defaults.TitleFontFamily);
@@ -178,7 +161,6 @@ public class RegistryImportTests
         var config = Import(new RegistrySnapshot()).Config;
 
         Assert.True(config.Settings.StartOnLogin);
-        Assert.False(config.Settings.DoubleClickToHide);
         Assert.Null(config.Settings.BlurBackground);
     }
 

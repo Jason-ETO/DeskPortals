@@ -342,14 +342,17 @@ try {
 
             # --- Frame Settings ---
             [NativeMenu]::ClickItem($menu, $settingsIndex)
-            $keep = Wait-For { $_.Id -eq 'HideTitleBarIconsWhenInactive_CheckBox' }
-            Check ($null -ne $keep) 'Frame Settings: "Hide icons on inactive window" still there'
+            $keep = Wait-For { $_.Id -eq 'ShowShortcutArrowCheckBox' }
+            Check ($null -ne $keep) 'Frame Settings: shortcut arrow checkbox still there'
             if ($null -ne $keep) {
                 $dialog = Get-Window $keep.El
                 $items = @(Get-Raw $dialog)
                 Section 'Frame Settings' $items {
-                    Check (Has $items { $_.Id -eq 'ShowShortcutArrowCheckBox' }) 'Frame Settings: shortcut arrow checkbox still there'
-                    foreach ($id in 'ShowFileExtensionIconCheckBox', 'ShowHiddenFilesIconCheckBox', 'ShowLastAccessedToFirstRowCheckBox') {
+                    Check (Has $items { $_.Id -eq 'IdleOpacitySlider' }) 'Frame Settings: idle opacity still there'
+                    foreach ($id in 'ShowFileExtensionIconCheckBox', 'ShowHiddenFilesIconCheckBox', 'ShowLastAccessedToFirstRowCheckBox',
+                        'HideTitleBarIconsWhenInactive_CheckBox', 'AutoExpandonCursorCheckBox', 'SnapWidthToIconWidth_CheckBox',
+                        'GrayScaleEnabled_CheckBox', 'MaxGrayScaleStrengthSlider', 'ShowOnVirtualDesktopTextBox',
+                        'FileFilterRegexTextBox', 'FileFilterHideRegexTextBox') {
                         Check (-not (Has $items { $_.Id -eq $id })) "Frame Settings: $id gone"
                     }
                 }
@@ -554,6 +557,10 @@ try {
                     Check (-not (Has $items { $_.Name -eq 'DragWin' })) 'Settings: DragWin tile gone'
                     Check (-not (Has $items { $_.Name -eq 'Everything QS' })) 'Settings: Everything Quick Search tile gone'
                     Check (-not (Has $items { $_.Name -like 'Made with*' })) 'Settings: "Made with" gone'
+                    Check (Has $items { $_.Id -eq 'ManageFrameButton' }) 'Settings: Manage frame still there'
+                    foreach ($id in 'ReloadAllFramesButton', 'DoubleClickToHideSwitch') {
+                        Check (-not (Has $items { $_.Id -eq $id })) "Settings: $id gone"
+                    }
                 }
 
                 # --- About window ---
