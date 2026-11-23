@@ -32,9 +32,6 @@ public class Instance : INotifyPropertyChanged
     private double _height;
     private double _idleOpacity = 1.0;
     private double _animationSpeed = 1.0;
-    private double _maxGrayscaleStrength = 1.0;
-    private bool _grayScaleEnabled = false;
-    private bool _grayScaleEnabled_InactiveOnly = false;
     private string _name;
     private string _folder;
     private string _titleFontFamily = "Segoe UI";
@@ -46,7 +43,6 @@ public class Instance : INotifyPropertyChanged
     private bool _checkFolderSize = false;
     private bool _showInGrid = true;
     private bool _showAsList;
-    private bool _autoExpandonCursor = false;
     private bool _showShortcutArrow = true;
     private string _titleBarColor = "#0C000000";
     private string _titleTextColor = "#FFFFFF";
@@ -57,8 +53,6 @@ public class Instance : INotifyPropertyChanged
     private bool _activeTitleTextEnabled = false;
     private Forms.HorizontalAlignment _titleTextAlignment = Forms.HorizontalAlignment.Center;
     private string? _titleText;
-    private string _fileFilterRegex = "";
-    private string _fileFilterHideRegex = "";
     private string _listViewBackgroundColor = "#0C000000";
     private string _activeBackgroundColor = "#0C000000";
     private string _activeBorderColor = "#FFFFFF";
@@ -67,50 +61,10 @@ public class Instance : INotifyPropertyChanged
     private int _opacity = 26;
     private int _sortBy = 1;
     private int _folderOrder = 0;
-    private int[] _showOnVirtualDesktops;
     private double _titleFontSize = 13;
     private int _iconSize = 32;
     private bool _isShortcutsOnly = false;
-    private bool _snapWidthToIconWidth = false;
-    private bool _snapWidthToIconWidth_PlusScrollbarWidth = false;
-    private bool _hideTitleBarIconsWhenInactive = false;
 
-    public bool HideTitleBarIconsWhenInactive
-    {
-        get => _hideTitleBarIconsWhenInactive;
-        set
-        {
-            if (_hideTitleBarIconsWhenInactive != value)
-            {
-                _hideTitleBarIconsWhenInactive = value;
-                OnPropertyChanged(nameof(HideTitleBarIconsWhenInactive), value.ToString());
-            }
-        }
-    }
-    public bool SnapWidthToIconWidth
-    {
-        get => _snapWidthToIconWidth;
-        set
-        {
-            if (_snapWidthToIconWidth != value)
-            {
-                _snapWidthToIconWidth = value;
-                OnPropertyChanged(nameof(SnapWidthToIconWidth), value.ToString());
-            }
-        }
-    }
-    public bool SnapWidthToIconWidth_PlusScrollbarWidth
-    {
-        get => _snapWidthToIconWidth_PlusScrollbarWidth;
-        set
-        {
-            if (_snapWidthToIconWidth_PlusScrollbarWidth != value)
-            {
-                _snapWidthToIconWidth_PlusScrollbarWidth = value;
-                OnPropertyChanged(nameof(SnapWidthToIconWidth_PlusScrollbarWidth), value.ToString());
-            }
-        }
-    }
     public bool IsShortcutsOnly
     {
         get => _isShortcutsOnly;
@@ -206,42 +160,6 @@ public class Instance : INotifyPropertyChanged
             {
                 _animationSpeed = value;
                 OnPropertyChanged(nameof(AnimationSpeed), value.ToString());
-            }
-        }
-    }
-    public double MaxGrayScaleStrength
-    {
-        get => _maxGrayscaleStrength;
-        set
-        {
-            if (_maxGrayscaleStrength != value)
-            {
-                _maxGrayscaleStrength = value;
-                OnPropertyChanged(nameof(MaxGrayScaleStrength), value.ToString());
-            }
-        }
-    }
-    public bool GrayScaleEnabled
-    {
-        get => _grayScaleEnabled;
-        set
-        {
-            if (_grayScaleEnabled != value)
-            {
-                _grayScaleEnabled = value;
-                OnPropertyChanged(nameof(GrayScaleEnabled), value.ToString());
-            }
-        }
-    }
-    public bool GrayScaleEnabled_InactiveOnly
-    {
-        get => _grayScaleEnabled_InactiveOnly;
-        set
-        {
-            if (_grayScaleEnabled_InactiveOnly != value)
-            {
-                _grayScaleEnabled_InactiveOnly = value;
-                OnPropertyChanged(nameof(GrayScaleEnabled_InactiveOnly), value.ToString());
             }
         }
     }
@@ -405,18 +323,6 @@ public class Instance : INotifyPropertyChanged
             {
                 _showAsList = value;
                 OnPropertyChanged(nameof(ShowAsList), value.ToString());
-            }
-        }
-    }
-    public bool AutoExpandonCursor
-    {
-        get => _autoExpandonCursor;
-        set
-        {
-            if (_autoExpandonCursor != value)
-            {
-                _autoExpandonCursor = value;
-                OnPropertyChanged(nameof(AutoExpandonCursor), value.ToString());
             }
         }
     }
@@ -594,30 +500,6 @@ public class Instance : INotifyPropertyChanged
         }
     }
 
-    public string FileFilterRegex
-    {
-        get => _fileFilterRegex;
-        set
-        {
-            if (_fileFilterRegex != value)
-            {
-                _fileFilterRegex = value;
-                OnPropertyChanged(nameof(FileFilterRegex), value);
-            }
-        }
-    }
-    public string FileFilterHideRegex
-    {
-        get => _fileFilterHideRegex;
-        set
-        {
-            if (_fileFilterHideRegex != value)
-            {
-                _fileFilterHideRegex = value;
-                OnPropertyChanged(nameof(FileFilterHideRegex), value);
-            }
-        }
-    }
 
     public string ListViewBackgroundColor
     {
@@ -679,18 +561,6 @@ public class Instance : INotifyPropertyChanged
             }
         }
     }
-    public int[] ShowOnVirtualDesktops
-    {
-        get => _showOnVirtualDesktops;
-        set
-        {
-            if (_showOnVirtualDesktops != value)
-            {
-                _showOnVirtualDesktops = value;
-                OnPropertyChanged(nameof(ShowOnVirtualDesktops), value?.ToString() ?? "");
-            }
-        }
-    }
     public double TitleFontSize
     {
         get => _titleFontSize;
@@ -725,8 +595,6 @@ public class Instance : INotifyPropertyChanged
         _activeBackgroundEnabled = instance._activeBackgroundEnabled;
         _activeTitleTextEnabled = instance._activeTitleTextEnabled;
         _titleTextAlignment = instance._titleTextAlignment;
-        _fileFilterRegex = instance._fileFilterRegex;
-        _fileFilterHideRegex = instance._fileFilterHideRegex;
         _listViewBackgroundColor = instance._listViewBackgroundColor;
         _listViewFontColor = instance._listViewFontColor;
         _opacity = instance._opacity;
@@ -734,10 +602,7 @@ public class Instance : INotifyPropertyChanged
         _titleFontSize = instance._titleFontSize;
         _titleFontFamily = instance._titleFontFamily;
         _itemFontFamily = instance._itemFontFamily;
-        _autoExpandonCursor = instance._autoExpandonCursor;
         _checkFolderSize = instance._checkFolderSize;
-        _grayScaleEnabled = instance._grayScaleEnabled;
-        _grayScaleEnabled_InactiveOnly = instance._grayScaleEnabled_InactiveOnly;
     }
 
     public Instance(string name, bool settingDefault) // default instance
@@ -762,9 +627,6 @@ public class Instance : INotifyPropertyChanged
     {
         if (d.IdleOpacity != null) _idleOpacity = d.IdleOpacity.Value;
         if (d.AnimationSpeed != null) _animationSpeed = d.AnimationSpeed.Value;
-        if (d.MaxGrayScaleStrength != null) _maxGrayscaleStrength = d.MaxGrayScaleStrength.Value;
-        if (d.GrayScaleEnabled != null) _grayScaleEnabled = d.GrayScaleEnabled.Value;
-        if (d.GrayScaleEnabled_InactiveOnly != null) _grayScaleEnabled_InactiveOnly = d.GrayScaleEnabled_InactiveOnly.Value;
         if (d.TitleFontFamily != null) _titleFontFamily = d.TitleFontFamily;
         if (d.ItemFontFamily != null) _itemFontFamily = d.ItemFontFamily;
         if (d.ShowDisplayName != null) _showDisplayName = d.ShowDisplayName.Value;
@@ -773,8 +635,6 @@ public class Instance : INotifyPropertyChanged
         if (d.ActiveBackgroundEnabled != null) _activeBackgroundEnabled = d.ActiveBackgroundEnabled.Value;
         if (d.ActiveTitleTextEnabled != null) _activeTitleTextEnabled = d.ActiveTitleTextEnabled.Value;
         if (Enum.TryParse(d.TitleTextAlignment, out Forms.HorizontalAlignment alignment)) _titleTextAlignment = alignment;
-        if (d.FileFilterRegex != null) _fileFilterRegex = d.FileFilterRegex;
-        if (d.FileFilterHideRegex != null) _fileFilterHideRegex = d.FileFilterHideRegex;
         if (d.TitleBarColor != null) _titleBarColor = d.TitleBarColor;
         if (d.TitleTextColor != null) _titleTextColor = d.TitleTextColor;
         if (d.ListViewBackgroundColor != null) _listViewBackgroundColor = d.ListViewBackgroundColor;
@@ -822,20 +682,13 @@ public class Instance : INotifyPropertyChanged
         i._iconSize = Math.Clamp(c.IconSize, 16, 256);
         i._idleOpacity = c.IdleOpacity;
         i._animationSpeed = c.AnimationSpeed;
-        i._maxGrayscaleStrength = c.MaxGrayScaleStrength;
-        i._grayScaleEnabled = c.GrayScaleEnabled;
-        i._grayScaleEnabled_InactiveOnly = c.GrayScaleEnabled_InactiveOnly;
         i._titleFontFamily = c.TitleFontFamily;
         i._itemFontFamily = c.ItemFontFamily;
         i._titleFontSize = c.TitleFontSize;
         i._showDisplayName = c.ShowDisplayName;
         i._showInGrid = c.ShowInGrid;
         i._showAsList = c.ShowAsList;
-        i._autoExpandonCursor = c.AutoExpandOnCursor;
         i._showShortcutArrow = c.ShowShortcutArrow;
-        i._hideTitleBarIconsWhenInactive = c.HideTitleBarIconsWhenInactive;
-        i._snapWidthToIconWidth = c.SnapWidthToIconWidth;
-        i._snapWidthToIconWidth_PlusScrollbarWidth = c.SnapWidthToIconWidth_PlusScrollbarWidth;
         i._checkFolderSize = c.CheckFolderSize;
         i._titleBarColor = c.TitleBarColor;
         i._titleTextColor = c.TitleTextColor;
@@ -846,8 +699,6 @@ public class Instance : INotifyPropertyChanged
         i._activeBorderEnabled = c.ActiveBorderEnabled;
         i._activeBackgroundEnabled = c.ActiveBackgroundEnabled;
         i._activeTitleTextEnabled = c.ActiveTitleTextEnabled;
-        i._fileFilterRegex = c.FileFilterRegex;
-        i._fileFilterHideRegex = c.FileFilterHideRegex;
         i._listViewBackgroundColor = c.ListViewBackgroundColor;
         i._activeBackgroundColor = c.ActiveBackgroundColor;
         i._activeBorderColor = c.ActiveBorderColor;
@@ -855,7 +706,6 @@ public class Instance : INotifyPropertyChanged
         i._opacity = c.Opacity;
         i._sortBy = c.SortBy;
         i._folderOrder = c.FolderOrder;
-        i._showOnVirtualDesktops = c.ShowOnVirtualDesktops!;
         return i;
     }
 
@@ -882,20 +732,13 @@ public class Instance : INotifyPropertyChanged
         IconSize = _iconSize,
         IdleOpacity = _idleOpacity,
         AnimationSpeed = _animationSpeed,
-        MaxGrayScaleStrength = _maxGrayscaleStrength,
-        GrayScaleEnabled = _grayScaleEnabled,
-        GrayScaleEnabled_InactiveOnly = _grayScaleEnabled_InactiveOnly,
         TitleFontFamily = _titleFontFamily,
         ItemFontFamily = _itemFontFamily,
         TitleFontSize = _titleFontSize,
         ShowDisplayName = _showDisplayName,
         ShowInGrid = _showInGrid,
         ShowAsList = _showAsList,
-        AutoExpandOnCursor = _autoExpandonCursor,
         ShowShortcutArrow = _showShortcutArrow,
-        HideTitleBarIconsWhenInactive = _hideTitleBarIconsWhenInactive,
-        SnapWidthToIconWidth = _snapWidthToIconWidth,
-        SnapWidthToIconWidth_PlusScrollbarWidth = _snapWidthToIconWidth_PlusScrollbarWidth,
         CheckFolderSize = _checkFolderSize,
         TitleBarColor = _titleBarColor,
         TitleTextColor = _titleTextColor,
@@ -906,8 +749,6 @@ public class Instance : INotifyPropertyChanged
         ActiveBorderEnabled = _activeBorderEnabled,
         ActiveBackgroundEnabled = _activeBackgroundEnabled,
         ActiveTitleTextEnabled = _activeTitleTextEnabled,
-        FileFilterRegex = _fileFilterRegex,
-        FileFilterHideRegex = _fileFilterHideRegex,
         ListViewBackgroundColor = _listViewBackgroundColor,
         ActiveBackgroundColor = _activeBackgroundColor,
         ActiveBorderColor = _activeBorderColor,
@@ -915,7 +756,6 @@ public class Instance : INotifyPropertyChanged
         Opacity = _opacity,
         SortBy = _sortBy,
         FolderOrder = _folderOrder,
-        ShowOnVirtualDesktops = _showOnVirtualDesktops,
     };
     protected void OnPropertyChanged(string propertyName, string value)
     {
@@ -927,7 +767,6 @@ public class Instance : INotifyPropertyChanged
             "Folder",
             "IsLocked",
             "TitleText",
-            "ShowOnVirtualDesktops",
             "SettingDefault"
         };
 

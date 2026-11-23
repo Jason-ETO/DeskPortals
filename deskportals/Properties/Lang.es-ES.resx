@@ -117,17 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="FrameSettings.AutoExpandonCursor" xml:space="preserve">
-    <value>Expandir al pasar el cursor</value>
-    <comment>CHK_TB: Open "frame" on cursor over (unroll)</comment>
-  </data>
   <data name="FrameSettings.CheckFolderSize" xml:space="preserve">
     <value>Mostrar tamaño de carpeta en el menú</value>
     <comment>CHK_TB: Show the folder size of the folder that is shown in the frame in the menu accessed with right-click on the titlebar</comment>
-  </data>
-  <data name="FrameSettings.ShowLastAccessedItem" xml:space="preserve">
-    <value>Mostrar primero los elementos más recientes</value>
-    <comment>CHK_TB: Show last accessed items in the first row</comment>
   </data>
   <data name="FrameSettings.ShowShortcutArrow" xml:space="preserve">
     <value>Mostrar flecha de acceso directo</value>
@@ -138,26 +130,6 @@
   </data>
   <data name="FrameSettings.AnimationSpeed" xml:space="preserve">
     <value>Velocidad de animación:</value>
-  </data>
-  <data name="FrameSettings.ShowOnVirtualDesktopLabel" xml:space="preserve">
-    <value>Visible en escritorio virtual:</value>
-    <comment>Label: Show the frame on the 1,2,3.. virtual desktop.</comment>
-  </data>
-  <data name="FrameSettings.ShowFileExtensionIcon" xml:space="preserve">
-    <value>Extensiones de archivo</value>
-    <comment>CHK: Add show "file extensions" icon in the titlebar for quick toggling</comment>
-  </data>
-  <data name="FrameSettings.ShowHiddenFilesIcon" xml:space="preserve">
-    <value>Archivos ocultos</value>
-    <comment>CHK: Add show "hidden files" icon in the titlebar for quick toggling</comment>
-  </data>
-  <data name="FrameSettings.ShowOnVirtualDesktopPlaceHolder" xml:space="preserve">
-    <value>Todos (o ej. 1,2,3)</value>
-    <comment>Placeholder text in textbox for choosing which virtual desktops the frame should appear on</comment>
-  </data>
-  <data name="FrameSettings.TitleBarIcons" xml:space="preserve">
-    <value>Iconos en la barra de título:</value>
-    <comment>Label: Icons appearing in the titlebar</comment>
   </data>
   <data name="FrameSettings.BorderColor" xml:space="preserve">
     <value>Color del borde (hex):</value>
@@ -180,9 +152,6 @@
   <data name="FrameSettings.TextColor" xml:space="preserve">
     <value>Color del texto (hex):</value>
   </data>
-  <data name="FrameSettings.TextShadowColor" xml:space="preserve">
-    <value>Color de sombra del texto (hex):</value>
-  </data>
   <data name="FrameSettings.TitleBarTextText" xml:space="preserve">
     <value>Texto de la barra de título:</value>
     <comment>Title of the window</comment>
@@ -196,12 +165,6 @@
   <data name="FrameSettings.TextAlignment" xml:space="preserve">
     <value>Alineación de texto:</value>
   </data>
-  <data name="FrameSettings.ShowFilesRegex" xml:space="preserve">
-    <value>Mostrar archivos (regex):</value>
-  </data>
-  <data name="FrameSettings.HideFilesRegex" xml:space="preserve">
-    <value>Ocultar archivos (regex):</value>
-  </data>
   <data name="FrameSettings.Searchdot" xml:space="preserve">
     <value>Buscar...</value>
   </data>
@@ -210,10 +173,6 @@
   </data>
   <data name="FrameSettings.ShowIconText" xml:space="preserve">
     <value>Mostrar texto del icono</value>
-  </data>
-  <data name="FrameSettings.RevertButton" xml:space="preserve">
-    <value>Restaurar</value>
-    <comment>Button: revert settings</comment>
   </data>
   <data name="FrameSettings.ChangeStyle" xml:space="preserve">
     <value>Cambiar estilo</value>
@@ -233,35 +192,14 @@
   <data name="DeskPortalsFrameSettings.ResetDefaultStyle" xml:space="preserve">
     <value>Restablecer estilo predeterminado</value>
   </data>
-  <data name="DeskPortalsFrameSettings.DoubleClickHide" xml:space="preserve">
-    <value>Doble clic en el escritorio para ocultar todos los marcos</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.MadewithSpace" xml:space="preserve">
-    <value>Hecho con </value>
-    <comment>Made with + a whitespace</comment>
-  </data>
   <data name="TitleBarContextMenu.Sortby" xml:space="preserve">
     <value>Ordenar por</value>
   </data>
   <data name="TitleBarContextMenu.LockFrame" xml:space="preserve">
     <value>Bloquear marco</value>
   </data>
-  <data name="TitleBarContextMenu.Reload" xml:space="preserve">
-    <value>Recargar</value>
-  </data>
   <data name="TitleBarContextMenu.OpenFolder" xml:space="preserve">
     <value>Abrir carpeta</value>
-  </data>
-  <data name="TitleBarContextMenu.GridView" xml:space="preserve">
-    <value>Vista de cuadrícula</value>
-  </data>
-  <data name="TitleBarContextMenu.HiddenFiles" xml:space="preserve">
-    <value>Archivos ocultos</value>
-    <comment>Toggle</comment>
-  </data>
-  <data name="TitleBarContextMenu.FileExtensions" xml:space="preserve">
-    <value>Extensiones de archivo</value>
-    <comment>Toggle</comment>
   </data>
   <data name="TitleBarContextMenu.FrameSettings" xml:space="preserve">
     <value>deskportals configuración</value>
@@ -273,10 +211,6 @@
   <data name="TitleBarContextMenu.Info.Folders" xml:space="preserve">
     <value>Carpetas: </value>
     <comment>whitespace at the end</comment>
-  </data>
-  <data name="TitleBarContextMenu.Info.HiddenFiles" xml:space="preserve">
-    <value>(oculto)</value>
-    <comment>hidden files</comment>
   </data>
   <data name="TitleBarContextMenu.Info.LastUpdated" xml:space="preserve">
     <value>Última actualización: </value>
@@ -327,24 +261,9 @@
   <data name="TitleBarContextMenu.RemoveMessageBox.Content" xml:space="preserve">
     <value>¿Está seguro de que desea eliminarlo?</value>
   </data>
-  <data name="TitleBarContextMenu.RemoveMessageBox.Yes" xml:space="preserve">
-    <value>Sí</value>
-  </data>
-  <data name="TitleBarContextMenu.RemoveMessageBox.No" xml:space="preserve">
-    <value>No</value>
-  </data>
   <data name="TitleBarContextMenu.Info.FolderSize" xml:space="preserve">
     <value>Tamaño de carpeta: </value>
     <comment>whitespace at the end</comment>
-  </data>
-  <data name="TitleBarContextMenu.ChangeView" xml:space="preserve">
-    <value>Cambiar vista</value>
-  </data>
-  <data name="TitleBarContextMenu.DetailsView" xml:space="preserve">
-    <value>Vista detallada</value>
-  </data>
-  <data name="TrayContextMenu.VisitGithub" xml:space="preserve">
-    <value>Visitar Github</value>
   </data>
   <data name="TrayContextMenu.StartOnLogin" xml:space="preserve">
     <value>Inicio automático</value>
@@ -368,14 +287,8 @@
   <data name="FrameGridView.Size" xml:space="preserve">
     <value>Tamaño</value>
   </data>
-  <data name="showFolderInGrid.DropFolder" xml:space="preserve">
-    <value>Suelta archivo o carpeta</value>
-  </data>
   <data name="FrameSettings.TitleBarText" xml:space="preserve">
     <value>Configuración de Frame</value>
-  </data>
-  <data name="FrameSettings.FolderOpenInsideFrame" xml:space="preserve">
-    <value>Abrir carpeta dentro de la ventana</value>
   </data>
   <data name="FrameTypeFlyout.Description" xml:space="preserve">
     <value>La primera carpeta o archivo que arrastres decidirá el tipo de marco. Hay dos tipos:</value>
@@ -395,12 +308,6 @@
   <data name="FrameSettings.CategoryWindow" xml:space="preserve">
     <value>Ventana</value>
   </data>
-  <data name="FrameSettings.SnapWidthToIconWidth" xml:space="preserve">
-    <value>Ajustar ancho al tamaño del icono</value>
-  </data>
-  <data name="FrameSettings.SnapWidthToIconWidth_PlusScrollbarWidth" xml:space="preserve">
-    <value>Reservar espacio para la barra</value>
-  </data>
   <data name="FrameSettings.PositionX" xml:space="preserve">
     <value>Posición X:</value>
   </data>
@@ -413,100 +320,16 @@
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>Color activo (hex):</value>
   </data>
-  <data name="FrameSettings.HideTitleBarIconsWhenInactive" xml:space="preserve">
-    <value>Ocultar iconos en ventana inactiva</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.Drag" xml:space="preserve">
-    <value>ARRASTRAR</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.SnapDescription" xml:space="preserve">
-    <value>[Marco] Ajustar ventana a 10 píxeles</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.Scroll" xml:space="preserve">
-    <value>DESPLAZAR</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ChangeIconSizeDescription" xml:space="preserve">
-    <value>Cambiar tamaño del icono</value>
-  </data>
-  <data name="FrameSettings.GrayscaleEnable" xml:space="preserve">
-    <value>Activar escala de grises</value>
-  </data>
-  <data name="FrameSettings.GrayScaleEnabledInactiveOnly" xml:space="preserve">
-    <value>Escala de grises al inactivar</value>
-  </data>
-  <data name="FrameSettings.GrayScaleMaxLevel" xml:space="preserve">
-    <value>Nivel de gris:</value>
-  </data>
-  <data name="TitleBarContextMenu.CustomItemOrder" xml:space="preserve">
-    <value>Personal</value>
-  </data>
-  <data name="TitleBarContextMenu.CustomItemOrder.DeleteOrder" xml:space="preserve">
-    <value>Borrar</value>
-  </data>
-  <data name="TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable" xml:space="preserve">
-    <value>Activo</value>
-  </data>
-  <data name="TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable" xml:space="preserve">
-    <value>Inactivo</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.RenameFilesDescription" xml:space="preserve">
-    <value>Renombrar archivos, presione ENTER para confirmar</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_ReorderDescription" xml:space="preserve">
-    <value>[Archivo] Cambiar el orden del archivo</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_SearchDescription" xml:space="preserve">
-    <value>Para buscar, coloque el cursor sobre el marco en el que desea buscar y comience a escribir</value>
-  </data>
   <data name="DeskPortals.DropaFileOrFolder" xml:space="preserve">
     <value>Arrastra archivo/carpeta</value>
   </data>
-  <data name="DeskPortalsFrameSettings.ReloadAllFramesButton" xml:space="preserve">
-    <value>Recargar todos los marcos</value>
-  </data>
   <data name="DeskPortalsFrameSettings.ManageFrameButton" xml:space="preserve">
     <value>Administrar marco</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.MainFeatures" xml:space="preserve">
-    <value>Características principales:</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature1" xml:space="preserve">
-    <value>• Arrastra cualquier ventana con el botón derecho</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature2" xml:space="preserve">
-    <value>• Redimensiona cualquier ventana desde bordes y esquinas</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature3" xml:space="preserve">
-    <value>• Desplázate entre escritorios virtuales con gestos</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature4" xml:space="preserve">
-    <value>• Cambia la opacidad de la ventana (Alt + rueda del ratón)</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature5" xml:space="preserve">
-    <value>• Desplázate entre ventanas con la rueda del ratón</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.DoubleClickToGithub" xml:space="preserve">
-    <value>Doble clic para visitar la página de GitHub</value>
   </data>
   <data name="FrameSettings.FrameHeight" xml:space="preserve">
     <value>Altura:</value>
   </data>
   <data name="FrameSettings.FrameWidth" xml:space="preserve">
     <value>Ancho:</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ScrollDownDescription" xml:space="preserve">
-    <value>[ABAJO] en la barra de título: enviar ventana al fondo</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ScrollUpDescription" xml:space="preserve">
-    <value>[ARRIBA] en la barra de título: traer ventana al frente</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature1" xml:space="preserve">
-    <value>• Reemplaza la búsqueda de Windows con Everything Search</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature2" xml:space="preserve">
-    <value>• Vista previa de imágenes y videos</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature3" xml:space="preserve">
-    <value>• Calculadora en la barra de búsqueda</value>
   </data>
 </root>

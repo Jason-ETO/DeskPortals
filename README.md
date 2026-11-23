@@ -22,10 +22,6 @@ deskportals is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) 
 - Open/close frame toggle
 - Lightweight and fast (~75MB RAM usage)
 - Sorting options (by name, date, type, etc.)
-- Regex search and item filtering
-- Option to display per virtual desktop
-- Double click on desktop to hide frames
-- Grayscale
 - Supported languages: English, Spanish, Italian, Mandarin, Polish, Korean
   
 ...and more!
@@ -92,6 +88,4 @@ This project is licensed under the MIT License. See [LICENSE.txt](LICENSE.txt).
 - [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug - [MIT License](LICENSE.txt) ([support the original author on Ko-fi](https://ko-fi.com/J3J61PAH6H))
 - [WPF UI](https://github.com/lepoco/wpfui) - [MIT License](https://github.com/lepoco/wpfui/blob/main/LICENSE)
 - [SVG.NET](https://github.com/svg-net/SVG) - [MS-PL License](https://github.com/svg-net/SVG?tab=MS-PL-1-ov-file#readme)
-- [VirtualDesktop](https://github.com/Slion/VirtualDesktop) - [MIT License](https://github.com/Slion/VirtualDesktop/blob/main/LICENSE)
-- [H.Hooks](https://github.com/HavenDV/H.Hooks) - [MIT License](https://github.com/HavenDV/H.Hooks?tab=MIT-1-ov-file#readme)
 - [Microsoft.WindowsAPICodePack.Shell](https://github.com/contre/Windows-API-Code-Pack-1.1) - [Custom License](https://github.com/contre/Windows-API-Code-Pack-1.1?tab=License-1-ov-file)

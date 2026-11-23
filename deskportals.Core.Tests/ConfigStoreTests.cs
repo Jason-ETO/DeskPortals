@@ -24,7 +24,6 @@ public class ConfigStoreTests : IDisposable
     {
         var config = new AppConfig();
         config.Settings.StartOnLogin = false;
-        config.Settings.DoubleClickToHide = true;
         config.Settings.BlurBackground = true;
         config.Defaults.Opacity = 80;
         config.Defaults.TitleFontFamily = "Consolas";
@@ -35,7 +34,6 @@ public class ConfigStoreTests : IDisposable
             PosX = 12.5,
             PosY = 40,
             IsLocked = true,
-            ShowOnVirtualDesktops = new[] { 1, 3 },
         });
         config.Frames.Add(new FrameConfig
         {
@@ -70,6 +68,24 @@ public class ConfigStoreTests : IDisposable
         Assert.DoesNotContain("showFileExtension", saved);
         Assert.DoesNotContain("customOrderFiles", saved);
         Assert.DoesNotContain("lastAccessedFiles", saved);
+    }
+
+    [Fact]
+    public void Load_DropsUpstreamAuditSettings()
+    {
+        // Keys of the features removed in the upstream audit (2026-11-23).
+        string json = "{\"schemaVersion\":1,\"settings\":{\"doubleClickToHide\":true}," +
+            "\"defaults\":{\"grayScaleEnabled\":true,\"fileFilterRegex\":\"x\"}," +
+            "\"frames\":[{\"name\":\"Docs\",\"autoExpandOnCursor\":true,\"showOnVirtualDesktops\":[1],\"grayScaleEnabled\":true," +
+            "\"grayScaleEnabled_InactiveOnly\":true,\"maxGrayScaleStrength\":0.5,\"snapWidthToIconWidth\":true," +
+            "\"snapWidthToIconWidth_PlusScrollbarWidth\":true,\"hideTitleBarIconsWhenInactive\":true," +
+            "\"fileFilterRegex\":\"x\",\"fileFilterHideRegex\":\"y\"}]}";
+
+        string saved = ConfigStore.Serialize(ConfigStore.Deserialize(json));
+
+        Assert.Contains("\"Docs\"", saved);
+        foreach (string key in new[] { "doubleClickToHide", "autoExpand", "VirtualDesktops", "GrayScale", "snapWidth", "hideTitleBarIcons", "fileFilter" })
+            Assert.DoesNotContain(key, saved, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

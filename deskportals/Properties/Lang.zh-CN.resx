@@ -117,17 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="FrameSettings.AutoExpandonCursor" xml:space="preserve">
-    <value>鼠标悬停时展开</value>
-    <comment>CHK_TB: 鼠标悬停时展开框架</comment>
-  </data>
   <data name="FrameSettings.CheckFolderSize" xml:space="preserve">
     <value>在菜单中显示文件夹大小</value>
     <comment>CHK_TB: 在标题栏右键菜单中显示当前文件夹大小</comment>
-  </data>
-  <data name="FrameSettings.ShowLastAccessedItem" xml:space="preserve">
-    <value>优先显示最近访问的项目</value>
-    <comment>CHK_TB: 第一行显示最近访问的项目</comment>
   </data>
   <data name="FrameSettings.ShowShortcutArrow" xml:space="preserve">
     <value>显示快捷方式箭头</value>
@@ -138,26 +130,6 @@
   </data>
   <data name="FrameSettings.AnimationSpeed" xml:space="preserve">
     <value>动画速度：</value>
-  </data>
-  <data name="FrameSettings.ShowOnVirtualDesktopLabel" xml:space="preserve">
-    <value>在虚拟桌面显示：</value>
-    <comment>Label: 在 1,2,3… 虚拟桌面显示此框架</comment>
-  </data>
-  <data name="FrameSettings.ShowFileExtensionIcon" xml:space="preserve">
-    <value>文件扩展名</value>
-    <comment>CHK: 在标题栏添加快速切换文件扩展名的图标</comment>
-  </data>
-  <data name="FrameSettings.ShowHiddenFilesIcon" xml:space="preserve">
-    <value>隐藏文件</value>
-    <comment>CHK: 在标题栏添加快速切换隐藏文件的图标</comment>
-  </data>
-  <data name="FrameSettings.ShowOnVirtualDesktopPlaceHolder" xml:space="preserve">
-    <value>全部（或例如 1,2,3）</value>
-    <comment>选择此框架显示在哪些虚拟桌面</comment>
-  </data>
-  <data name="FrameSettings.TitleBarIcons" xml:space="preserve">
-    <value>标题栏图标：</value>
-    <comment>标题栏中显示的图标</comment>
   </data>
   <data name="FrameSettings.BorderColor" xml:space="preserve">
     <value>边框颜色 (hex)：</value>
@@ -180,9 +152,6 @@
   <data name="FrameSettings.TextColor" xml:space="preserve">
     <value>文本颜色 (hex)：</value>
   </data>
-  <data name="FrameSettings.TextShadowColor" xml:space="preserve">
-    <value>文本阴影颜色 (hex)：</value>
-  </data>
   <data name="FrameSettings.TitleBarTextText" xml:space="preserve">
     <value>标题栏文本：</value>
     <comment>窗口标题</comment>
@@ -196,12 +165,6 @@
   <data name="FrameSettings.TextAlignment" xml:space="preserve">
     <value>文本对齐：</value>
   </data>
-  <data name="FrameSettings.ShowFilesRegex" xml:space="preserve">
-    <value>显示文件 (正则)：</value>
-  </data>
-  <data name="FrameSettings.HideFilesRegex" xml:space="preserve">
-    <value>隐藏文件 (正则)：</value>
-  </data>
   <data name="FrameSettings.Searchdot" xml:space="preserve">
     <value>搜索…</value>
   </data>
@@ -210,10 +173,6 @@
   </data>
   <data name="FrameSettings.ShowIconText" xml:space="preserve">
     <value>显示图标文字</value>
-  </data>
-  <data name="FrameSettings.RevertButton" xml:space="preserve">
-    <value>恢复</value>
-    <comment>按钮：恢复设置</comment>
   </data>
   <data name="FrameSettings.ChangeStyle" xml:space="preserve">
     <value>更改样式</value>
@@ -233,34 +192,14 @@
   <data name="DeskPortalsFrameSettings.ResetDefaultStyle" xml:space="preserve">
     <value>重置默认样式</value>
   </data>
-  <data name="DeskPortalsFrameSettings.DoubleClickHide" xml:space="preserve">
-    <value>双击桌面切换隐藏所有框架</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.MadewithSpace" xml:space="preserve">
-    <value>由…制作</value>
-  </data>
   <data name="TitleBarContextMenu.Sortby" xml:space="preserve">
     <value>排序方式</value>
   </data>
   <data name="TitleBarContextMenu.LockFrame" xml:space="preserve">
     <value>锁定框架</value>
   </data>
-  <data name="TitleBarContextMenu.Reload" xml:space="preserve">
-    <value>重新加载</value>
-  </data>
   <data name="TitleBarContextMenu.OpenFolder" xml:space="preserve">
     <value>打开文件夹</value>
-  </data>
-  <data name="TitleBarContextMenu.GridView" xml:space="preserve">
-    <value>网格视图</value>
-  </data>
-  <data name="TitleBarContextMenu.HiddenFiles" xml:space="preserve">
-    <value>隐藏文件</value>
-    <comment>切换</comment>
-  </data>
-  <data name="TitleBarContextMenu.FileExtensions" xml:space="preserve">
-    <value>文件扩展名</value>
-    <comment>切换</comment>
   </data>
   <data name="TitleBarContextMenu.FrameSettings" xml:space="preserve">
     <value>框架设置</value>
@@ -272,10 +211,6 @@
   <data name="TitleBarContextMenu.Info.Folders" xml:space="preserve">
     <value>文件夹： </value>
     <comment>末尾保留空格</comment>
-  </data>
-  <data name="TitleBarContextMenu.Info.HiddenFiles" xml:space="preserve">
-    <value>（隐藏）</value>
-    <comment>隐藏文件</comment>
   </data>
   <data name="TitleBarContextMenu.Info.LastUpdated" xml:space="preserve">
     <value>最后更新： </value>
@@ -326,24 +261,9 @@
   <data name="TitleBarContextMenu.RemoveMessageBox.Content" xml:space="preserve">
     <value>确定要移除吗？</value>
   </data>
-  <data name="TitleBarContextMenu.RemoveMessageBox.Yes" xml:space="preserve">
-    <value>是</value>
-  </data>
-  <data name="TitleBarContextMenu.RemoveMessageBox.No" xml:space="preserve">
-    <value>否</value>
-  </data>
   <data name="TitleBarContextMenu.Info.FolderSize" xml:space="preserve">
     <value>文件夹大小： </value>
     <comment>末尾保留空格</comment>
-  </data>
-  <data name="TitleBarContextMenu.ChangeView" xml:space="preserve">
-    <value>更改视图</value>
-  </data>
-  <data name="TitleBarContextMenu.DetailsView" xml:space="preserve">
-    <value>详细视图</value>
-  </data>
-  <data name="TrayContextMenu.VisitGithub" xml:space="preserve">
-    <value>访问 GitHub</value>
   </data>
   <data name="TrayContextMenu.StartOnLogin" xml:space="preserve">
     <value>登录时启动</value>
@@ -367,14 +287,8 @@
   <data name="FrameGridView.Size" xml:space="preserve">
     <value>大小</value>
   </data>
-  <data name="showFolderInGrid.DropFolder" xml:space="preserve">
-    <value>拖放文件或文件夹</value>
-  </data>
   <data name="FrameSettings.TitleBarText" xml:space="preserve">
     <value>Frame 设置</value>
-  </data>
-  <data name="FrameSettings.FolderOpenInsideFrame" xml:space="preserve">
-    <value>在窗口内打开文件夹</value>
   </data>
   <data name="FrameTypeFlyout.Description" xml:space="preserve">
     <value>你拖入的第一个文件夹或文件决定此框架的类型。有两种类型：</value>
@@ -394,12 +308,6 @@
   <data name="FrameSettings.CategoryWindow" xml:space="preserve">
     <value>窗口</value>
   </data>
-  <data name="FrameSettings.SnapWidthToIconWidth" xml:space="preserve">
-    <value>调整宽度适应图标</value>
-  </data>
-  <data name="FrameSettings.SnapWidthToIconWidth_PlusScrollbarWidth" xml:space="preserve">
-    <value>保留滚动条空间</value>
-  </data>
   <data name="FrameSettings.PositionX" xml:space="preserve">
     <value>位置 X：</value>
   </data>
@@ -412,100 +320,16 @@
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>活动颜色（hex）：</value>
   </data>
-  <data name="FrameSettings.HideTitleBarIconsWhenInactive" xml:space="preserve">
-    <value>隐藏非活动窗口上的图标</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.Drag" xml:space="preserve">
-    <value>拖动</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.SnapDescription" xml:space="preserve">
-    <value>[框架] 将窗口以10像素的距离对齐</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.Scroll" xml:space="preserve">
-    <value>滚动</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ChangeIconSizeDescription" xml:space="preserve">
-    <value>更改图标大小</value>
-  </data>
-  <data name="FrameSettings.GrayscaleEnable" xml:space="preserve">
-    <value>开启灰度模式</value>
-  </data>
-  <data name="FrameSettings.GrayScaleEnabledInactiveOnly" xml:space="preserve">
-    <value>仅在框架不活动时启用灰度</value>
-  </data>
-  <data name="FrameSettings.GrayScaleMaxLevel" xml:space="preserve">
-    <value>灰度等级：</value>
-  </data>
-  <data name="TitleBarContextMenu.CustomItemOrder" xml:space="preserve">
-    <value>自设</value>
-  </data>
-  <data name="TitleBarContextMenu.CustomItemOrder.DeleteOrder" xml:space="preserve">
-    <value>删除</value>
-  </data>
-  <data name="TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable" xml:space="preserve">
-    <value>开启</value>
-  </data>
-  <data name="TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable" xml:space="preserve">
-    <value>关闭</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.RenameFilesDescription" xml:space="preserve">
-    <value>重命名文件，按 ENTER 确认</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_ReorderDescription" xml:space="preserve">
-    <value>[文件] 更改文件顺序</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_SearchDescription" xml:space="preserve">
-    <value>要搜索，请将光标移到要搜索的框架上并开始输入</value>
-  </data>
   <data name="DeskPortals.DropaFileOrFolder" xml:space="preserve">
     <value>拖拽文件或文件夹</value>
   </data>
-  <data name="DeskPortalsFrameSettings.ReloadAllFramesButton" xml:space="preserve">
-    <value>重新加载所有框架</value>
-  </data>
   <data name="DeskPortalsFrameSettings.ManageFrameButton" xml:space="preserve">
     <value>管理框架</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.MainFeatures" xml:space="preserve">
-    <value>主要特征:</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature1" xml:space="preserve">
-    <value>• 右键拖动窗口</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature2" xml:space="preserve">
-    <value>• 从边缘和角落调整窗口大小</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature3" xml:space="preserve">
-    <value>• 用手势在虚拟桌面间滚动</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature4" xml:space="preserve">
-    <value>• 改变窗口透明度 (Alt + 鼠标滚轮)</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature5" xml:space="preserve">
-    <value>• 用鼠标滚轮浏览窗口</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.DoubleClickToGithub" xml:space="preserve">
-    <value>双击访问 GitHub 页面</value>
   </data>
   <data name="FrameSettings.FrameHeight" xml:space="preserve">
     <value>高度：</value>
   </data>
   <data name="FrameSettings.FrameWidth" xml:space="preserve">
     <value>宽度：</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ScrollDownDescription" xml:space="preserve">
-    <value>标题栏上 [下]: 将窗口置于后端</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ScrollUpDescription" xml:space="preserve">
-    <value>标题栏上 [上]: 将窗口置于前端</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature1" xml:space="preserve">
-    <value>• 用 Everything Search 替换 Windows 搜索</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature2" xml:space="preserve">
-    <value>• 图片和视频预览</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature3" xml:space="preserve">
-    <value>• 搜索栏中的计算器</value>
   </data>
 </root>

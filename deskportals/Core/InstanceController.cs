@@ -30,7 +30,6 @@ public class InstanceController
     public RegistryHelper reg = new RegistryHelper();
     public List<DeskPortalsWindow> _subWindows = new List<DeskPortalsWindow>();
     public List<IntPtr> _subWindowsPtr = new List<IntPtr>();
-    private bool Visible = true;
 
     public InstanceController()
     {
@@ -257,25 +256,6 @@ public class InstanceController
                     window.AdjustPosition();
                 }
             }
-        }
-    }
-    public void ChangeVisibility()
-    {
-        if (Visible)
-        {
-            foreach (var window in _subWindows)
-            {
-                window.Hide();
-            }
-            Visible = false;
-        }
-        else
-        {
-            foreach (var window in _subWindows)
-            {
-                window.Show();
-            }
-            Visible = true;
         }
     }
     public void InitInstances()

@@ -17,7 +17,6 @@ public sealed class AppConfig
 public sealed class AppSettings
 {
     public bool StartOnLogin { get; set; } = true;
-    public bool DoubleClickToHide { get; set; }
 
     /// <summary>Allows deskportals-cli commands that change frames. Reading state is always allowed.</summary>
     public bool AllowWriteCommands { get; set; }
@@ -37,9 +36,6 @@ public sealed class FrameDefaults
 {
     public double? IdleOpacity { get; set; }
     public double? AnimationSpeed { get; set; }
-    public double? MaxGrayScaleStrength { get; set; }
-    public bool? GrayScaleEnabled { get; set; }
-    public bool? GrayScaleEnabled_InactiveOnly { get; set; }
     public string? TitleFontFamily { get; set; }
     public string? ItemFontFamily { get; set; }
     public bool? ShowDisplayName { get; set; }
@@ -48,8 +44,6 @@ public sealed class FrameDefaults
     public bool? ActiveBackgroundEnabled { get; set; }
     public bool? ActiveTitleTextEnabled { get; set; }
     public string? TitleTextAlignment { get; set; }
-    public string? FileFilterRegex { get; set; }
-    public string? FileFilterHideRegex { get; set; }
     public string? TitleBarColor { get; set; }
     public string? TitleTextColor { get; set; }
     public string? ListViewBackgroundColor { get; set; }
@@ -105,9 +99,6 @@ public sealed class FrameConfig
     public int IconSize { get; set; } = 32;
     public double IdleOpacity { get; set; } = 1.0;
     public double AnimationSpeed { get; set; } = 1.0;
-    public double MaxGrayScaleStrength { get; set; } = 1.0;
-    public bool GrayScaleEnabled { get; set; }
-    public bool GrayScaleEnabled_InactiveOnly { get; set; }
     public string TitleFontFamily { get; set; } = "Segoe UI";
     public string ItemFontFamily { get; set; } = "Segoe UI";
     public double TitleFontSize { get; set; } = 13;
@@ -115,11 +106,7 @@ public sealed class FrameConfig
     public bool ShowInGrid { get; set; } = true;
     /// <summary>With ShowInGrid (icons): Explorer's List view instead of icons.</summary>
     public bool ShowAsList { get; set; }
-    public bool AutoExpandOnCursor { get; set; }
     public bool ShowShortcutArrow { get; set; } = true;
-    public bool HideTitleBarIconsWhenInactive { get; set; }
-    public bool SnapWidthToIconWidth { get; set; }
-    public bool SnapWidthToIconWidth_PlusScrollbarWidth { get; set; }
     public bool CheckFolderSize { get; set; }
     public string TitleBarColor { get; set; } = "#0C000000";
     public string TitleTextColor { get; set; } = "#FFFFFF";
@@ -130,8 +117,6 @@ public sealed class FrameConfig
     public bool ActiveBorderEnabled { get; set; }
     public bool ActiveBackgroundEnabled { get; set; }
     public bool ActiveTitleTextEnabled { get; set; }
-    public string FileFilterRegex { get; set; } = "";
-    public string FileFilterHideRegex { get; set; } = "";
     public string ListViewBackgroundColor { get; set; } = "#0C000000";
     public string ActiveBackgroundColor { get; set; } = "#0C000000";
     public string ActiveBorderColor { get; set; } = "#FFFFFF";
@@ -139,7 +124,6 @@ public sealed class FrameConfig
     public int Opacity { get; set; } = 26;
     public int SortBy { get; set; } = 1;
     public int FolderOrder { get; set; }
-    public int[]? ShowOnVirtualDesktops { get; set; }
 }
 
 /// <summary>Values of FrameConfig.Kind, also shown as the frame kind in state.json and the CLI.</summary>

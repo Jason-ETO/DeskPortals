@@ -8,7 +8,6 @@ using System.IO;
 using System.Drawing.Text;
 using System.Collections.ObjectModel;
 using Brush = System.Windows.Media.Brush;
-using WindowsDesktop;
 using System.Windows.Controls;
 using TextBox = System.Windows.Controls.TextBox;
 namespace DeskPortals
@@ -24,11 +23,8 @@ namespace DeskPortals
         private bool _isValidActiveBorderColor = false;
         private bool _isValidActiveBackgroundColor = false;
         private bool _isValidActiveTitleTextColor = false;
-        private bool _isValidFileFilterRegex = true;
-        private bool _isValidFileFilterHideRegex = true;
         private bool _isValidListViewBackgroundColor = true;
         private bool _isValidListViewFontColor = true;
-        private bool _isValidShowOnVirtualDesktops = true;
         private bool _initDone = false;
         public ObservableCollection<string> FontList;
 
@@ -40,9 +36,6 @@ namespace DeskPortals
             _frame = frame;
             _instance = frame.Instance;
             DataContext = _instance;
-            GrayScaleEnabled_CheckBox.IsChecked = _instance.GrayScaleEnabled;
-            GrayScaleEnabled_InactiveOnly_CheckBox.IsChecked = _instance.GrayScaleEnabled_InactiveOnly;
-            MaxGrayScaleStrengthSlider.Value = _instance.MaxGrayScaleStrength * 10;
 
             if (_instance.Folder == "empty" || _instance.IsHtml)
             {
@@ -51,9 +44,6 @@ namespace DeskPortals
             if (_instance.SettingDefault)
             {
                 TitleTextBox.Visibility = Visibility.Hidden;
-                ShowOnVirtualDesktopTextBox.Visibility = Visibility.Hidden;
-                FileFilterRegexTextBox.Visibility = Visibility.Hidden;
-                FileFilterHideRegexTextBox.Visibility = Visibility.Hidden;
             }
             AnimationSpeedSlider.Value = _instance.AnimationSpeed * 4;
             AnimationSpeedLabel.Content = _instance.AnimationSpeed == 0.0 ? "OFF" : "x" + _instance.AnimationSpeed;
@@ -63,17 +53,6 @@ namespace DeskPortals
             IconSizeLabel.Content = _instance.IconSize;
 
             frame.AnimateWindowOpacity(_instance.IdleOpacity, _instance.AnimationSpeed);
-            if (!frame.VirtualDesktopSupported)
-            {
-                ShowOnVirtualDesktopTextBox.Text = "Not available";
-                ShowOnVirtualDesktopTextBox.IsEnabled = false;
-            }
-            else
-            {
-                ShowOnVirtualDesktopTextBox.Text = _instance.ShowOnVirtualDesktops != null
-                    ? string.Join(",", _instance.ShowOnVirtualDesktops)
-                    : string.Empty;
-            }
 
 
 
@@ -91,16 +70,9 @@ namespace DeskPortals
             ActiveTitleTextEnabledCheckBox.IsChecked = _instance.ActiveTitleTextEnabled;
             TitleTextBox.Text = _instance.TitleText ?? _instance.Name;
             TitleFontSizeNumberBox.Text = (_instance.TitleFontSize).ToString();
-            FileFilterRegexTextBox.Text = _instance.FileFilterRegex;
-            FileFilterHideRegexTextBox.Text = _instance.FileFilterHideRegex;
             TitleTextAlignmentComboBox.SelectedIndex = (int)_instance.TitleTextAlignment;
 
             ShowDisplayNameCheckBox.IsChecked = _instance.ShowDisplayName;
-            HideTitleBarIconsWhenInactive_CheckBox.IsChecked = _instance.HideTitleBarIconsWhenInactive;
-            SnapWidthToIconWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth;
-            SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.IsChecked = _instance.SnapWidthToIconWidth_PlusScrollbarWidth;
-            SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
-            AutoExpandonCursorCheckBox.IsChecked = _instance.AutoExpandonCursor;
             ShowShortcutArrowCheckBox.IsChecked = _instance.ShowShortcutArrow;
             CheckFolderSizeCheckBox.IsChecked = _instance.CheckFolderSize;
 
@@ -203,12 +175,6 @@ namespace DeskPortals
             ValidateSettings();
         }
 
-        private bool ValidateVirtualDesktop(string strValue)
-        {
-            return strValue
-                .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                .All(s => int.TryParse(s, out _));
-        }
         private void ValidateSettings()
         {
             _instance.AnimationSpeed = AnimationSpeedSlider.Value * 0.25;
@@ -225,19 +191,14 @@ namespace DeskPortals
             _isValidActiveBorderColor = ActiveBorderEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(ActiveBorderColorTextBox.Text) ? "#FFFFFF" : ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) : true;
             _isValidActiveBackgroundColor = ActiveBackgroundEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(ActiveBackgroundColorTextBox.Text) ? "#FFFFFF" : ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) : true;
             _isValidActiveTitleTextColor = ActiveTitleTextEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(ActiveTitleTextColorTextBox.Text) ? "#FFFFFF" : ActiveTitleTextColorTextBox.Text, ActiveTitleTextColorTextBox) : true;
-            _isValidFileFilterRegex = TryParseRegex(FileFilterRegexTextBox.Text, FileFilterRegexTextBox);
-            _isValidFileFilterHideRegex = TryParseRegex(FileFilterHideRegexTextBox.Text, FileFilterHideRegexTextBox);
 
             _isValidTitleTextAlignment = TitleTextAlignmentComboBox.SelectedIndex >= 0;
             _isValidListViewBackgroundColor = TryParseColor(string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text, ListViewBackgroundColorTextBox);
             _isValidListViewFontColor = TryParseColor(string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text, ListViewFontColorTextBox);
 
-            _isValidShowOnVirtualDesktops = ValidateVirtualDesktop(ShowOnVirtualDesktopTextBox.Text);
-
             if (_isValidTitleBarColor && _isValidTitleTextColor && _isValidTitleTextAlignment &&
-                _isValidBorderColor && _isValidActiveBorderColor && _isValidActiveBackgroundColor && _isValidActiveTitleTextColor && _isValidFileFilterRegex && _isValidFileFilterHideRegex &&
-                _isValidListViewBackgroundColor && _isValidListViewFontColor &&
-                _isValidShowOnVirtualDesktops)
+                _isValidBorderColor && _isValidActiveBorderColor && _isValidActiveBackgroundColor && _isValidActiveTitleTextColor &&
+                _isValidListViewBackgroundColor && _isValidListViewFontColor)
             {
                 _instance.TitleBarColor = string.IsNullOrEmpty(TitleBarColorTextBox.Text) ? "#0C000000" : TitleBarColorTextBox.Text;
                 _instance.TitleTextColor = string.IsNullOrEmpty(TitleTextColorTextBox.Text) ? "#FFFFFF" : TitleTextColorTextBox.Text;
@@ -252,30 +213,11 @@ namespace DeskPortals
                 _instance.ActiveTitleTextEnabled = ActiveTitleTextEnabledCheckBox.IsChecked == true;
                 _instance.TitleTextAlignment = (System.Windows.HorizontalAlignment)TitleTextAlignmentComboBox.SelectedIndex;
                 _instance.TitleText = TitleTextBox.Text;
-                _instance.FileFilterRegex = FileFilterRegexTextBox.Text;
-                _instance.FileFilterHideRegex = FileFilterHideRegexTextBox.Text;
 
                 _instance.ListViewBackgroundColor = string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text;
                 _instance.ListViewFontColor = string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text;
                 _instance.Opacity = ((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)).A;
                 _instance.TitleFontSize = ParseTitleFontSize();
-
-                var parts = ShowOnVirtualDesktopTextBox.Text
-                    .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-
-                _instance.ShowOnVirtualDesktops = parts.Length > 0
-                    ? parts.Select(s => int.Parse(s)).ToArray()
-                    : null;
-
-                if (_instance.ShowOnVirtualDesktops != null && !_instance.ShowOnVirtualDesktops.Contains(Array.IndexOf(VirtualDesktop.GetDesktops(), VirtualDesktop.Current) + 1))
-                {
-                    _frame.Hide();
-                }
-                else
-                {
-                    _frame.Show();
-                    this.Activate();
-                }
                 _frame.titleBar.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleBarColor));
                 _frame.title.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
                 _frame.UpdateTitle();
@@ -299,26 +241,6 @@ namespace DeskPortals
             try
             {
                 new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(colorText));
-                tb.ClearValue(System.Windows.Controls.Control.BorderBrushProperty); // back to the theme's colours
-                tb.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
-                return true;
-            }
-            catch
-            {
-                tb.BorderBrush = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFF96A6A"));
-                tb.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#0FD82B2B"));
-                return false;
-            }
-        }
-
-        private bool TryParseRegex(string regexText, TextBox tb)
-        {
-            try
-            {
-                if (!string.IsNullOrWhiteSpace(regexText))
-                {
-                    new System.Text.RegularExpressions.Regex(regexText);
-                }
                 tb.ClearValue(System.Windows.Controls.Control.BorderBrushProperty); // back to the theme's colours
                 tb.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
                 return true;
@@ -389,47 +311,6 @@ namespace DeskPortals
         private void ShowDisplayNameCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             _instance.ShowDisplayName = ShowDisplayNameCheckBox.IsChecked ?? true;
-        }
-        private void HideTitleBarIconsWhenInactive_CheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.HideTitleBarIconsWhenInactive = HideTitleBarIconsWhenInactive_CheckBox.IsChecked ?? true;
-            _frame.TitleBarIconsFadeAnimation(!_instance.HideTitleBarIconsWhenInactive);
-        }
-        private void SnapWidthToIconWidth_CheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.SnapWidthToIconWidth = SnapWidthToIconWidth_CheckBox.IsChecked ?? true;
-            SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.Visibility = _instance.SnapWidthToIconWidth ? Visibility.Visible : Visibility.Collapsed;
-        }
-        private void SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.SnapWidthToIconWidth_PlusScrollbarWidth = SnapWidthToIconWidth_PlusScrollbarWidth_CheckBox.IsChecked ?? true;
-        }
-        private void AutoExpandonCursorCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.AutoExpandonCursor = true;
-        }
-        private void GrayScaleEnabled_CheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.GrayScaleEnabled = (bool)GrayScaleEnabled_CheckBox.IsChecked!;
-            GrayScaleEnabled_InactiveOnly_CheckBox.Visibility =
-                _instance.GrayScaleEnabled ? Visibility.Visible : Visibility.Collapsed;
-            if (!_instance.GrayScaleEnabled)
-            {
-                _frame.AnimateGrayScale(_instance.MaxGrayScaleStrength, 0);
-            }
-            else if (_instance.GrayScaleEnabled != null)
-            {
-                _frame.AnimateGrayScale(0, _instance.MaxGrayScaleStrength);
-            }
-        }
-        private void GrayScaleEnabled_InactiveOnly_CheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            _instance.GrayScaleEnabled_InactiveOnly = (bool)GrayScaleEnabled_InactiveOnly_CheckBox.IsChecked!;
-        }
-
-        private void AutoExpandonCursorCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            _instance.AutoExpandonCursor = false;
         }
         private void ShowShortcutArrowCheckBox_Checked(object sender, RoutedEventArgs e)
         {
@@ -549,7 +430,6 @@ namespace DeskPortals
                     TitleTextAutoSuggestionBox.Text = instance.TitleFontFamily;
                     ItemTextAutoSuggestionBox.Text = instance.ItemFontFamily;
                     TitleTextAlignmentComboBox.SelectedIndex = (int)instance.TitleTextAlignment;
-                    AutoExpandonCursorCheckBox.IsChecked = instance.AutoExpandonCursor;
                     ShowShortcutArrowCheckBox.IsChecked = instance.ShowShortcutArrow;
                     CheckFolderSizeCheckBox.IsChecked = instance.CheckFolderSize;
 
@@ -563,20 +443,6 @@ namespace DeskPortals
         private async void ChangePosition(object sender, TextChangedEventArgs args)
         {
             await _frame.AdjustPositionAsync();
-        }
-
-        private void MaxGrayScaleStrengthSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            _instance.MaxGrayScaleStrength = MaxGrayScaleStrengthSlider.Value / 10;
-            MaxGrayScaleStrengthLabel.Content = (_instance.MaxGrayScaleStrength * 100).ToString("F0") + "%";
-            if (_instance.GrayScaleEnabled)
-            {
-                _frame.AnimateGrayScale(e.OldValue / 10, e.NewValue / 10);
-            }
-            else if (!_instance.GrayScaleEnabled)
-            {
-                _frame.AnimateGrayScale(_instance.MaxGrayScaleStrength, 0);
-            }
         }
 
     }

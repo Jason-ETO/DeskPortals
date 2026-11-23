@@ -34,7 +34,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - config.json: one file with a schema version, debounced atomic writes. Typed model (app settings, frame settings, global defaults) in the `net8.0` library deskportals.Core, with xUnit tests and no Windows APIs, so the tests run on Linux too.
 - Each frame has a stable GUID; the name is an alias only.
 - Errors go to state.json. Import and config.json failures also show a message box at startup, so missing frames are never silent.
-- Keys of removed features are ignored on load and gone after the next save: showHiddenFiles, showFileExtension, showFileExtensionIcon, showHiddenFilesIcon, lastAccessedToFirstRow, lastAccessedFiles, enableCustomItemsOrder, customOrderFiles, folderOpenInsideFrame, listViewFontShadowColor.
+- Keys of removed features are ignored on load and gone after the next save: showHiddenFiles, showFileExtension, showFileExtensionIcon, showHiddenFilesIcon, lastAccessedToFirstRow, lastAccessedFiles, enableCustomItemsOrder, customOrderFiles, folderOpenInsideFrame, listViewFontShadowColor, doubleClickToHide, autoExpandOnCursor, showOnVirtualDesktops, grayScaleEnabled, grayScaleEnabled_InactiveOnly, maxGrayScaleStrength, snapWidthToIconWidth, snapWidthToIconWidth_PlusScrollbarWidth, hideTitleBarIconsWhenInactive, fileFilterRegex, fileFilterHideRegex.
 
 ## One-time import from DeskFrame
 
@@ -69,7 +69,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - Views like Explorer's, from View in the title-bar menu: Icons (sizes), List (16 px icon, columns filled top to bottom, scrolls sideways) and Details (Explorer rows and headers). Config: ShowInGrid, ShowAsList. Ctrl+scroll steps through Details, List, then the icon sizes.
 - Hover and selection use Explorer's dark-mode greys (#4D4D4D, #777777) in the dark theme and a see-through light blue in the light theme.
 - Every frame shows hidden files and file extensions; no setting.
-- Minimize and expand are instant; "Animation speed" sets only the hover fade. The grayscale shader is attached only while it has an effect.
+- Minimize and expand are instant; "Animation speed" sets only the hover fade.
 - Theme: Settings > Options > Theme (Follow system, Light, Dark; default Follow system). It covers Settings, Frame Settings, About, the colour picker, native menus and the tray menu; frames themselves are not themed. Dark dialogs use own Windows 10 style templates (DarkLook.xaml); native menus use uxtheme's undocumented dark mode (Windows 10 1903+).
 - Settings and Frame Settings are standard Windows 10 dialogs (plain WPF controls). Frame Settings applies changes live and has no Revert. "Show edge" is a switch in the title-bar menu.
 - About shows one licence line, "Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License.", with no link.
@@ -123,7 +123,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - Shortcuts: Alt while moving (stick with a gap), Alt + drag (reorder), scroll on the title bar (bring forward / send back), double-click on the title bar to minimize.
 - Sort by > Custom and all custom item order code.
 - The Claude usage meter (frame kind `meter`, #46): removed because the desktop app does not run status lines and no other source works unattended. To bring it back, start from the revert of #46.
-- Decided in the upstream audit (2026-11-23), not yet removed in code: auto expand on hover, double-click on the desktop to hide all frames, the virtual desktop filter, grayscale (with "only when inactive" and gray level), resize width to fit icon size (with the scrollbar reserve), hiding title-bar icons when inactive, Settings' "Reload all frames" button, and the Show/Hide files regex filters. Their config keys go too. The unused Lang.resx strings of removed features go in the same PR.
+- Upstream audit (2026-11-23): auto expand on hover, double-click on the desktop to hide all frames, the virtual desktop filter, grayscale (with "only when inactive", gray level and the shader), resize width to fit icon size (with the scrollbar reserve), hiding title-bar icons when inactive, Settings' "Reload all frames" button (the CLI `reload` stays), and the Show/Hide files regex filters. The VirtualDesktop and H.Hooks packages went with them, and every unused Lang.resx string.
 - Kept in that audit: the first-drop particle effect, idle opacity with the hover fade, the position and size fields in Frame Settings, and Settings' Manage frame menu.
 
 ## Build, CI and distribution
@@ -150,3 +150,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-19: frames act like Explorer folder windows: focus and keys (#49), selection box (#50), drop rules (#51). F2 and Ctrl+scroll return.
 - 2026-11-23: app data next to the exe (#53); folder loading (#54); title-bar double-click opens Explorer (#55); custom order removed (#56); leftovers and their config keys removed (#57); file rewritten as current state with a lessons section.
 - 2026-11-23: HTML frames, a WebView2 page in a frame (#59); a frame's size is saved after a resize by hand (#60).
+- 2026-11-23: upstream audit removals and unused Lang strings removed (#62).

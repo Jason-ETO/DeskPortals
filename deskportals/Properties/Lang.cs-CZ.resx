@@ -117,17 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="FrameSettings.AutoExpandonCursor" xml:space="preserve">
-    <value>Rozbalit při najetí kurzorem</value>
-    <comment>CHK_TB: Open "frame" on cursor over (unroll)</comment>
-  </data>
   <data name="FrameSettings.CheckFolderSize" xml:space="preserve">
     <value>Zobrazit velikost složky v nabídce</value>
     <comment>CHK_TB: Show the folder size of the folder that is shown in the frame in the menu accessed with right-click on the titlebar</comment>
-  </data>
-  <data name="FrameSettings.ShowLastAccessedItem" xml:space="preserve">
-    <value>Zobrazit naposledy použité položky jako první</value>
-    <comment>CHK_TB: Show last accessed items in the first row</comment>
   </data>
   <data name="FrameSettings.ShowShortcutArrow" xml:space="preserve">
     <value>Zobrazit šipku zástupce</value>
@@ -138,26 +130,6 @@
   </data>
   <data name="FrameSettings.AnimationSpeed" xml:space="preserve">
     <value>Rychlost animace:</value>
-  </data>
-  <data name="FrameSettings.ShowOnVirtualDesktopLabel" xml:space="preserve">
-    <value>Viditelné na virtuální ploše:</value>
-    <comment>Label: Show the frame on the 1,2,3.. virtual desktop.</comment>
-  </data>
-  <data name="FrameSettings.ShowFileExtensionIcon" xml:space="preserve">
-    <value>Přípony souborů</value>
-    <comment>CHK: Add show "file extensions" icon in the titlebar for quick toggling</comment>
-  </data>
-  <data name="FrameSettings.ShowHiddenFilesIcon" xml:space="preserve">
-    <value>Skryté soubory</value>
-    <comment>CHK: Add show "hidden files" icon in the titlebar for quick toggling</comment>
-  </data>
-  <data name="FrameSettings.ShowOnVirtualDesktopPlaceHolder" xml:space="preserve">
-    <value>Vše (nebo např. 1,2,3)</value>
-    <comment>Placeholder text in textbox for choosing which virtual desktops the frame should appear on</comment>
-  </data>
-  <data name="FrameSettings.TitleBarIcons" xml:space="preserve">
-    <value>Ikony v záhlaví okna:</value>
-    <comment>Label: Icons appearing in the titlebar</comment>
   </data>
   <data name="FrameSettings.BorderColor" xml:space="preserve">
     <value>Barva okraje (hex):</value>
@@ -180,9 +152,6 @@
   <data name="FrameSettings.TextColor" xml:space="preserve">
     <value>Barva textu (hex):</value>
   </data>
-  <data name="FrameSettings.TextShadowColor" xml:space="preserve">
-    <value>Barva stínu textu (hex):</value>
-  </data>
   <data name="FrameSettings.TitleBarTextText" xml:space="preserve">
     <value>Text záhlaví okna:</value>
     <comment>Title of the window</comment>
@@ -196,12 +165,6 @@
   <data name="FrameSettings.TextAlignment" xml:space="preserve">
     <value>Zarovnání textu:</value>
   </data>
-  <data name="FrameSettings.ShowFilesRegex" xml:space="preserve">
-    <value>Zobrazit soubory (regex):</value>
-  </data>
-  <data name="FrameSettings.HideFilesRegex" xml:space="preserve">
-    <value>Skrýt soubory (regex):</value>
-  </data>
   <data name="FrameSettings.Searchdot" xml:space="preserve">
     <value>Hledat...</value>
   </data>
@@ -210,10 +173,6 @@
   </data>
   <data name="FrameSettings.ShowIconText" xml:space="preserve">
     <value>Zobrazit text ikon</value>
-  </data>
-  <data name="FrameSettings.RevertButton" xml:space="preserve">
-    <value>Vrátit zpět</value>
-    <comment>Button: revert settings</comment>
   </data>
   <data name="FrameSettings.ChangeStyle" xml:space="preserve">
     <value>Změnit styl</value>
@@ -233,35 +192,14 @@
   <data name="DeskPortalsFrameSettings.ResetDefaultStyle" xml:space="preserve">
     <value>Obnovit výchozí styl</value>
   </data>
-  <data name="DeskPortalsFrameSettings.DoubleClickHide" xml:space="preserve">
-    <value>Dvojklik na plochu přepne skrytí všech rámů</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.MadewithSpace" xml:space="preserve">
-    <value>Vytvořeno s </value>
-    <comment>Made with + a whitespace</comment>
-  </data>
   <data name="TitleBarContextMenu.Sortby" xml:space="preserve">
     <value>Seřadit podle</value>
   </data>
   <data name="TitleBarContextMenu.LockFrame" xml:space="preserve">
     <value>Zamknout rám</value>
   </data>
-  <data name="TitleBarContextMenu.Reload" xml:space="preserve">
-    <value>Načíst znovu</value>
-  </data>
   <data name="TitleBarContextMenu.OpenFolder" xml:space="preserve">
     <value>Otevřít složku</value>
-  </data>
-  <data name="TitleBarContextMenu.GridView" xml:space="preserve">
-    <value>Mřížkové zobrazení</value>
-  </data>
-  <data name="TitleBarContextMenu.HiddenFiles" xml:space="preserve">
-    <value>Skryté soubory</value>
-    <comment>Toggle</comment>
-  </data>
-  <data name="TitleBarContextMenu.FileExtensions" xml:space="preserve">
-    <value>Přípony souborů</value>
-    <comment>Toggle</comment>
   </data>
   <data name="TitleBarContextMenu.FrameSettings" xml:space="preserve">
     <value>Nastavení rámu</value>
@@ -273,10 +211,6 @@
   <data name="TitleBarContextMenu.Info.Folders" xml:space="preserve">
     <value>Složky: </value>
     <comment>whitespace at the end</comment>
-  </data>
-  <data name="TitleBarContextMenu.Info.HiddenFiles" xml:space="preserve">
-    <value>(skryté)</value>
-    <comment>hidden files</comment>
   </data>
   <data name="TitleBarContextMenu.Info.LastUpdated" xml:space="preserve">
     <value>Naposledy aktualizováno: </value>
@@ -327,24 +261,9 @@
   <data name="TitleBarContextMenu.RemoveMessageBox.Content" xml:space="preserve">
     <value>Opravdu odstranit?</value>
   </data>
-  <data name="TitleBarContextMenu.RemoveMessageBox.Yes" xml:space="preserve">
-    <value>Ano</value>
-  </data>
-  <data name="TitleBarContextMenu.RemoveMessageBox.No" xml:space="preserve">
-    <value>Ne</value>
-  </data>
   <data name="TitleBarContextMenu.Info.FolderSize" xml:space="preserve">
     <value>Velikost složky: </value>
     <comment>whitespace at the end</comment>
-  </data>
-  <data name="TitleBarContextMenu.ChangeView" xml:space="preserve">
-    <value>Změnit zobrazení</value>
-  </data>
-  <data name="TitleBarContextMenu.DetailsView" xml:space="preserve">
-    <value>Detailní zobrazení</value>
-  </data>
-  <data name="TrayContextMenu.VisitGithub" xml:space="preserve">
-    <value>Navštívit GitHub</value>
   </data>
   <data name="TrayContextMenu.StartOnLogin" xml:space="preserve">
     <value>Spustit při přihlášení</value>
@@ -368,15 +287,9 @@
   <data name="FrameGridView.Size" xml:space="preserve">
     <value>Velikost</value>
   </data>
-  <data name="showFolderInGrid.DropFolder" xml:space="preserve">
-    <value>Pusťte sem složku</value>
-  </data>
   <data name="FrameSettings.TitleBarText" xml:space="preserve">
     <value>Nastavení rámu</value>
     <comment>Title of the window</comment>
-  </data>
-  <data name="FrameSettings.FolderOpenInsideFrame" xml:space="preserve">
-    <value>Otevřít složku uvnitř okna</value>
   </data>
   <data name="FrameTypeFlyout.Description" xml:space="preserve">
     <value>První složka nebo soubor, který sem přetáhnete, určí typ rámu. Jsou dva typy:</value>
@@ -396,14 +309,6 @@
   <data name="FrameSettings.CategoryWindow" xml:space="preserve">
     <value>Okno</value>
   </data>
-  <data name="FrameSettings.SnapWidthToIconWidth" xml:space="preserve">
-    <value>Přizpůsobit šířku velikosti ikon</value>
-    <comment>TextBlock</comment>
-  </data>
-  <data name="FrameSettings.SnapWidthToIconWidth_PlusScrollbarWidth" xml:space="preserve">
-    <value>Rezervovat místo pro posuvník</value>
-    <comment>TextBlock</comment>
-  </data>
   <data name="FrameSettings.PositionX" xml:space="preserve">
     <value>Pozice X:</value>
     <comment>TextBlock</comment>
@@ -418,109 +323,17 @@
   <data name="FrameSettings.ActiveColor" xml:space="preserve">
     <value>Aktivní barva (hex)</value>
   </data>
-  <data name="FrameSettings.HideTitleBarIconsWhenInactive" xml:space="preserve">
-    <value>Skrýt ikony na neaktivním okně</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.Drag" xml:space="preserve">
-    <value>TAH</value>
-    <comment>Drag button</comment>
-  </data>
-  <data name="DeskPortalsFrameSettings.SnapDescription" xml:space="preserve">
-    <value>[Rám] Přichytit rám při vzdálenosti 10 px</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.Scroll" xml:space="preserve">
-    <value>POSUN</value>
-    <comment>Button</comment>
-  </data>
-  <data name="DeskPortalsFrameSettings.ChangeIconSizeDescription" xml:space="preserve">
-    <value>Změnit velikost ikon</value>
-    <comment>Button</comment>
-  </data>
-  <data name="FrameSettings.GrayscaleEnable" xml:space="preserve">
-    <value>Povolit odstíny šedi</value>
-    <comment>CheckBox</comment>
-  </data>
-  <data name="FrameSettings.GrayScaleEnabledInactiveOnly" xml:space="preserve">
-    <value>Odstíny šedi jen když je rám neaktivní</value>
-    <comment>CheckBox</comment>
-  </data>
-  <data name="FrameSettings.GrayScaleMaxLevel" xml:space="preserve">
-    <value>Úroveň šedi:</value>
-  </data>
-  <data name="TitleBarContextMenu.CustomItemOrder" xml:space="preserve">
-    <value>Vlastní</value>
-  </data>
-  <data name="TitleBarContextMenu.CustomItemOrder.DeleteOrder" xml:space="preserve">
-    <value>Smazat</value>
-    <comment>Delete button</comment>
-  </data>
-  <data name="TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Enable" xml:space="preserve">
-    <value>Povoleno</value>
-    <comment>Enable/Disable ToggleSwitch</comment>
-  </data>
-  <data name="TitleBarContextMenu_CustomItemOrder_ToggleSwitch_Disable" xml:space="preserve">
-    <value>Zakázáno</value>
-    <comment>Enable/Disable ToggleSwitch</comment>
-  </data>
-  <data name="DeskPortalsFrameSettings.RenameFilesDescription" xml:space="preserve">
-    <value>Přejmenovat položky, ENTER pro potvrzení</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_ReorderDescription" xml:space="preserve">
-    <value>[Soubor] Změnit pořadí souboru</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_SearchDescription" xml:space="preserve">
-    <value>Pro hledání najeďte kurzorem na rám, ve kterém chcete hledat, a začněte psát</value>
-  </data>
   <data name="DeskPortals.DropaFileOrFolder" xml:space="preserve">
     <value>P5esuňte sem soubor nebo složku</value>
     <comment>Text above the + sign when the frame folder isn't set</comment>
   </data>
-  <data name="DeskPortalsFrameSettings.ReloadAllFramesButton" xml:space="preserve">
-    <value>Znovu načíst všechny rámy</value>
-  </data>
   <data name="DeskPortalsFrameSettings.ManageFrameButton" xml:space="preserve">
     <value>Spravovat rám</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.MainFeatures" xml:space="preserve">
-    <value>Hlavní funkce:</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature1" xml:space="preserve">
-    <value>• Přesunout libovolné okno tažením pravým tlačítkem</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature2" xml:space="preserve">
-    <value>• Změnit velikost libovolného okna z hran a rohů</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature3" xml:space="preserve">
-    <value>• Přepínat virtuální plochy gesty</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature4" xml:space="preserve">
-    <value>• Měnit průhlednost okna (Alt + kolečko myši)</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.Feature5" xml:space="preserve">
-    <value>• Procházet okna kolečkem myši</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.DragWinToolTip.DoubleClickToGithub" xml:space="preserve">
-    <value>Dvojklikem otevřete stránku GitHubu</value>
   </data>
   <data name="FrameSettings.FrameHeight" xml:space="preserve">
     <value>Výška:</value>
   </data>
   <data name="FrameSettings.FrameWidth" xml:space="preserve">
     <value>Šířka:</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ScrollDownDescription" xml:space="preserve">
-    <value>[DOLŮ] na titulkové liště: poslat okno dozadu</value>
-  </data>
-  <data name="DeskPortalsFrameSettings.ScrollUpDescription" xml:space="preserve">
-    <value>[NAHORU] na titulkové liště: přenést okno dopředu</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature1" xml:space="preserve">
-    <value>• Nahrazuje vyhledávání Windows pomocí Everything Search</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature2" xml:space="preserve">
-    <value>• Náhled obrázků a videí</value>
-  </data>
-  <data name="DeskPortalsFrameSettings_EQSToolTip_Feature3" xml:space="preserve">
-    <value>• Kalkulačka ve vyhledávacím panelu</value>
   </data>
 </root>

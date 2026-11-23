@@ -21,7 +21,6 @@ namespace DeskPortals
             _window = window;
             _controller = controller;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) blurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
-            DoubleClickToHideSwitch.IsChecked = _controller.Config.Settings.DoubleClickToHide;
             AllowControlCommandsSwitch.IsChecked = _controller.Config.Settings.AllowWriteCommands;
             ThemeComboBox.SelectedItem = ThemeComboBox.Items.Cast<ComboBoxItem>()
                 .FirstOrDefault(i => (string)i.Tag == _controller.Config.Settings.Theme) ?? ThemeComboBox.Items[0];
@@ -107,25 +106,6 @@ namespace DeskPortals
         {
             _controller.Config.Settings.AllowWriteCommands = (bool)AllowControlCommandsSwitch.IsChecked!;
             _controller.SaveConfig();
-        }
-
-        private void DoubleClickToHideSwitch_Click(object sender, RoutedEventArgs e)
-        {
-            _controller.Config.Settings.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;
-            _controller.SaveConfig();
-            _window.DoubleClickToHide = (bool)DoubleClickToHideSwitch.IsChecked!;
-        }
-
-        private void ReloadAllFramesButton_Click(object sender, RoutedEventArgs e)
-        {
-            ReloadAllFramesButton.IsEnabled = false;
-            _window.Dispatcher.Invoke(() =>
-            {
-                _window.TrayIcon.Register();
-                if (!_controller.isInitializingInstances)
-                    _controller.CheckFrameWindowsLive(true);
-            });
-            ReloadAllFramesButton.IsEnabled = true;
         }
 
         private void ThemeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -1,7 +1,6 @@
 ﻿using DeskPortals.Core;
 using DeskPortals.Core.Html;
 using DeskPortals.Properties;
-using DeskPortals.Shaders;
 using DeskPortals.Util;
 using Microsoft.Win32;
 using Microsoft.WindowsAPICodePack.Shell;
@@ -27,7 +26,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Shell;
 using System.Windows.Threading;
-using WindowsDesktop;
 using Wpf.Ui.Controls;
 using static DeskPortals.Util.Interop;
 using Application = System.Windows.Application;
@@ -56,7 +54,6 @@ namespace DeskPortals
         private readonly List<Particle> particles = new List<Particle>();
         private readonly List<Ellipse> visuals = new List<Ellipse>();
 
-        private GrayscaleEffect _grayscaleEffect;
         ShellContextMenu scm = new ShellContextMenu();
         public Instance Instance { get; set; }
         public string _currentFolderPath;
@@ -64,7 +61,6 @@ namespace DeskPortals
         private FileSystemWatcher _parentWatcher = new FileSystemWatcher();
         public ObservableCollection<FileItem> FileItems { get; set; }
 
-        public bool VirtualDesktopSupported;
         IntPtr hwnd;
         IntPtr shellView = IntPtr.Zero;
 
@@ -96,7 +92,6 @@ namespace DeskPortals
         private bool _isIngrid = true;
         private bool _grabbedOnLeft;
         private int _snapDistance = 8;
-        private int _currentVD;
         int _oriPosX, _oriPosY;
         private bool _isBlack = true;
         private bool _checkForChages = false;
@@ -247,10 +242,6 @@ namespace DeskPortals
                 {
                     _mouseIsOver = false;
                     AnimateActiveColor(Instance.AnimationSpeed);
-                    if (Instance.HideTitleBarIconsWhenInactive)
-                    {
-                        TitleBarIconsFadeAnimation(false);
-                    }
                     // The selection stays when the mouse leaves, as in Explorer (decision 2026-11-19).
                     if (!_isRenamingFromContextMenu)
                     {
@@ -271,15 +262,7 @@ namespace DeskPortals
                     }
                     if (_didFixIsOnBottom) _fixIsOnBottomInit = false;
 
-                    if ((Instance.AutoExpandonCursor) && !_isMinimized && _canAutoClose)
-                    {
-                        AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
-                        Minimize_MouseLeftButtonDown(null, null);
-                    }
-                    else
-                    {
-                        AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
-                    }
+                    AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
                 }
                 if (!_mouseIsOver)
                 {
@@ -403,40 +386,6 @@ namespace DeskPortals
                 else if (!_isMinimized && this.ActualHeight != titleBar.Height && _canAnimate)
                 {
                     Instance.Height = this.ActualHeight;
-                }
-
-                if (Instance.SnapWidthToIconWidth)
-                {
-                    double width = rect.Right - rect.Left;
-                    var item = FindParentOrChild<WrapPanel>(FileWrapPanel);
-                    double newWidth = Math.Round(width / item.ItemWidth) * item.ItemWidth + 4; // +4 margin
-
-                    if (Instance.SnapWidthToIconWidth_PlusScrollbarWidth)
-                    {
-                        newWidth += 15;
-                        FileWrapPanel.Margin = new Thickness(6, 5, 0, 5);
-                    }
-                    else
-                    {
-                        FileWrapPanel.Margin = new Thickness(0, 0, 0, 0);
-                    }
-                    if (width != newWidth)
-                    {
-                        int diff = (int)(newWidth - width);
-                        int w = (int)wParam;
-
-                        if (w == 1 || w == 5 || w == 7) // left sides
-                        {
-                            rect.Left -= diff;
-                        }
-                        if (w == 2 || w == 6 || w == 8) // right sides
-                        {
-                            rect.Right += diff;
-                        }
-
-                        Marshal.StructureToPtr(rect, lParam, true);
-                        Instance.Width = this.Width;
-                    }
                 }
             }
 
@@ -1105,10 +1054,6 @@ namespace DeskPortals
 
             Instance = instance;
 
-            _grayscaleEffect = (GrayscaleEffect)FindResource("ImageGrayscaleEffect");
-            _grayscaleEffect.Strength = Instance.GrayScaleEnabled ? Instance.MaxGrayScaleStrength : 0;
-            GrayscaleHost.Effect = _grayscaleEffect.Strength > 0 ? _grayscaleEffect : null;
-
             this.Width = instance.Width;
             this.Opacity = Instance.IdleOpacity;
             _currentFolderPath = instance.Folder;
@@ -1170,20 +1115,10 @@ namespace DeskPortals
             }
             InitializeFileWatchers();
 
-            if (Instance.SnapWidthToIconWidth_PlusScrollbarWidth)
-            {
-                FileWrapPanel.Margin = new Thickness(6, 5, 0, 5);
-            }
-            else
-            {
-                FileWrapPanel.Margin = new Thickness(0, 0, 0, 0);
-            }
-
             _collectionView = CollectionViewSource.GetDefaultView(FileItems);
             _originalHeight = Instance.Height;
             titleBar.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(Instance.TitleBarColor));
             title.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(Instance.TitleTextColor));
-            titleBarIcons.Opacity = Instance.HideTitleBarIconsWhenInactive ? 0 : 1;
 
             if (Instance.TitleFontFamily != null)
             {
@@ -1388,55 +1323,13 @@ namespace DeskPortals
             };
             this.BeginAnimation(OpacityProperty, animation);
         }
-        public void AnimateGrayScale(double oldValue, double newValue)
-        {
-            var animation = new DoubleAnimation
-            {
-                From = oldValue,
-                To = newValue,
-                Duration = TimeSpan.FromSeconds(0.1),
-                FillBehavior = FillBehavior.HoldEnd
-            };
-            BeginGrayscaleAnimation(animation);
-        }
-
-        // The shader re-renders the whole file area on every frame, so it is attached only while it has an effect.
-        private void BeginGrayscaleAnimation(DoubleAnimation animation)
-        {
-            if (animation.To > 0)
-            {
-                GrayscaleHost.Effect = _grayscaleEffect;
-            }
-            else
-            {
-                animation.Completed += (_, _) =>
-                {
-                    if (_grayscaleEffect.Strength <= 0) GrayscaleHost.Effect = null;
-                };
-            }
-            _grayscaleEffect.BeginAnimation(GrayscaleEffect.StrengthProperty, animation);
-        }
         private void AnimateActiveColor(double animationSpeed)
         {
             if (Instance.ActiveBackgroundEnabled
                 || Instance.ActiveBorderEnabled
-                || Instance.ActiveTitleTextEnabled
-                || Instance.GrayScaleEnabled && Instance.GrayScaleEnabled_InactiveOnly)
+                || Instance.ActiveTitleTextEnabled)
             {
                 _mouseIsOver = IsCursorWithinWindowBounds();
-            }
-            if (Instance.GrayScaleEnabled && Instance.GrayScaleEnabled_InactiveOnly)
-            {
-                var animation = new DoubleAnimation
-                {
-                    From = _mouseIsOver ? Instance.MaxGrayScaleStrength : 0.0,
-                    To = _mouseIsOver ? 0.0 : Instance.MaxGrayScaleStrength,
-                    Duration = animationSpeed == 0 ? TimeSpan.FromSeconds(0)
-                                                   : TimeSpan.FromSeconds(0.2 / animationSpeed),
-                    FillBehavior = FillBehavior.HoldEnd
-                };
-
-                BeginGrayscaleAnimation(animation);
             }
             if (Instance.ActiveBorderEnabled)
             {
@@ -1890,11 +1783,6 @@ namespace DeskPortals
                                 .Concat(directories)
                                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                                 .ToList();
-                    if (Instance.FileFilterRegex != null)
-                    {
-                        var regex = new Regex(Instance.FileFilterRegex);
-                        filteredFiles = filteredFiles.Where(entry => regex.IsMatch(entry.Name)).ToList();
-                    }
                     return filteredFiles;
                 }, loadFiles_cts);
 
@@ -1927,7 +1815,6 @@ namespace DeskPortals
             double scale = IconScale;
             int iconSize = (int)(Instance.IconSize * scale);
             bool arrow = Instance.ShowShortcutArrow;
-            var hide = string.IsNullOrEmpty(Instance.FileFilterHideRegex) ? null : new Regex(Instance.FileFilterHideRegex);
             var existing = new Dictionary<string, FileItem>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in FileItems)
             {
@@ -1938,10 +1825,6 @@ namespace DeskPortals
             var missing = new List<(FileItem Item, string Key, string Path)>();
             foreach (var entry in entries)
             {
-                if (hide != null && hide.IsMatch(entry.Name))
-                {
-                    continue;
-                }
                 bool isFile = entry is FileInfo;
                 string ext = isFile ? Path.GetExtension(entry.Name) : string.Empty;
                 string name = entry.Name;
@@ -2087,24 +1970,6 @@ namespace DeskPortals
             }
             _reloadTimer.Stop();
             _reloadTimer.Start();
-        }
-        public void TitleBarIconsFadeAnimation(bool show)
-        {
-            Storyboard fadeIn = (Storyboard)this.Resources["FadeIn_titleBarIcons_Storyboard"];
-            Storyboard fadeOut = (Storyboard)this.Resources["FadeOut_titleBarIcons_Storyboard"];
-
-            if (show)
-            {
-                fadeIn.Begin();
-            }
-            else
-            {
-                fadeOut.Completed += (s, e) =>
-                {
-                    fadeOut.Completed -= (s, e) => { }; // cleanup
-                };
-                fadeOut.Begin();
-            }
         }
         public void SortItems()
         {
@@ -2682,10 +2547,6 @@ namespace DeskPortals
             if (!IsCursorWithinWindowBounds() && !_isDragging)
             {
                 AnimateActiveColor(Instance.AnimationSpeed);
-                if (Instance.HideTitleBarIconsWhenInactive)
-                {
-                    TitleBarIconsFadeAnimation(true);
-                }
             }
             AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
             _dragdropIntoFolder = false;
@@ -2695,10 +2556,6 @@ namespace DeskPortals
             if (!_mouseIsOver && IsCursorWithinWindowBounds())
             {
                 AnimateActiveColor(Instance.AnimationSpeed);
-                if (Instance.HideTitleBarIconsWhenInactive)
-                {
-                    TitleBarIconsFadeAnimation(true);
-                }
             }
             AnimateWindowHeight(Instance.Height, Instance.AnimationSpeed); AnimateWindowOpacity(1, Instance.AnimationSpeed);
             var sourceElement = e.OriginalSource as DependencyObject;
@@ -2954,45 +2811,6 @@ namespace DeskPortals
             //    }
             //);
             HandleWindowMove(true);
-            try
-            {
-
-                _currentVD = Array.IndexOf(VirtualDesktop.GetDesktops(), VirtualDesktop.Current) + 1;
-                Debug.WriteLine($"Start to desktop number: {_currentVD}");
-                if (Instance.ShowOnVirtualDesktops != null && Instance.ShowOnVirtualDesktops.Length != 0 && !Instance.ShowOnVirtualDesktops.Contains(_currentVD))
-                {
-                    this.Hide();
-                }
-                else
-                {
-                    this.Show();
-                }
-                VirtualDesktop.CurrentChanged += (sender, args) =>
-                {
-                    var newDesktop = args.NewDesktop;
-                    _currentVD = Array.IndexOf(VirtualDesktop.GetDesktops(), newDesktop) + 1;
-                    if (Instance.ShowOnVirtualDesktops != null && Instance.ShowOnVirtualDesktops.Length != 0 && !Instance.ShowOnVirtualDesktops.Contains(_currentVD))
-                    {
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            this.Hide();
-                        });
-                    }
-                    else
-                    {
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            this.Show();
-                        });
-                    }
-                    Debug.WriteLine($"Switched to virtual desktop: {_currentVD}");
-                };
-                VirtualDesktopSupported = true;
-            }
-            catch
-            {
-                VirtualDesktopSupported = false;
-            }
             if (Instance.Folder == "empty")
             {
                 ParticleCanvas.Margin = new Thickness(0, titleBar.Height + 10, 0, 0);
@@ -3402,15 +3220,6 @@ namespace DeskPortals
                 return false;
             }
             Rectangle thisRect = RectToRectangle(thisR);
-            if (Instance.AutoExpandonCursor && _isMinimized)
-            {
-                thisRect = new Rectangle(
-                    thisRect.Left,
-                    thisRect.Top,
-                    thisRect.Width,
-                    (int)Instance.Height
-                );
-            }
             int zIndex = GetZIndex(hwnd);
             foreach (var window in windowHandles)
             {
@@ -3449,10 +3258,6 @@ namespace DeskPortals
             if (!_mouseIsOver && IsCursorWithinWindowBounds())
             {
                 AnimateActiveColor(Instance.AnimationSpeed);
-                if (Instance.HideTitleBarIconsWhenInactive)
-                {
-                    TitleBarIconsFadeAnimation(true);
-                }
             }
             _mouseIsOver = true;
             var hwnd = new WindowInteropHelper(this).Handle;
@@ -3460,10 +3265,6 @@ namespace DeskPortals
             // Hovering no longer takes the keyboard; a click does (Window_PreviewMouseDown, decision 2026-11-19).
             _canAutoClose = true;
             AnimateWindowOpacity(1, Instance.AnimationSpeed);
-            if ((Instance.AutoExpandonCursor) && _isMinimized)
-            {
-                Minimize_MouseLeftButtonDown(null, null);
-            }
         }
         public bool IsCursorWithinWindowBounds()
         {
