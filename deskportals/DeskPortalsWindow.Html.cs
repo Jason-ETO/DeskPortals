@@ -40,6 +40,15 @@ namespace DeskPortals
             AllowsTransparency = false;
             AllowDrop = false;
             Deactivated += Window_Deactivated;
+            // Software rendering: with Direct3D, WPF's surface is rebuilt when the frame changes parent, and until it
+            // presents again Windows shows the default background (white) or nothing: the flash.
+            SourceInitialized += (_, _) =>
+            {
+                if (PresentationSource.FromVisual(this) is HwndSource source)
+                {
+                    source.CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
+                }
+            };
             Opacity = 1;   // window opacity needs a layered window
             showFolder.Visibility = Visibility.Hidden;
             showFolderInGrid.Visibility = Visibility.Hidden;
