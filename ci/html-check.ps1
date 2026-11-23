@@ -8,7 +8,7 @@
 param([string]$PublishDir = "publish")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
-Add-Type @'
+Add-Type -ReferencedAssemblies System.Drawing @'
 using System;
 using System.Runtime.InteropServices;
 public static class HtmlMouse {
@@ -33,12 +33,89 @@ public static class HtmlMouse {
         return sb + " pid=" + pid;
     }
     [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     // The class of a window's parent: SHELLDLL_DefView while the frame is on the desktop layer, "" when top-level.
     public static string ParentClass(IntPtr h) {
         IntPtr p = GetParent(h);
         if (p == IntPtr.Zero) return "";
         var sb = new System.Text.StringBuilder(256);
         GetClassName(p, sb, 256);
+        return sb.ToString();
+    }
+}
+// Captures a screen area about every 10 ms on a worker thread (Start ... Stop) and finds a flash: a capture that
+// matches neither the first nor the last one. Each capture is reduced to a grid of mean brightness values.
+public static class FlashMeter {
+    const int Cols = 12, Rows = 9;
+    static System.Collections.Generic.List<int[]> shots = new System.Collections.Generic.List<int[]>();
+    static System.Threading.Thread worker;
+    static volatile bool stop;
+    public static int Flashes;
+    public static void Start(int x, int y, int w, int h) {
+        shots.Clear();
+        stop = false;
+        worker = new System.Threading.Thread(() => {
+            using (var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            using (var g = System.Drawing.Graphics.FromImage(bmp)) {
+                while (!stop) {
+                    try { g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h)); } catch { continue; }
+                    shots.Add(Grid(bmp));
+                    System.Threading.Thread.Sleep(5);
+                }
+            }
+        });
+        worker.Start();
+    }
+    static int[] Grid(System.Drawing.Bitmap bmp) {
+        var cells = new long[Cols * Rows];
+        var counts = new int[Cols * Rows];
+        var data = bmp.LockBits(new System.Drawing.Rectangle(0, 0, bmp.Width, bmp.Height),
+            System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try {
+            var row = new byte[data.Stride];
+            for (int py = 0; py < bmp.Height; py += 3) {
+                Marshal.Copy(data.Scan0 + py * data.Stride, row, 0, data.Stride);
+                int cy = py * Rows / bmp.Height;
+                for (int px = 0; px < bmp.Width; px += 3) {
+                    int i = px * 4;
+                    int lum = (row[i] + row[i + 1] * 2 + row[i + 2]) / 4;
+                    int c = cy * Cols + px * Cols / bmp.Width;
+                    cells[c] += lum; counts[c]++;
+                }
+            }
+        } finally { bmp.UnlockBits(data); }
+        var result = new int[Cols * Rows];
+        for (int c = 0; c < result.Length; c++) result[c] = counts[c] == 0 ? 0 : (int)(cells[c] / counts[c]);
+        return result;
+    }
+    static int Changed(int[] a, int[] b) {
+        int n = 0;
+        for (int c = 0; c < a.Length; c++) if (Math.Abs(a[c] - b[c]) > 30) n++;
+        return n;
+    }
+    // Stops capturing; returns a report. Flashes: captures that differ from both ends in at least 8 cells.
+    public static string Stop() {
+        stop = true;
+        worker.Join();
+        Flashes = 0;
+        if (shots.Count < 3) return "only " + shots.Count + " captures";
+        var first = shots[0]; var last = shots[shots.Count - 1];
+        int worst = -1, worstN = 0;
+        for (int i = 1; i < shots.Count - 1; i++) {
+            int n = Math.Min(Changed(shots[i], first), Changed(shots[i], last));
+            if (n >= 8) Flashes++;
+            if (n > worstN) { worstN = n; worst = i; }
+        }
+        var sb = new System.Text.StringBuilder();
+        sb.AppendFormat("{0} captures, {1} flash captures, first vs last {2} cells changed", shots.Count, Flashes, Changed(first, last));
+        if (worst >= 0) {
+            sb.AppendFormat("; worst capture {0} ({1} cells off). Brightness first / worst / last per row:", worst, worstN);
+            for (int r = 0; r < Rows; r++) {
+                sb.Append("\n    ");
+                for (int c = 0; c < Cols; c++) sb.AppendFormat("{0,3}/{1,3}/{2,3} ", first[r * Cols + c], shots[worst][r * Cols + c], last[r * Cols + c]);
+            }
+        }
         return sb.ToString();
     }
 }
@@ -135,6 +212,34 @@ function Click-Center($el, [bool]$right = $false) {
     [HtmlMouse]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2), $right)
 }
 
+# The frame's window handle (the window around the title TextBlock).
+function Get-FrameHandle {
+    $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $el = Get-Title
+    while ($null -ne $el -and $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $el = $w.GetParent($el) }
+    if ($null -eq $el) { return [IntPtr]::Zero }
+    return [IntPtr]$el.Current.NativeWindowHandle
+}
+
+# Runs $action while capturing the frame's area; checks that nothing flashes (decision 2026-11-23).
+function Measure-Flash([IntPtr]$handle, [string]$what, [scriptblock]$action) {
+    $r = New-Object HtmlMouse+RECT
+    [void][HtmlMouse]::GetWindowRect($handle, [ref]$r)
+    [FlashMeter]::Start($r.L, $r.T, $r.R - $r.L, $r.B - $r.T)
+    Start-Sleep -Milliseconds 200
+    & $action
+    Start-Sleep -Milliseconds 1500
+    $report = [FlashMeter]::Stop()
+    Write-Host "  $what`: $report"
+    Check ([FlashMeter]::Flashes -eq 0) "$what`: no flash"
+}
+
+# A click on empty desktop (top right of the work area, away from the frame) activates the desktop.
+function Click-Desktop {
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    [HtmlMouse]::Click($wa.Right - 40, $wa.Top + 40, $false)
+}
+
 function Get-Frame {
     $state = & $cli state --json | Out-String | ConvertFrom-Json
     return @($state.frames)[0]
@@ -175,8 +280,8 @@ try {
     $box = Wait-PageElement 'box' ([System.Windows.Automation.ControlType]::Edit)
     Check ($null -ne $box) 'page: input found'
     if ($null -ne $box) {
-        Click-Center $box
-        Start-Sleep -Milliseconds 1000
+        $frameHandle = Get-FrameHandle
+        Measure-Flash $frameHandle 'leaving the desktop layer (click in the page)' { Click-Center $box }
         [System.Windows.Forms.SendKeys]::SendWait('abc')
         Start-Sleep -Milliseconds 500
         $value = $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
@@ -186,23 +291,13 @@ try {
             Write-Host "  focus: '$($f.Name)' $($f.ControlType.ProgrammaticName) class=$($f.ClassName) pid=$($f.ProcessId) (app $($script:app.Id))"
             Write-Host "  foreground: $([HtmlMouse]::Foreground())"
         }
-        # Activating another window puts the frame back onto the desktop layer.
-        $frameHandle = [IntPtr](Get-Title).Current.NativeWindowHandle
-        if ($frameHandle -eq [IntPtr]::Zero) {
-            $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-            $el = Get-Title
-            while ($null -ne $el -and $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $el = $w.GetParent($el) }
-            if ($null -ne $el) { $frameHandle = [IntPtr]$el.Current.NativeWindowHandle }
-        }
+        # Activating another window (here the desktop) puts the frame back onto the desktop layer.
         $parent = [HtmlMouse]::ParentClass($frameHandle)
         # '' or the desktop window itself (#32769): either way not on the desktop layer (SHELLDLL_DefView).
         Check ($parent -in '', '#32769') "typing: the frame is a normal window while in use (parent '$parent')"
-        $notepad = Start-Process notepad -PassThru
-        Start-Sleep -Seconds 2
+        Measure-Flash $frameHandle 'going back to the desktop layer (click on the desktop)' { Click-Desktop }
         $parent = [HtmlMouse]::ParentClass($frameHandle)
         Check ($parent -eq 'SHELLDLL_DefView') "deactivate: the frame is back on the desktop layer (parent '$parent')"
-        Stop-Process $notepad -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 500
     }
 
     # A pop-up link opens in the frame, not in a browser window; Back returns.
