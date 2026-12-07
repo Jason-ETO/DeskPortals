@@ -10,6 +10,7 @@ Use meaningful branch names. Do not use the `claude/` prefix, even if a session 
 - `feature/<topic>` - new features (e.g. `feature/json-config`, `feature/control-api`, `feature/monitor-parking`)
 - `fix/<topic>` - bug fixes and small changes
 - `docs/<topic>` - documentation only
+- `wip/<topic>` - unfinished work: tested, never merged
 
 Do not commit to `master` directly; changes reach it by pull request. `DPI-scaling-testing` is an untouched upstream DeskFrame branch, kept for reference.
 
@@ -21,15 +22,15 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - After each step, analyse briefly what could be improved: at most a few lines in the summary, and no extra PRs for anything that needs Jason's decision.
 - Once Jason has decided, continue executing right away; do not wait for a further go-ahead.
 - Report as a short chat summary (5-10 lines). HTML pages only when Jason asks for one.
-- Open a pull request per branch and merge it when CI is green. Delete the branch after the merge.
+- Push the branch and stop: the workflow opens the pull request, merges it when the checks pass, releases and installs it, and deletes the branch (`docs/DECISIONS.md`, Build). Push only finished work to `feature/`, `fix/`, `ci/` and `docs/` branches; use `wip/` otherwise.
 
 ## Token budget (Jason's decisions, 2026-11-05)
 
 - One fresh session per task; do not keep a long-running session. State lives in this file and `docs/DECISIONS.md` (and in issue #19 and draft PR #24 only while the mailbox below is in use).
 - Use Sonnet for routine work (merges, docs, small fixes, Local test runs); Opus for new features and tricky bugs.
 - Trust green CI: a green run means the unit tests and every smoke check passed. Read CI logs only to debug a red run.
-- Docs-only changes (`*.md`, `docs/**`) do not trigger CI; merge such PRs right away. Batch small docs edits where possible.
-- The Local session merges its own PRs on green CI. The Cloud session reviews them only when Jason asks, from the diff, never from session transcripts.
+- Docs-only changes (`*.md`, `docs/**`) are merged without a build. Batch small docs edits where possible.
+- No session merges or watches CI. A Cloud session reviews changes only when Jason asks, from the diff, never from session transcripts.
 - On-screen checks: check positions in `state.json` / `config.json` first; take a cropped screenshot only when the numbers look wrong or the check is visual (menus).
 
 ## Cloud and Local sessions

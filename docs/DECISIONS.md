@@ -23,7 +23,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - Full rename from DeskFrame (exe, assembly, namespaces, classes, `.sln`/`.csproj`, UI text, tray, Run-key value, data folder). Exceptions: LICENSE.txt and the DeskFrame credit in README (MIT), and the import, which reads `HKCU\SOFTWARE\DeskFrame`.
 - Name: text people read says DeskPortals (README, docs, UI texts, tray, dialogs, CLI and error messages, the exe's product name). File and technical names stay lowercase `deskportals`: the exe and `deskportals-cli`, the data folder, the Run-key value, the pipe and mutex, assembly, project and repository names.
 - No upstream merges; the `upstream` remote is for reference only.
-- No built-in updater and no auto-update. Version started at 0.1.0.
+- No updater inside the app. Jason's PC gets each new build from the pipeline's install job (see Build, CI and distribution). Version started at 0.1.0.
 - Autostart through the HKCU Run key (value `deskportals`), on by default; each start writes it again.
 - Never run elevated (breaks drag-drop from Explorer).
 - One instance: a named mutex (`Local\deskportals`). A second copy shows "already running" and quits whichever button closes the message.
@@ -142,8 +142,10 @@ Learned from PRs #1 to #59. Rules for every session:
 
 ## Build, CI and distribution
 
-- CI: one GitHub Actions job on `windows-latest`: unit tests, a Release publish (MSBuild; the COM reference that once required it is gone, and `dotnet build` works locally with `tools/build-local.ps1`), the NativeAOT CLI, `ci/smoke-test.ps1` (DeskFrame import, config.json, state.json, CLI; no monitor unplugging) `ci/ui-check.ps1` (UI Automation on the runner) and `ci/html-check.ps1` (HTML frames). Docs-only changes (`**.md`, `docs/**`) skip CI.
-- Builds are not CI artifacts (the artifact storage quota is counted in GB-hours per month and ran out on 2026-11-17). Each green `master` build replaces the exe files on the `latest` prerelease; `tools/get-latest.ps1` downloads it. PR runs upload nothing. Smoke-test data is uploaded only when a run fails (3 days).
+- Pipeline (`.github/workflows/build.yml`): a pushed `feature/`, `fix/`, `ci/` or `docs/` branch is tested together with `master`; the workflow opens its pull request (or uses the open one), merges it, replaces the `latest` release and installs it on Jason's PC. `wip/` branches are only tested; draft pull requests are not merged (mark ready, then re-run). If `master` moves during a run, the run starts again. A merge made by hand also releases and installs. GitHub's own auto-merge needs a paid plan on a private repo, so the workflow merges itself.
+- Install: a self-hosted runner on Jason's PC (`tools/setup-runner.ps1`; HKCU Run value `deskportals-runner`, as Jason, not elevated) runs `tools/get-latest.ps1`, which restarts DeskPortals. A build that does not answer `deskportals-cli` is rolled back with config.json, not retried, and fails the run (GitHub emails). At logon the runner first installs a missed build. The runner runs whatever a workflow in this repo asks of it, so the repo stays private.
+- CI build and checks: one job on `windows-latest`: unit tests, a Release publish (MSBuild; the COM reference that once required it is gone, and `dotnet build` works locally with `tools/build-local.ps1`), the NativeAOT CLI, `ci/smoke-test.ps1` (DeskFrame import, config.json, state.json, CLI; no monitor unplugging) `ci/ui-check.ps1` (UI Automation on the runner) and `ci/html-check.ps1` (HTML frames). Docs-only changes (`**.md`, `docs/**`) merge without a build.
+- Builds are not CI artifacts (the artifact storage quota is counted in GB-hours per month and ran out on 2026-11-17). Each merged build replaces the exe files on the `latest` prerelease; `tools/get-latest.ps1` installs it. Smoke-test data is uploaded only when a run fails (3 days).
 - Unsigned builds; exe size (about 82 MB zipped) left as is.
 - Compiler warnings (mostly nullable, from upstream): fix only in code we touch; no project-wide cleanup or suppression.
 - Branches and PRs: see `CLAUDE.md`. Testing on Jason's PC: see `docs/TESTING.md`.
@@ -171,3 +173,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-23: upstream audit removals and unused Lang strings removed (#63).
 - 2026-12-07: HTML frames let pages read Yahoo Finance chart data (hourly AUD/CNY example page, `examples/aud-cny.html`).
 - 2026-12-07: Group by next to Sort by, with Explorer's groups and headers; frames take keys from their first click.
+- 2026-12-07: one pipeline from a pushed branch to the installed build, with a self-hosted runner on Jason's PC.

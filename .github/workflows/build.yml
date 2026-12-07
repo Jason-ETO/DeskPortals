@@ -1,32 +1,74 @@
 name: build
 
+# One pipeline (decision 2026-12-07): a pushed feature/, fix/, ci/ or docs/ branch is tested together with master,
+# gets a pull request, is merged, released, and installed on Jason's PC. wip/ branches are only tested.
+# A merge made with the workflow's own token starts no new run, so merging and releasing happen in this run.
 on:
   push:
-    branches: [master]
-    paths-ignore: ['**.md', 'docs/**']
-  pull_request:
-    paths-ignore: ['**.md', 'docs/**']
+    branches: [master, 'feature/**', 'fix/**', 'ci/**', 'docs/**', 'wip/**']
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   build:
     runs-on: windows-latest
     permissions:
-      contents: write   # replace the 'latest' prerelease on master
+      contents: write        # merge, and replace the 'latest' prerelease
+      pull-requests: write   # open and merge the branch's pull request
+      actions: write         # run again when master moved during the build
+    outputs:
+      released: ${{ steps.release.outputs.released }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Test what the merge would produce, and skip the build when only docs changed.
+      - name: Plan
+        id: plan
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_NAME" = master ]; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null || echo unknown)
+          else
+            echo "base=$(git rev-parse origin/master)" >> "$GITHUB_OUTPUT"
+            if [ "$(git rev-list --count origin/master..HEAD)" = 0 ]; then
+              echo "Nothing to merge."
+              exit 0
+            fi
+            files=$(git diff --name-only origin/master...HEAD)
+            git -c user.name=github-actions -c user.email=github-actions@github.com merge --no-edit origin/master
+            echo "merge=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -z "$files" ] || echo "$files" | grep -qvE '(\.md$|^docs/)'; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-dotnet@v6
+        if: steps.plan.outputs.build
         with:
           dotnet-version: 8.0.x
 
       - name: Unit tests
+        if: steps.plan.outputs.build
         run: dotnet test deskportals.Core.Tests/deskportals.Core.Tests.csproj -c Release
 
       # COMReference (IWshRuntimeLibrary) needs full MSBuild, not "dotnet build".
       - uses: microsoft/setup-msbuild@v3
+        if: steps.plan.outputs.build
 
       - name: Publish single-file exe
+        if: steps.plan.outputs.build
         run: >
           msbuild deskportals/deskportals.csproj -restore -t:Publish
           -p:Configuration=Release
@@ -37,34 +79,74 @@ jobs:
           -p:PublishDir=${{ github.workspace }}/publish/
 
       - name: Publish CLI (NativeAOT)
+        if: steps.plan.outputs.build
         run: dotnet publish deskportals.Cli/deskportals.Cli.csproj -c Release -r win-x64 -o publish/
 
       - name: Smoke test (import, config.json, state.json, CLI)
+        if: steps.plan.outputs.build
         shell: pwsh
         run: ./ci/smoke-test.ps1 -PublishDir publish
 
       # Runs after the smoke test and reuses its config.json. Windows PowerShell for UI Automation.
       - name: UI checks (tray, Settings, About, frame menu, Frame Settings)
+        if: steps.plan.outputs.build
         shell: powershell
         run: ./ci/ui-check.ps1 -PublishDir publish
 
       - name: HTML frame checks (WebView2 page, links, reload, menu)
+        if: steps.plan.outputs.build
         shell: powershell
         run: ./ci/html-check.ps1 -PublishDir publish
 
-      # Builds are shared as files on one 'latest' prerelease, not as artifacts: artifact storage is
-      # counted in GB-hours over the billing month and ran out. PR runs upload nothing.
-      - name: Publish master build as the 'latest' prerelease
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      # Draft pull requests are left alone: mark one ready and re-run the workflow to merge it.
+      - name: Open and merge the pull request
+        id: merge
+        if: steps.plan.outputs.merge && !startsWith(github.ref_name, 'wip/')
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          BASE: ${{ steps.plan.outputs.base }}
         run: |
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest publish/*.exe --prerelease --target "$GITHUB_SHA" \
-            --title "Latest master build" \
-            --notes "Build ${GITHUB_SHA::7}: $(git log -1 --format=%s)"
+          set -euo pipefail
+          git fetch -q origin master
+          if [ "$(git rev-parse origin/master)" != "$BASE" ]; then
+            echo "master moved during the build: running again on the new combination."
+            gh workflow run build.yml --ref "$GITHUB_REF_NAME"
+            exit 0
+          fi
+          pr=$(gh pr list --head "$GITHUB_REF_NAME" --base master --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            title=$(git log "$BASE..$GITHUB_SHA" --no-merges --reverse --format=%s | sed -n 1p)
+            body=$(git log "$BASE..$GITHUB_SHA" --no-merges --reverse --format='### %s%n%n%b')
+            gh pr create --head "$GITHUB_REF_NAME" --base master --title "${title:-$GITHUB_REF_NAME}" --body "$body"
+            pr=$(gh pr view "$GITHUB_REF_NAME" --json number --jq .number)
+          fi
+          if [ "$(gh pr view "$pr" --json isDraft --jq .isDraft)" = true ]; then
+            echo "Pull request $pr is a draft: not merged."
+            exit 0
+          fi
+          gh pr merge "$pr" --merge --match-head-commit "$GITHUB_SHA"
+          echo "sha=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)" >> "$GITHUB_OUTPUT"
+
+      # Builds are shared as files on one 'latest' prerelease, not as artifacts: artifact storage is
+      # counted in GB-hours over the billing month and ran out.
+      - name: Publish the build as the 'latest' prerelease
+        id: release
+        if: steps.plan.outputs.build && (github.ref == 'refs/heads/master' || steps.merge.outputs.sha)
+        shell: bash
+        env:
+          MERGED: ${{ steps.merge.outputs.sha }}
+        run: |
+          set -euo pipefail
+          sha=${MERGED:-$GITHUB_SHA}
+          git fetch -q origin master
+          # A newer master has its own run, which releases it.
+          if git diff --quiet "$sha" origin/master -- . ':!docs' ':!*.md'; then
+            gh release delete latest --cleanup-tag --yes || true
+            gh release create latest publish/*.exe --prerelease --target "$sha" \
+              --title "Latest master build" \
+              --notes "Build ${sha::7}: $(git log -1 --format=%s "$sha")"
+            echo "released=$sha" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload smoke test data
         if: failure()
@@ -75,3 +157,23 @@ jobs:
           path: ${{ runner.temp }}/smoke-data
           if-no-files-found: ignore
           retention-days: 3
+
+  # Runs on the runner on Jason's PC (tools/setup-runner.ps1). A build that does not start is rolled back and
+  # fails the job.
+  install:
+    needs: build
+    if: needs.build.outputs.released
+    runs-on: [self-hosted, deskportals]
+    permissions:
+      contents: read
+    concurrency:
+      group: install
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the build and restart DeskPortals
+        shell: powershell
+        run: |
+          .\tools\get-latest.ps1 -Dest D:\Desktop\deskportals-win-x64 -Start
+          # The copy that catches up at logon.
+          Copy-Item .\tools\get-latest.ps1 D:\actions-runner-deskportals\get-latest.ps1 -Force
