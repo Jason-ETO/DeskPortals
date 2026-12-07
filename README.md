@@ -56,7 +56,5 @@ MIT License, see [LICENSE.txt](LICENSE.txt).
 - [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug - [MIT License](LICENSE.txt)
 - [WPF UI](https://github.com/lepoco/wpfui) - [MIT License](https://github.com/lepoco/wpfui/blob/main/LICENSE)
 - [SVG.NET](https://github.com/svg-net/SVG) - [MS-PL License](https://github.com/svg-net/SVG?tab=MS-PL-1-ov-file#readme)
-- [VirtualDesktop](https://github.com/Slion/VirtualDesktop) - [MIT License](https://github.com/Slion/VirtualDesktop/blob/main/LICENSE)
-- [H.Hooks](https://github.com/HavenDV/H.Hooks) - [MIT License](https://github.com/HavenDV/H.Hooks?tab=MIT-1-ov-file#readme)
 - [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) - [Microsoft License](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40/License)
 - [Microsoft.WindowsAPICodePack.Shell](https://github.com/contre/Windows-API-Code-Pack-1.1) - [Custom License](https://github.com/contre/Windows-API-Code-Pack-1.1?tab=License-1-ov-file)

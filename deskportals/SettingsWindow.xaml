@@ -22,16 +22,12 @@
             <WrapPanel>
                 <Button x:Name="DefaultFrameStyleButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
                 <Button x:Name="ResetDefaultFrameStyleButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ResetDefaultStyle}" Click="ResetDefaultFrameStyleButton_Click"/>
-                <Button x:Name="ReloadAllFramesButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ReloadAllFramesButton}" Click="ReloadAllFramesButton_Click"/>
                 <Button x:Name="ManageFrameButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ManageFrameButton}" Click="ManageFrameButton_Click"/>
             </WrapPanel>
         </GroupBox>
 
         <GroupBox Header="Options" Padding="8" Margin="0,8,0,0">
             <StackPanel>
-                <CheckBox x:Name="DoubleClickToHideSwitch" Margin="0,0,0,6" Click="DoubleClickToHideSwitch_Click">
-                    <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_DoubleClickHide}" TextWrapping="Wrap"/>
-                </CheckBox>
                 <CheckBox x:Name="AllowControlCommandsSwitch" Click="AllowControlCommandsSwitch_Click">
                     <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_AllowControlCommands}" TextWrapping="Wrap"/>
                 </CheckBox>

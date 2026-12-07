@@ -22,7 +22,6 @@
   <ItemGroup>
     <None Remove="ico.png" />
     <None Remove="Icon\ico.png" />
-    <None Remove="Shaders\GrayscaleEffect.ps" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,11 +29,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="H.Hooks" Version="1.7.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
-    <PackageReference Include="Slions.VirtualDesktop" Version="6.9.2" />
     <PackageReference Include="Svg" Version="3.4.7" />
     <PackageReference Include="WPF-UI.Tray" Version="4.0.3" />
   </ItemGroup>
@@ -46,7 +43,6 @@
   <ItemGroup>
     <Resource Include="ico.png" />
     <Resource Include="Icon\ico.png" />
-    <Resource Include="Shaders\GrayscaleEffect.ps" />
   </ItemGroup>
 
   <ItemGroup>

@@ -30,15 +30,11 @@ public static class RegistryImport
         var root = new Values(snapshot.Root, culture);
 
         config.Settings.StartOnLogin = root.Bool("startOnLogin") ?? true;
-        config.Settings.DoubleClickToHide = root.Bool("DoubleClickToHide") ?? false;
         config.Settings.BlurBackground = root.Bool("blurBackground");
 
         var d = config.Defaults;
         d.IdleOpacity = root.Double("IdleOpacity");
         d.AnimationSpeed = root.Double("AnimationSpeed");
-        d.MaxGrayScaleStrength = root.Double("MaxGrayScaleStrength");
-        d.GrayScaleEnabled = root.Bool("GrayScaleEnabled");
-        d.GrayScaleEnabled_InactiveOnly = root.Bool("GrayScaleEnabled_InactiveOnly");
         d.TitleFontFamily = root.String("TitleFontFamily");
         d.ItemFontFamily = root.String("ItemFontFamily");
         d.ShowDisplayName = root.Bool("ShowDisplayName");
@@ -47,8 +43,6 @@ public static class RegistryImport
         d.ActiveBackgroundEnabled = root.Bool("ActiveBackgroundEnabled");
         d.ActiveTitleTextEnabled = root.Bool("ActiveTitleTextEnabled");
         d.TitleTextAlignment = root.String("TitleTextAlignment");
-        d.FileFilterRegex = root.String("FileFilterRegex");
-        d.FileFilterHideRegex = root.String("FileFilterHideRegex");
         d.TitleBarColor = root.String("TitleBarColor");
         d.TitleTextColor = root.String("TitleTextColor");
         d.ListViewBackgroundColor = root.String("ListViewBackgroundColor");
@@ -86,19 +80,12 @@ public static class RegistryImport
             f.IconSize = Math.Clamp(v.Int("IconSize") ?? f.IconSize, 16, 256);
             f.IdleOpacity = v.Double("IdleOpacity") ?? f.IdleOpacity;
             f.AnimationSpeed = v.Double("AnimationSpeed") ?? f.AnimationSpeed;
-            f.MaxGrayScaleStrength = v.Double("MaxGrayScaleStrength") ?? f.MaxGrayScaleStrength;
-            f.GrayScaleEnabled = v.Bool("GrayScaleEnabled") ?? f.GrayScaleEnabled;
-            f.GrayScaleEnabled_InactiveOnly = v.Bool("GrayScaleEnabled_InactiveOnly") ?? f.GrayScaleEnabled_InactiveOnly;
             f.TitleFontFamily = v.String("TitleFontFamily") ?? f.TitleFontFamily;
             f.ItemFontFamily = v.String("ItemFontFamily") ?? f.ItemFontFamily;
             f.TitleFontSize = v.Double("TitleFontSize") ?? f.TitleFontSize;
             f.ShowDisplayName = v.Bool("ShowDisplayName") ?? f.ShowDisplayName;
             f.ShowInGrid = v.Bool("ShowInGrid") ?? f.ShowInGrid;
-            f.AutoExpandOnCursor = v.Bool("AutoExpandonCursor") ?? f.AutoExpandOnCursor;
             f.ShowShortcutArrow = v.Bool("ShowShortcutArrow") ?? f.ShowShortcutArrow;
-            f.HideTitleBarIconsWhenInactive = v.Bool("HideTitleBarIconsWhenInactive") ?? f.HideTitleBarIconsWhenInactive;
-            f.SnapWidthToIconWidth = v.Bool("SnapWidthToIconWidth") ?? f.SnapWidthToIconWidth;
-            f.SnapWidthToIconWidth_PlusScrollbarWidth = v.Bool("SnapWidthToIconWidth_PlusScrollbarWidth") ?? f.SnapWidthToIconWidth_PlusScrollbarWidth;
             f.CheckFolderSize = v.Bool("CheckFolderSize") ?? f.CheckFolderSize;
             f.TitleBarColor = v.String("TitleBarColor") ?? f.TitleBarColor;
             f.TitleTextColor = v.String("TitleTextColor") ?? f.TitleTextColor;
@@ -109,8 +96,6 @@ public static class RegistryImport
             f.ActiveBorderEnabled = v.Bool("ActiveBorderEnabled") ?? f.ActiveBorderEnabled;
             f.ActiveBackgroundEnabled = v.Bool("ActiveBackgroundEnabled") ?? f.ActiveBackgroundEnabled;
             f.ActiveTitleTextEnabled = v.Bool("ActiveTitleTextEnabled") ?? f.ActiveTitleTextEnabled;
-            f.FileFilterRegex = v.String("FileFilterRegex") ?? f.FileFilterRegex;
-            f.FileFilterHideRegex = v.String("FileFilterHideRegex") ?? f.FileFilterHideRegex;
             f.ListViewBackgroundColor = v.String("ListViewBackgroundColor") ?? f.ListViewBackgroundColor;
             f.ActiveBackgroundColor = v.String("ActiveBackgroundColor") ?? f.ActiveBackgroundColor;
             f.ActiveBorderColor = v.String("ActiveBorderColor") ?? f.ActiveBorderColor;
@@ -118,7 +103,6 @@ public static class RegistryImport
             f.Opacity = v.Int("Opacity") ?? f.Opacity;
             f.SortBy = v.Int("SortBy") ?? f.SortBy;
             f.FolderOrder = v.Int("FolderOrder") ?? f.FolderOrder;
-            f.ShowOnVirtualDesktops = v.IntArray("ShowOnVirtualDesktops");
             config.Frames.Add(f);
         }
         return new ImportResult(config, moves);
@@ -154,18 +138,5 @@ public static class RegistryImport
             double.TryParse(String(name), NumberStyles.Float | NumberStyles.AllowThousands, _culture, out double d) ? d : null;
 
         public string[] StringArray(string name) => _values.TryGetValue(name, out var v) && v is string[] a ? a : Array.Empty<string>();
-
-        public int[]? IntArray(string name)
-        {
-            string? s = String(name);
-            if (s == null) return null;
-            var parts = s.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            var result = new int[parts.Length];
-            for (int i = 0; i < parts.Length; i++)
-            {
-                if (!int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out result[i])) return null;
-            }
-            return result;
-        }
     }
 }
