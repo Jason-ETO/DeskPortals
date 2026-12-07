@@ -112,34 +112,40 @@
         <GroupStyle x:Key="FileGroupStyle" ContainerStyle="{StaticResource FileGroupContainer}"/>
 
         <DataTemplate x:Key="FileItemListTemplate">
-            <Border Background="{Binding Background}" MinHeight="22" Padding="2,1,10,1" Margin="0,0,6,0"
-                    BorderBrush="{Binding Background, Converter={StaticResource ItemBackgroundToBorderConverter}}" BorderThickness="1"
-                    MouseLeftButtonDown="FileItem_LeftMouseButtonDown"
-                    MouseEnter="FileItem_MouseEnter" MouseLeave="FileItem_MouseLeave"
-                    MouseRightButtonDown="FileItem_RightClick">
-                <StackPanel Orientation="Horizontal">
-                    <Image Source="{Binding Thumbnail}" Width="16" Height="16" Margin="2,0,6,0" VerticalAlignment="Center"
-                           RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <Grid VerticalAlignment="Center">
-                        <Grid Visibility="{Binding IsNotRenaming, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBlock FontSize="12" Text="{Binding DisplayName}" FontFamily="{DynamicResource ItemFont}"
-                                       TextTrimming="CharacterEllipsis" MaxWidth="300" Foreground="#B0000000">
-                                <TextBlock.RenderTransform>
-                                    <TranslateTransform X="1" Y="1"/>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                            <TextBlock FontSize="12" Text="{Binding DisplayName}" FontFamily="{DynamicResource ItemFont}"
-                                       TextTrimming="CharacterEllipsis" MaxWidth="300"
-                                       Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <!-- Grouped, the views share this column's size (ApplyView), so items line up across rows and groups. -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="ListItem"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="{Binding Background}" MinHeight="22" Padding="2,1,10,1" Margin="0,0,6,0"
+                        BorderBrush="{Binding Background, Converter={StaticResource ItemBackgroundToBorderConverter}}" BorderThickness="1"
+                        MouseLeftButtonDown="FileItem_LeftMouseButtonDown"
+                        MouseEnter="FileItem_MouseEnter" MouseLeave="FileItem_MouseLeave"
+                        MouseRightButtonDown="FileItem_RightClick">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="{Binding Thumbnail}" Width="16" Height="16" Margin="2,0,6,0" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Grid VerticalAlignment="Center">
+                            <Grid Visibility="{Binding IsNotRenaming, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock FontSize="12" Text="{Binding DisplayName}" FontFamily="{DynamicResource ItemFont}"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="300" Foreground="#B0000000">
+                                    <TextBlock.RenderTransform>
+                                        <TranslateTransform X="1" Y="1"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                                <TextBlock FontSize="12" Text="{Binding DisplayName}" FontFamily="{DynamicResource ItemFont}"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="300"
+                                           Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            </Grid>
+                            <Border Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#32FFFFFF">
+                                <TextBox x:Name="RenameTextBox" FontSize="12" MinWidth="120" KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
+                                         FontFamily="{DynamicResource ItemFont}" Background="Transparent" BorderThickness="0" Padding="1,0"
+                                         Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            </Border>
                         </Grid>
-                        <Border Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#32FFFFFF">
-                            <TextBox x:Name="RenameTextBox" FontSize="12" MinWidth="120" KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
-                                     FontFamily="{DynamicResource ItemFont}" Background="Transparent" BorderThickness="0" Padding="1,0"
-                                     Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                        </Border>
-                    </Grid>
-                </StackPanel>
-            </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </DataTemplate>
 
         <!-- Details view rows and headers like Explorer's. -->
