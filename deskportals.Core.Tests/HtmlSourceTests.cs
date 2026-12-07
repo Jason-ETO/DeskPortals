@@ -41,6 +41,17 @@ public class HtmlSourceTests
     [InlineData(null, false)]
     public void IsHta_OnlyLocalHtaFiles(string? uri, bool expected) => Assert.Equal(expected, HtmlSource.IsHta(uri));
 
+    [Theory]
+    [InlineData("https://query1.finance.yahoo.com/v8/finance/chart/AUDCNY=X?interval=1h&range=7d", true)]
+    [InlineData("https://query2.finance.yahoo.com/v8/finance/chart/AUDCNY=X", true)]
+    [InlineData("http://query1.finance.yahoo.com/v8/finance/chart/AUDCNY=X", false)]
+    [InlineData("https://query1.finance.yahoo.com/v7/finance/quote", false)]
+    [InlineData("https://finance.yahoo.com/v8/finance/chart/AUDCNY=X", false)]
+    [InlineData("https://evil.example/query1.finance.yahoo.com/v8/finance/chart/", false)]
+    [InlineData("file:///C:/pages/a.html", false)]
+    [InlineData(null, false)]
+    public void IsAllowedWebData_OnlyYahooChartData(string? uri, bool expected) => Assert.Equal(expected, HtmlSource.IsAllowedWebData(uri));
+
     [Fact]
     public void Title_CustomTitleWins() => Assert.Equal("Mine", HtmlSource.Title("Mine", "Page", "https://example.com/"));
 

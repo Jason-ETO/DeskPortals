@@ -117,6 +117,8 @@ Learned from PRs #1 to #59. Rules for every session:
 - WebView2 keeps cookies, logins and cache in one `webview2` folder in the data folder, shared by all HTML frames.
 - .hta files (HTML Applications) show as HTML pages (WebView2 would download them; Browse lists them too). A local .hta page, and only that, gets the HTA bridge: a `window.ActiveXObject` stand-in with Scripting.FileSystemObject (FileExists, OpenTextFile for reading: ReadAll, Close), WScript.Shell Run (without waiting) and MSXML2.ServerXMLHTTP / XMLHTTP (no CORS limits, ServerXMLHTTP's User-Agent). Other ActiveX objects throw. This is the trust Windows gives a double-clicked .hta. Calls are synchronous on the UI thread, so a slow request briefly freezes all frames. Not mshta: the IE11 engine lacks modern JavaScript and CSS.
 
+- Web data without CORS (2026-12-07): HTML pages are not allowed to read other sites unless the site sends a CORS header. One exception, for hourly exchange rates: requests to `https://query1.finance.yahoo.com/v8/finance/chart/...` (and query2) are fetched by the app and answered with `Access-Control-Allow-Origin: *`. No other address (`HtmlSource.IsAllowedWebData`). A failed fetch gives the page a 502 and adds an error to state.json. Yahoo's feed is unofficial and may stop working. `examples/aud-cny.html` is the page that uses it.
+
 ## Removed
 
 - DeskFrame's updater, "Check for updates", AutoUpdate toggle and "Export settings" button; upstream issue templates.
@@ -157,3 +159,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-23: HTML frames show .hta files, with an ActiveX stand-in for file reads, Run and HTTP (#64).
 - 2026-11-23: a rename committed by a click elsewhere is undoable at once: the committed box is cleared, and Ctrl+Z reaches the frame's undo before the filter box's text undo.
 - 2026-11-23: the name people read is DeskPortals; file and technical names stay lowercase.
+- 2026-12-07: HTML frames let pages read Yahoo Finance chart data (hourly AUD/CNY example page, `examples/aud-cny.html`).

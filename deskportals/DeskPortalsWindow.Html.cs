@@ -4,6 +4,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -87,8 +88,15 @@ namespace DeskPortals
                 };
                 // .hta files: shown as HTML (WebView2 would download them) with the HTA bridge (decision 2026-11-23).
                 page.AddWebResourceRequestedFilter("file://*", CoreWebView2WebResourceContext.Document);
-                page.WebResourceRequested += (_, e) =>
+                // Yahoo's chart data (hourly rates) sends no CORS header: the app fetches it for the page and adds one.
+                page.AddWebResourceRequestedFilter("https://query*.finance.yahoo.com/*", CoreWebView2WebResourceContext.All);
+                page.WebResourceRequested += async (_, e) =>
                 {
+                    if (HtmlSource.IsAllowedWebData(e.Request.Uri) && e.Request.Method == "GET")
+                    {
+                        await ServeWebDataAsync(environment, e);
+                        return;
+                    }
                     if (!HtmlSource.IsHta(e.Request.Uri)) return;
                     try
                     {
@@ -129,6 +137,34 @@ namespace DeskPortals
             {
                 ShowPageMessage($"The page could not be shown: {ex.Message}");
                 MainWindow._controller?.Errors.Add($"HTML frame {Instance.Name} failed: {ex.Message}");
+            }
+        }
+
+        private static readonly HttpClient WebData = new()
+        {
+            Timeout = TimeSpan.FromSeconds(15),
+            DefaultRequestHeaders = { { "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" } },
+        };
+
+        /// <summary>Answers a page's request for allowed web data (HtmlSource.IsAllowedWebData) with the data plus a CORS header.</summary>
+        private async Task ServeWebDataAsync(CoreWebView2Environment environment, CoreWebView2WebResourceRequestedEventArgs e)
+        {
+            var deferral = e.GetDeferral();
+            try
+            {
+                using var reply = await WebData.GetAsync(e.Request.Uri);
+                var body = new MemoryStream(await reply.Content.ReadAsByteArrayAsync());
+                e.Response = environment.CreateWebResourceResponse(body, (int)reply.StatusCode,
+                    reply.ReasonPhrase ?? "", "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *");
+            }
+            catch (Exception ex)
+            {
+                e.Response = environment.CreateWebResourceResponse(new MemoryStream(), 502, "Bad Gateway", "Access-Control-Allow-Origin: *");
+                MainWindow._controller?.Errors.Add($"HTML frame {Instance.Name}: reading {e.Request.Uri} failed: {ex.Message}");
+            }
+            finally
+            {
+                deferral.Complete();
             }
         }
 

@@ -46,6 +46,16 @@ public static class HtmlSource
         Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.IsFile
         && u.LocalPath.EndsWith(".hta", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// True for the one web data source that pages in HTML frames may read although it sends no CORS header:
+    /// Yahoo Finance's chart data (https://query1.finance.yahoo.com/v8/finance/chart/..., also query2), used for
+    /// hourly exchange rates. The app fetches it for the page and adds the header.
+    /// </summary>
+    public static bool IsAllowedWebData(string? uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && u.Host is "query1.finance.yahoo.com" or "query2.finance.yahoo.com"
+        && u.AbsolutePath.StartsWith("/v8/finance/chart/", StringComparison.Ordinal);
+
     /// <summary>A short name for a page address: the file name of a file URL, the host of a web URL.</summary>
     public static string DisplayName(string? uri)
     {
