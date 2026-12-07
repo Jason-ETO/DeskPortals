@@ -84,7 +84,7 @@ Learned from PRs #1 to #59. Rules for every session:
 ### Folder behaviour (like an Explorer folder window)
 
 - Double-clicking a folder opens it inside the frame. Back and Alt+Up never go above the frame's own folder.
-- Right-clicking empty space shows Explorer's menu for the folder background (the folder view's IContextMenu with its extensions), with the frame's View, Sort by and Refresh on top. Right-clicking items shows the shell menu for the whole selection.
+- Right-clicking empty space shows Explorer's menu for the folder background (the folder view's IContextMenu with its extensions), with the frame's View, Sort by, Group by and Refresh on top. Right-clicking items shows the shell menu for the whole selection.
 - Focus: clicking a frame gives it the keyboard until you click elsewhere; it stays at desktop level. Hovering does not take the keyboard. The selection stays when the mouse leaves or another window gets focus.
 - Keys: Delete, Shift+Delete, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+Z, Enter, Backspace, Alt+Left, Alt+Up, arrows, Home, End, F2, F5, Alt+Enter, Shift+F10 and the menu key, Ctrl+Shift+N. File operations go through the shell (Recycle Bin, confirmations, conflict dialogs). Ctrl-click and Shift-click select; renaming also works from the menu.
 - Rename (F2 or the menu) ends with the typed name on Enter or on a click anywhere else: in the frame, on another window, the desktop or another frame (#62). Esc cancels. An unchanged name only closes the box; a rename that fails keeps the old name and adds an error to state.json (no dialog, so the box never stays open). A committed rename clears the box and the item it renamed, so no hidden box keeps the keyboard and Ctrl+Z undoes the rename at once.
@@ -94,6 +94,15 @@ Learned from PRs #1 to #59. Rules for every session:
 - Ctrl+Z: Explorer's undo history is not reachable from another process, so frames keep their own undo for rename, new folder, paste and drops. Delete is not undone (no public API; use the Recycle Bin). The frame's undo wins over the filter box's text undo, so a rename that a click elsewhere committed is undoable at once; Ctrl+A/C/X/V still edit the filter text. HTML frames and an open context menu keep their own keys.
 - The ~1 s delay of a right-click on empty space comes from AMD Software's menu extension (atiacm64.dll, CLSID {5E2121EE-0300-11D4-8D3B-444553540000}). Not fixed in code; Jason can block it (Shell Extensions Blocked key in HKCU).
 
+### Group by
+
+- Group by sits next to Sort by (title-bar menu and empty-space menu): (None, the default), Name, Date modified, Date created, File type and File size, with its own Ascending/Descending. Picking a date key starts newest first, the others ascending. Saved per frame (groupBy, groupDescending); HTML frames have none.
+- Groups are Explorer's: A - H, I - P, Q - Z; Today, Yesterday, Last week and so on; Tiny, Small and so on; Windows type names. Folders are grouped like files, and Folder order applies inside each group.
+- Under File size, folders go by their size, so sizes are then worked out in every view. With Frame Settings' folder size check off, or until a size is known, a folder is in "Unspecified".
+- A header shows the name, the item count and an arrow. A click selects the group (Ctrl adds), a double-click or the arrow collapses it. Collapsed groups are saved per frame by group (collapsedGroups), so they stay collapsed in subfolders and after a restart.
+- All three views group. A grouped List view stacks the groups, flows the items across and scrolls up and down.
+- Arrow keys and the selection box skip collapsed items; Ctrl+A selects everything; the filter box hides empty groups.
+
 ### Folder loading
 
 - Items show in one batch: names at once, cached icons at once, a generic icon until the real one arrives from a worker thread (STA, 2-4 threads).
@@ -101,14 +110,14 @@ Learned from PRs #1 to #59. Rules for every session:
 - Files whose icon comes from their type share one icon. Per-file icons: shortcuts, .exe, .ico and similar, types with a thumbnail or icon handler or a `%1` default icon, folders with a desktop.ini, and all folders above 32 px.
 - After a folder loads, its direct subfolders' icons load at low priority (up to 50 folders, 200 items each).
 - File changes are debounced (150 ms) and update only what changed.
-- Folder sizes are worked out in the background, only while Details view is shown.
+- Folder sizes are worked out in the background, only while Details view is shown or the frame is grouped by size.
 
 ### HTML frames
 
 - Frame kind `html` (FrameConfig.Kind; folder and file frames are `folder`) shows a local .html file or an http(s) URL (FrameConfig.Source). Added from the tray: "Add HTML frame" asks for the file or URL (text box and Browse).
 - Engine: WebView2 (Edge, ships with Windows 10/11). WebView2 cannot draw in the layered see-through windows of folder frames, so HTML frames use an opaque window. A page with no background colour shows the app theme's background (dark grey or white). A missing WebView2 Runtime shows a message in the frame and an error in state.json.
 - Same title bar as other frames: move, lock, minimize, parking and location profiles work the same. Title: the custom title if set, else the page's `<title>`, else the file name or host. Back and Alt+Left use the page history. Double-clicking the title bar shows a local file in Explorer and opens a URL in the default browser.
-- The title-bar menu hides folder-only items (Sort by, View, Open folder, the file counts) and adds "Change file or URL...", Refresh and "Remember last page". Change file or URL resets a custom title, like Change folder. The new texts are English in all languages.
+- The title-bar menu hides folder-only items (Sort by, Group by, View, Open folder, the file counts) and adds "Change file or URL...", Refresh and "Remember last page". Change file or URL resets a custom title, like Change folder. The new texts are English in all languages.
 - No typing: a page cannot get the keyboard while its frame is a child of the desktop window (Explorer's process); every way of moving the focus into the page failed. A normal window while in use worked but flashed when it left the desktop layer. So pages can be clicked, scrolled and read, not typed into. F5 and Alt+Left work on the title bar.
 - Links and pop-ups always open in the frame. No default page menu and no DevTools (the page's own right-click handling still works). Ctrl+scroll zooms the page; the zoom is not saved.
 - Reload: a local page reloads when a file in its folder changes (its own file, styles, scripts); Refresh in the title-bar menu and F5 reload any page. A minimized frame suspends its page.
@@ -161,3 +170,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-11-23: the name people read is DeskPortals; file and technical names stay lowercase.
 - 2026-11-23: upstream audit removals and unused Lang strings removed (#63).
 - 2026-12-07: HTML frames let pages read Yahoo Finance chart data (hourly AUD/CNY example page, `examples/aud-cny.html`).
+- 2026-12-07: Group by next to Sort by, with Explorer's groups and headers; frames take keys from their first click.

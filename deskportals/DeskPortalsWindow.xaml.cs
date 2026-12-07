@@ -79,7 +79,7 @@ namespace DeskPortals
         private TextBox? _renameBox; // the box of the rename in progress
         string _dropIntoFolderPath;
         FrameworkElement _lastBorder;
-        private bool _isRenaming = true;
+        private bool _isRenaming;
         private bool _isTopmost = false;
         private bool _isRenamingFromContextMenu = false;
         private bool _bringForwardForMove = false;
@@ -1017,28 +1017,6 @@ namespace DeskPortals
             HwndSource source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             source.AddHook(WndProc);
             MouseLeaveWindow(false);
-            FileListView.ItemContainerGenerator.StatusChanged += ItemContainerGenerator_StatusChanged;
-        }
-        private void ItemContainerGenerator_StatusChanged(object sender, EventArgs e)
-        {
-            if (FileListView.ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated)
-            {
-                foreach (var item in FileListView.Items)
-                {
-                    var container = FileListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
-                    if (container != null)
-                    {
-                        container.MouseEnter += ListViewItem_MouseEnter;
-                        container.MouseLeave += ListViewItem_MouseLeave;
-                        container.Selected += ListViewItem_Selected;
-                        container.Unselected += ListViewItem_Unselected;
-                        container.PreviewMouseUp += FileListView_PreviewMouseUp;
-                        container.MouseDoubleClick += FileListView_DoubleClick;
-                        container.PreviewMouseDown += FileListView_MouseLeftButtonDown;
-                        container.MouseRightButtonUp += FileListView_MouseRightButtonUp;
-                    }
-                }
-            }
         }
         public DeskPortalsWindow(Instance instance)
         {
@@ -1117,6 +1095,7 @@ namespace DeskPortals
             InitializeFileWatchers();
 
             _collectionView = CollectionViewSource.GetDefaultView(FileItems);
+            SetGroupDescription();
             _originalHeight = Instance.Height;
             titleBar.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(Instance.TitleBarColor));
             title.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(Instance.TitleTextColor));
@@ -1830,7 +1809,7 @@ namespace DeskPortals
                 string ext = isFile ? Path.GetExtension(entry.Name) : string.Empty;
                 string name = entry.Name;
                 bool sizeKnown = isFile || (Instance.CheckFolderSize && _folderSizes.ContainsKey(entry.FullName));
-                long size = Math.Min(entry is FileInfo fileInfo ? fileInfo.Length : _folderSizes.GetValueOrDefault(entry.FullName), int.MaxValue);
+                long size = entry is FileInfo fileInfo ? fileInfo.Length : _folderSizes.GetValueOrDefault(entry.FullName);
 
                 if (!existing.TryGetValue(entry.FullName, out var item))
                 {
@@ -1862,11 +1841,16 @@ namespace DeskPortals
             }
 
             // Apply the new list with as few changes as possible; another folder replaces everything at once.
-            if (!items.Any(i => existing.ContainsKey(i.FullPath!)))
+            // Grouped, any change of order or group rebuilds the list: the view does not regroup moved items.
+            if (Grouped)
+            {
+                ReplaceGrouped(items);
+            }
+            else if (!items.Any(i => existing.ContainsKey(i.FullPath!)))
             {
                 FileItems.Clear();
             }
-            for (int i = 0; i < items.Count; i++)
+            for (int i = 0; i < items.Count && !Grouped; i++)
             {
                 if (i < FileItems.Count && ReferenceEquals(FileItems[i], items[i])) continue;
                 int at = FileItems.IndexOf(items[i]);
@@ -1919,10 +1903,11 @@ namespace DeskPortals
             });
         }
 
-        /// <summary>Folder sizes are worked out in the background after the items show, and only in Details view.</summary>
+        /// <summary>Folder sizes are worked out in the background after the items show, in Details view or when
+        /// grouped by size.</summary>
         private void StartFolderSizes()
         {
-            if (!Instance.CheckFolderSize || Instance.ShowInGrid || _shownPath == null || FileItems == null) return;
+            if (!Instance.CheckFolderSize || (Instance.ShowInGrid && !GroupedBySize) || _shownPath == null || FileItems == null) return;
             string path = _shownPath;
             var folders = FileItems.Where(i => i.IsFolder && i.FullPath != null).ToList();
             var token = loadFilesCancellationToken.Token;
@@ -1945,14 +1930,15 @@ namespace DeskPortals
                     total += size;
                     Dispatcher.BeginInvoke(() =>
                     {
-                        item.ItemSize = Math.Min(size, int.MaxValue);
+                        item.ItemSize = size;
                         item.DisplaySize = BytesToString(size);
                     });
                 }
                 Dispatcher.BeginInvoke(() =>
                 {
                     _folderSize = BytesToString(total);
-                    if (Instance.SortBy == (int)SortBy.ItemSizeAsc || Instance.SortBy == (int)SortBy.ItemSizeDesc) SortItems();
+                    if (GroupedBySize) ReplaceGrouped(FileItems.ToList());
+                    else if (Instance.SortBy == (int)SortBy.ItemSizeAsc || Instance.SortBy == (int)SortBy.ItemSizeDesc) SortItems();
                 });
             });
         }
@@ -1974,13 +1960,14 @@ namespace DeskPortals
         }
         public void SortItems()
         {
-            var sortedList = SortFileItems(FileItems, (int)Instance.SortBy, Instance.FolderOrder);
+            var sortedList = InGroupOrder(SortFileItems(FileItems, (int)Instance.SortBy, Instance.FolderOrder));
 
             FileItems.Clear();
             foreach (var fileItem in sortedList)
             {
                 FileItems.Add(fileItem);
             }
+            if (Grouped) ReselectRows();
         }
         private void FileListView_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
@@ -2903,6 +2890,7 @@ namespace DeskPortals
             if (!Instance.IsHtml)
             {
                 AddSortMenu(menu);
+                AddGroupMenu(menu);
                 menu.AddSeparator();
             }
             menu.Add(Instance.IsLocked ? Lang.TitleBarContextMenu_UnlockFrame : Lang.TitleBarContextMenu_LockFrame, () =>
@@ -3082,16 +3070,25 @@ namespace DeskPortals
             showFolderInGrid.Visibility = details ? Visibility.Visible : Visibility.Hidden;
             showFolder.Visibility = details ? Visibility.Hidden : Visibility.Visible;
             FileWrapPanel.ItemTemplate = (DataTemplate)FindResource(list ? "FileItemListTemplate" : "FileItemTemplate");
-            FileWrapPanel.ItemsPanel = list ? (ItemsPanelTemplate)FindResource("ListItemsPanel") : _iconsPanel;
-            // List fills columns top to bottom, so it scrolls sideways like Explorer's.
-            scrollViewer.VerticalScrollBarVisibility = list ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
-            scrollViewer.HorizontalScrollBarVisibility = list ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            FileWrapPanel.ItemsPanel = list ? (ItemsPanelTemplate)FindResource(Grouped ? "GroupedListItemsPanel" : "ListItemsPanel") : _iconsPanel;
+            // List fills columns top to bottom, so it scrolls sideways like Explorer's; grouped it scrolls down.
+            bool sideways = list && !Grouped;
+            scrollViewer.VerticalScrollBarVisibility = sideways ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+            scrollViewer.HorizontalScrollBarVisibility = sideways ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            // Item-based scrolling would jump a whole group at a time.
+            ScrollViewer.SetCanContentScroll(FileListView, !Grouped);
+            // The hidden view's headers do not know about groups collapsed or expanded since: build them again.
+            if (Grouped)
+            {
+                _collectionView?.Refresh();
+                ReselectRows();
+            }
             StartFolderSizes();
         }
 
         private void ListView_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            if (Instance.ShowInGrid && Instance.ShowAsList)
+            if (Instance.ShowInGrid && Instance.ShowAsList && !Grouped)
             {
                 scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
                 e.Handled = true;
@@ -3437,6 +3434,7 @@ namespace DeskPortals
                 if (d is FrameworkElement { DataContext: FileItem }
                     || d is System.Windows.Controls.Primitives.ScrollBar
                     || d is GridViewColumnHeader
+                    || d is FrameworkElement { Tag: "GroupHeader" }
                     || d is System.Windows.Controls.Primitives.ButtonBase)
                 {
                     return false;
@@ -3563,12 +3561,12 @@ namespace DeskPortals
 
         private void MoveSelection(Key key, bool extend)
         {
-            var items = VisibleItems();
+            var items = VisibleItems().Where(i => !IsCollapsed(i)).ToList();
             if (items.Count == 0) return;
             int current = _focusItem != null ? items.IndexOf(_focusItem) : -1;
             if (current < 0) current = items.FindIndex(i => i.IsSelected);
             bool details = !Instance.ShowInGrid;
-            bool list = !details && Instance.ShowAsList;
+            bool list = !details && Instance.ShowAsList && !Grouped;   // a grouped List flows across like icons
             bool icons = !details && !list;
             int target;
             if (current < 0)
@@ -3579,6 +3577,8 @@ namespace DeskPortals
             {
                 // Icons fill rows (Up and Down jump a row); List fills columns (Left and Right jump a column).
                 int line = details ? 1 : ItemsPerLine(items, byColumn: list);
+                // Rows break at each group's end, so Up and Down go by where the items are drawn.
+                if (Grouped && icons && key is Key.Up or Key.Down) line = Math.Abs(NextRow(items, current, key == Key.Down) - current);
                 target = key switch
                 {
                     Key.Home => 0,
@@ -3642,6 +3642,7 @@ namespace DeskPortals
                 {
                     _itemCurrentlyRenaming.IsRenaming = false;
                 }
+                ExpandGroupOf(item);
                 _itemCurrentlyRenaming = item;
                 item.IsRenaming = true;
                 _isRenamingFromContextMenu = true;
@@ -3857,12 +3858,13 @@ namespace DeskPortals
             {
                 _itemCurrentlyRenaming.IsRenaming = false;
             }
-            // Explorer's menu for the folder's empty space, with the frame's View, Sort by and Refresh
+            // Explorer's menu for the folder's empty space, with the frame's View, Sort by, Group by and Refresh
             // on top like Explorer's (decision 2026-11-18).
             scm.ShowFolderBackgroundMenu(windowHelper.Handle, _currentFolderPath, drawingPoint, own =>
             {
                 AddViewMenu(own);
                 AddSortMenu(own);
+                AddGroupMenu(own);
                 own.Add("Refresh", Refresh);
             });
         }

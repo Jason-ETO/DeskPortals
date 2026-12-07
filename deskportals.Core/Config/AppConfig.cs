@@ -124,6 +124,14 @@ public sealed class FrameConfig
     public int Opacity { get; set; } = 26;
     public int SortBy { get; set; } = 1;
     public int FolderOrder { get; set; }
+
+    /// <summary>Explorer's Group by (Files.GroupKey); 0 is no grouping.</summary>
+    public int GroupBy { get; set; }
+
+    public bool GroupDescending { get; set; }
+
+    /// <summary>Collapsed groups as "GroupKey:group name"; they stay collapsed in every folder the frame shows.</summary>
+    public List<string> CollapsedGroups { get; set; } = new();
 }
 
 /// <summary>Values of FrameConfig.Kind, also shown as the frame kind in state.json and the CLI.</summary>

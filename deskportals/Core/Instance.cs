@@ -60,6 +60,9 @@ public class Instance : INotifyPropertyChanged
     private string _listViewFontColor = "#FFFFFF";
     private int _opacity = 26;
     private int _sortBy = 1;
+    private int _groupBy;
+    private bool _groupDescending;
+    private List<string> _collapsedGroups = new();
     private int _folderOrder = 0;
     private double _titleFontSize = 13;
     private int _iconSize = 32;
@@ -561,6 +564,38 @@ public class Instance : INotifyPropertyChanged
             }
         }
     }
+    public int GroupBy
+    {
+        get => _groupBy;
+        set
+        {
+            if (_groupBy != value)
+            {
+                _groupBy = value;
+                OnPropertyChanged(nameof(GroupBy), value.ToString());
+            }
+        }
+    }
+    public bool GroupDescending
+    {
+        get => _groupDescending;
+        set
+        {
+            if (_groupDescending != value)
+            {
+                _groupDescending = value;
+                OnPropertyChanged(nameof(GroupDescending), value.ToString());
+            }
+        }
+    }
+    public bool IsGroupCollapsed(string group) => _collapsedGroups.Contains(group);
+    public void SetGroupCollapsed(string group, bool collapsed)
+    {
+        if (collapsed == IsGroupCollapsed(group)) return;
+        if (collapsed) _collapsedGroups.Add(group);
+        else _collapsedGroups.Remove(group);
+        OnPropertyChanged("CollapsedGroups", group);
+    }
     public double TitleFontSize
     {
         get => _titleFontSize;
@@ -706,6 +741,9 @@ public class Instance : INotifyPropertyChanged
         i._opacity = c.Opacity;
         i._sortBy = c.SortBy;
         i._folderOrder = c.FolderOrder;
+        i._groupBy = c.GroupBy;
+        i._groupDescending = c.GroupDescending;
+        i._collapsedGroups = c.CollapsedGroups ?? new();
         return i;
     }
 
@@ -756,6 +794,9 @@ public class Instance : INotifyPropertyChanged
         Opacity = _opacity,
         SortBy = _sortBy,
         FolderOrder = _folderOrder,
+        GroupBy = _groupBy,
+        GroupDescending = _groupDescending,
+        CollapsedGroups = _collapsedGroups,
     };
     protected void OnPropertyChanged(string propertyName, string value)
     {
