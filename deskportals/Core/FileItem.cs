@@ -43,6 +43,10 @@ namespace DeskPortals.Core
         public DateTime DateModified { get; set; }
         public DateTime DateCreated { get; set; }
         public string? FileType { get; set; }
+
+        // Group by: the view groups on GroupName; set before the item enters the list.
+        public string GroupName { get; set; } = "";
+        public int GroupRank { get; set; }
         public long ItemSize
         {
             get => _itemSize;

@@ -580,7 +580,7 @@ try {
     }
 }
 finally {
-    Get-Process deskportals -ErrorAction SilentlyContinue | Stop-Process -Force
+    Stop-Process -Id $script:app.Id -Force -ErrorAction SilentlyContinue   # not a copy the user is running
     Remove-Item $hidden -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $docs 'New folder'), (Join-Path $docs 'a - Copy.txt') -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($n in 'renamed.txt', 'outside.txt') {

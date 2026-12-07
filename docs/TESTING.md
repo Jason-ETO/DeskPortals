@@ -27,7 +27,8 @@ Read this before building, testing or merging DeskPortals from Jason's PC. Add n
 
 ## UI checks locally
 
-`ci/ui-check.ps1` runs against a local build: back up the config, write one frame "Docs" pointing at `<scratch>\runner\smoke-docs` (with a.txt inside), set `$env:RUNNER_TEMP=<scratch>\runner`, copy deskportals-cli.exe into the build folder, run it, then restore the config. Its tray check fails locally only (taskbar).
+`ci/ui-check.ps1` runs against a local build: back up the config, write one frame "Docs" (with titleText "Docs") pointing at `<scratch>\runner\smoke-docs` (with a.txt inside), set `$env:RUNNER_TEMP=<scratch>\runner`, copy deskportals-cli.exe into the build folder, run it, then restore the config. Its tray check fails locally only (taskbar), and so can "drop: a.txt and the sub folder shown" (also on `master`). To tell a real failure from a local one, run the same check on a `master` build.
+- Scripted mouse and keyboard input goes to the desktop if the app has crashed: check that the process is still running before each step (2026-12-07: a stray Ctrl+Shift+N made a folder on Jason's desktop).
 
 ## Tips
 
