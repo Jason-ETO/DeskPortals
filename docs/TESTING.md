@@ -10,7 +10,8 @@ Read this before building, testing or merging DeskPortals from Jason's PC. Add n
 ## The PC
 
 - Tools: the .NET runtime and a private .NET 8 SDK in `D:\Desktop\deskportals-win-x64\dotnet`. No Visual Studio, no MSBuild, no `gh`.
-- GitHub: create, merge and delete PRs through the GitHub API with the token from `git credential fill` (Jason approved this). The repo deletes head branches on merge; delete a branch only after the merge result says merged. Force-push is blocked: merge, do not rebase.
+- GitHub: pushing a branch is enough, the workflow does the rest. For anything else use the GitHub API with the token from `git credential fill` (Jason approved this). The repo deletes head branches on merge; delete a branch only after the merge result says merged. Force-push is blocked: merge, do not rebase.
+- The install runner lives in `D:ctions-runner-deskportals` (set up by `tools/setup-runner.ps1`, run from a normal PowerShell window); its logon catch-up writes `catch-up.log` there.
 - Jason's copy runs from `D:\Desktop\deskportals-win-x64`, so its config.json and state.json are readable there. `deskportals-cli state` reads the running app through the pipe.
 - The Claude desktop app is MSIX-packaged: every process it starts (Bash, PowerShell, terminal tabs) sees a redirected copy of `%APPDATA%`. Data on D: is not redirected. Starting programs through explorer.exe to escape is blocked by auto mode.
 - The desktop app does not run status lines; only the `claude` CLI does.
