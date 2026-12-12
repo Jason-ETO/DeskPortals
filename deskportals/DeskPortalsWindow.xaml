@@ -125,8 +125,19 @@
                     <StackPanel Orientation="Horizontal">
                         <Image Source="{Binding Thumbnail}" Width="16" Height="16" Margin="2,0,6,0" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <!-- Renaming hides the name but keeps its space, and the box is drawn over it (a Canvas has no size),
+                             so the row and the shared column keep their size, as in Explorer. -->
                         <Grid VerticalAlignment="Center">
-                            <Grid Visibility="{Binding IsNotRenaming, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid>
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRenaming}" Value="True">
+                                                <Setter Property="Visibility" Value="Hidden"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <TextBlock FontSize="12" Text="{Binding DisplayName}" FontFamily="{DynamicResource ItemFont}"
                                            TextTrimming="CharacterEllipsis" MaxWidth="300" Foreground="#B0000000">
                                     <TextBlock.RenderTransform>
@@ -137,11 +148,14 @@
                                            TextTrimming="CharacterEllipsis" MaxWidth="300"
                                            Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
                             </Grid>
-                            <Border Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#32FFFFFF">
-                                <TextBox x:Name="RenameTextBox" FontSize="12" MinWidth="120" KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
-                                         FontFamily="{DynamicResource ItemFont}" Background="Transparent" BorderThickness="0" Padding="1,0"
-                                         Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                            </Border>
+                            <Canvas>
+                                <!-- Style null: the app-wide WPF-UI text box style is taller than a row. -->
+                                <Border Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#32FFFFFF">
+                                    <TextBox x:Name="RenameTextBox" Style="{x:Null}" FontSize="12" KeyDown="RenameTextBox_KeyDown" LostKeyboardFocus="RenameTextBox_LostKeyboardFocus"
+                                             FontFamily="{DynamicResource ItemFont}" Background="Transparent" BorderThickness="0" Padding="1,0"
+                                             Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                </Border>
+                            </Canvas>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -238,12 +252,13 @@
                            Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"
                             />
                             </Grid>
+                            <!-- The negative bottom margin offsets the bottom padding and margin, so renaming keeps the item's height. -->
                             <Border x:Name="RenameBorder"
                                     Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     BorderThickness="0"
                                     CornerRadius="4"
                                     Background="#32FFFFFF"
-                                    Padding="3,5,3,3" Margin="3,-5,3,3">
+                                    Padding="3,5,3,3" Margin="3,-5,3,-3">
                                 <Grid>
 
                                     <TextBox FontSize="12" 
@@ -403,12 +418,13 @@
                                                                        Foreground="{Binding DataContext.Instance.ListViewFontColor, RelativeSource={RelativeSource AncestorType=Window}}"/>
 
                                                         </Grid>
+                                                        <!-- Margin -1: the padded box is 1 px taller than a row; renaming keeps the row's height. -->
                                                         <Border x:Name="RenameBorder"
                                                                 Visibility="{Binding IsRenaming, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                                 BorderThickness="0"
                                                                 CornerRadius="3"
                                                                 Background="#32FFFFFF"
-                                                                Padding="2,6,4,4" >
+                                                                Padding="2,6,4,4" Margin="0,-1,0,0">
                                                             <Grid>
                                                                 <TextBox FontSize="12" 
                                                                          Padding="1.8,0,1.8,0" 
