@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI maths on GitHub</title>
+<style>
+  /* Material 3 baseline color roles, as in aud-cny.html */
+  :root {
+    color-scheme: light dark;
+    --surface: #fef7ff; --container: #f3edf7; --on-surface: #1d1b20; --on-variant: #49454f;
+    --outline: #79747e; --outline-variant: #cac4d0; --primary: #6750a4;
+    --secondary-container: #e8def8; --on-secondary-container: #1d192b; --error: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #141218; --container: #211f26; --on-surface: #e6e0e9; --on-variant: #cac4d0;
+      --outline: #938f99; --outline-variant: #49454f; --primary: #d0bcff;
+      --secondary-container: #4a4458; --on-secondary-container: #e8def8; --error: #f2b8b5;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--surface); color: var(--on-surface); font: 14px/20px Roboto, "Segoe UI", sans-serif; padding: 4px; display: flex; flex-direction: column; gap: 4px; }
+  .label { color: var(--on-variant); font-size: 12px; line-height: 16px; }
+  header { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+  .segmented { flex: 1; display: flex; border: 1px solid var(--outline); border-radius: 16px; overflow: hidden; }
+  .segmented button { flex: 1; font: 500 13px/20px Roboto, "Segoe UI", sans-serif; color: var(--on-surface); background: transparent; border: 0; padding: 2px 6px; cursor: pointer; white-space: nowrap; }
+  .segmented button + button { border-left: 1px solid var(--outline); }
+  .segmented button:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+  .segmented button[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+  #refresh { width: 28px; height: 26px; flex: none; font: 16px/1 "Segoe UI Symbol", sans-serif; color: var(--on-surface); background: transparent; border: 1px solid var(--outline); border-radius: 13px; cursor: pointer; }
+  #refresh:disabled { opacity: .5; cursor: default; }
+  main { flex: 1; min-height: 40px; overflow-y: auto; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 4px 8px; border-bottom: 1px solid var(--outline-variant); }
+  li a { color: var(--primary); text-decoration: none; overflow-wrap: anywhere; }
+  li a:hover { text-decoration: underline; }
+  li.row { display: flex; align-items: flex-start; gap: 6px; }
+  li.row > div { flex: 1; min-width: 0; }
+  li.off a { color: var(--on-variant); }
+  .watch { width: 24px; height: 22px; flex: none; margin-top: 1px; font: 13px/1 "Segoe UI Symbol", sans-serif; color: var(--on-surface); background: transparent; border: 1px solid var(--outline); border-radius: 11px; cursor: pointer; }
+  .watch[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+  li p { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .empty { padding: 8px; }
+  footer { padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .error { color: var(--error); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="segmented" role="group" aria-label="Show">
+      <button type="button" data-tab="repos" title="New repositories of the last 14 days, most stars first. + watches one">New</button>
+      <button type="button" data-tab="commits" title="Commits of the last 7 days in the watched repositories">Commits</button>
+      <button type="button" data-tab="releases" title="Latest releases of the watched repositories">Releases</button>
+      <button type="button" data-tab="watching" title="The watched repositories (ai-math-github.config.js and your changes)">Watching</button>
+    </div>
+    <button type="button" id="refresh" title="Refresh now" aria-label="Refresh now">&#10227;</button>
+  </header>
+  <main><ul id="list"></ul></main>
+  <footer id="status" class="label">Loading...</footer>
+<script src="ai-math-github.config.js"></script>
+<script>
+  // Data comes from GitHub's REST API without a token (it sends CORS headers):
+  // 60 requests an hour and 10 searches a minute per IP address. One refresh uses
+  // one search per topic and per 10 watched repositories, and one request per watched repository.
+  const REFRESH_HOURS = 3, RETRY_MINUTES = 30, CHANGE_DELAY_SECONDS = 30;
+  const NEW_REPO_DAYS = 14, COMMIT_DAYS = 7, COMMITS_PER_REPO = 3, MAX_ITEMS = 30;
+  const API = "https://api.github.com";
+  const CACHE_KEY = "ai-math-github";
+  // Topics and watched repositories come from ai-math-github.config.js next to this page.
+  const config = window.AI_MATH_GITHUB || { topics: [], watched: [] };
+  const configError = window.AI_MATH_GITHUB ? "" : "ai-math-github.config.js not found";
+  // Repositories added or removed with the page's buttons, on top of the settings file.
+  const stored = key => { try { return JSON.parse(localStorage.getItem(CACHE_KEY + "-" + key)) || []; } catch { return []; } };
+  let added = stored("added"), removed = stored("removed");
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const has = (list, repo) => list.some(r => same(r, repo));
+  const watched = () => [...config.watched.filter(r => !has(removed, r)), ...added.filter(r => !has(config.watched, r))];
+  const isWatched = repo => has(watched(), repo);
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const clock = t => new Date(t).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
+  function ago(iso) {
+    const minutes = (Date.now() - new Date(iso)) / 6e4;
+    if (minutes < 60) return Math.max(1, Math.round(minutes)) + " min ago";
+    if (minutes < 1440) return Math.round(minutes / 60) + " h ago";
+    return Math.round(minutes / 1440) + " d ago";
+  }
+
+  let data = null, tab = localStorage.getItem(CACHE_KEY + "-tab") || "repos", errors = [], loading = false;
+
+  async function get(path) {
+    const response = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) {
+      const limited = response.headers.get("x-ratelimit-remaining") === "0";
+      throw new Error(limited ? "rate limit, try later" : "HTTP " + response.status);
+    }
+    return response.json();
+  }
+  const search = (kind, q, extra) => get(`/search/${kind}?q=${encodeURIComponent(q)}&per_page=100${extra}`).then(r => r.items);
+
+  async function loadRepos() {
+    const lists = await Promise.all(config.topics.map(t => search("repositories", `topic:${t} created:>=${daysAgo(NEW_REPO_DAYS)}`, "&sort=stars&order=desc")));
+    const seen = new Map();
+    lists.flat().forEach(r => seen.set(r.full_name, r));
+    return [...seen.values()].sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, MAX_ITEMS)
+      .map(r => ({ repo: r.full_name, title: r.full_name, url: r.html_url, text: r.description, meta: `★ ${r.stargazers_count} · created ${ago(r.created_at)}` }));
+  }
+
+  async function loadCommits() {
+    // GitHub limits the length of a search, so ask for 10 repositories at a time.
+    const repos = watched(), chunks = [];
+    for (let i = 0; i < repos.length; i += 10) chunks.push(repos.slice(i, i + 10));
+    const lists = await Promise.all(chunks.map(chunk => search("commits",
+      chunk.map(r => "repo:" + r).join(" ") + ` committer-date:>=${daysAgo(COMMIT_DAYS)}`, "&sort=committer-date&order=desc")));
+    const items = lists.flat().sort((a, b) => new Date(b.commit.committer.date) - new Date(a.commit.committer.date));
+    const perRepo = {};
+    return items.filter(c => (perRepo[c.repository.full_name] = (perRepo[c.repository.full_name] || 0) + 1) <= COMMITS_PER_REPO)
+      .slice(0, MAX_ITEMS)
+      .map(c => ({ repo: c.repository.full_name, title: c.commit.message.split("\n")[0], url: c.html_url, meta: `${c.repository.full_name} · ${c.commit.author.name} · ${ago(c.commit.committer.date)}` }));
+  }
+
+  async function loadReleases() {
+    // One repository that fails (renamed, removed) does not hide the others.
+    let failure = null;
+    const lists = await Promise.all(watched().map(r => get(`/repos/${r}/releases?per_page=3`).then(list => list.map(x => ({ ...x, repo: r })), e => { failure = e; return null; })));
+    if (lists.every(l => l === null)) throw failure;
+    return lists.filter(l => l).flat().filter(x => x.published_at).sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, MAX_ITEMS)
+      .map(x => ({ repo: x.repo, title: `${x.repo} ${x.name || x.tag_name}`, url: x.html_url, meta: `${x.prerelease ? "pre-release · " : ""}${ago(x.published_at)}` }));
+  }
+
+  function render() {
+    document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+    let items = data?.[tab];
+    // A removed repository leaves Commits and Releases at once; an added one shows after the next refresh.
+    if (items && tab !== "repos") items = items.filter(i => !i.repo || isWatched(i.repo));
+    if (tab === "watching") {
+      const off = config.watched.filter(r => has(removed, r));
+      items = [...watched().map(r => ({ repo: r, on: true })), ...off.map(r => ({ repo: r, on: false }))]
+        .map(i => ({ ...i, title: i.repo, url: "https://github.com/" + i.repo, meta: i.on ? "" : "Not watched (in the settings file)" }));
+    }
+    const button = i => {
+      const on = isWatched(i.repo);
+      const label = tab === "watching" ? (on ? "✕" : "+") : (on ? "✓" : "+");
+      return `<button type="button" class="watch" data-repo="${esc(i.repo)}" aria-pressed="${on}" title="${on ? "Stop watching" : "Watch"} ${esc(i.repo)}">${label}</button>`;
+    };
+    const withButton = tab === "repos" || tab === "watching";
+    $("list").innerHTML = !items ? "" : !items.length ? '<li class="empty label">Nothing new.</li>' : items.map(i =>
+      `<li class="${withButton ? "row" : ""}${tab === "watching" && !isWatched(i.repo) ? " off" : ""}"><div><a href="${esc(i.url)}">${esc(i.title)}</a>` +
+      `${i.text ? `<p class="label">${esc(i.text)}</p>` : ""}${i.meta ? `<div class="label">${esc(i.meta)}</div>` : ""}</div>${withButton ? button(i) : ""}</li>`).join("");
+    const problems = configError ? [configError, ...errors] : errors;
+    $("status").className = "label" + (problems.length ? " error" : "");
+    $("status").textContent = (loading ? "Refreshing... " : "") + (problems.length ? "⚠ " + problems.join("; ") + ". " : "") +
+      (data ? `Updated ${clock(data.time)}, next ${clock(data.next)}` : loading ? "" : "No data yet");
+    $("status").title = $("status").textContent;
+  }
+
+  async function refresh() {
+    if (loading || configError) return;
+    loading = true; $("refresh").disabled = true; errors = []; render();
+    const loaders = { repos: loadRepos, commits: loadCommits, releases: loadReleases };
+    // A section that failed keeps its last list, and the next try comes sooner.
+    const fresh = { time: Date.now(), topics: config.topics.join(), fetched: watched() };
+    await Promise.all(Object.entries(loaders).map(([key, load]) => load().then(
+      items => { fresh[key] = items; },
+      error => { errors.push(`${key}: ${error.message}`); fresh[key] = data?.[key]; })));
+    fresh.next = fresh.time + (errors.length ? RETRY_MINUTES * 6e4 : REFRESH_HOURS * 36e5);
+    data = fresh;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    loading = false; $("refresh").disabled = false; render();
+  }
+
+  // Reloading the page (F5, restart) shows the cached lists and fetches only when they are due,
+  // or when the settings file has new topics or repositories.
+  try { data = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { data = null; }
+  const due = () => !data?.next || Date.now() >= data.next || data.topics !== config.topics.join()
+    || watched().some(r => !has(data.fetched || [], r));
+  document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => {
+    tab = button.dataset.tab;
+    localStorage.setItem(CACHE_KEY + "-tab", tab);
+    $("list").parentElement.scrollTop = 0;
+    render();
+  }));
+  $("refresh").addEventListener("click", refresh);
+
+  // Watch or stop watching. An added repository is fetched after a short pause, so a few clicks in a row cost one refresh.
+  let changeTimer = 0;
+  $("list").addEventListener("click", event => {
+    const repo = event.target.closest("button.watch")?.dataset.repo;
+    if (!repo) return;
+    const without = list => list.filter(r => !same(r, repo));
+    if (isWatched(repo)) {
+      added = without(added);
+      if (has(config.watched, repo)) removed = [...without(removed), repo];
+    } else {
+      removed = without(removed);
+      if (!has(config.watched, repo)) { added = [...added, repo]; }
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(refresh, CHANGE_DELAY_SECONDS * 1000);
+    }
+    localStorage.setItem(CACHE_KEY + "-added", JSON.stringify(added));
+    localStorage.setItem(CACHE_KEY + "-removed", JSON.stringify(removed));
+    render();
+  });
+  render();
+  if (due()) refresh();
+  // Check every 10 minutes, so a refresh missed while the PC slept or the frame was minimized runs soon after.
+  setInterval(() => { if (due()) refresh(); else render(); }, 10 * 60 * 1000);
+</script>
+</body>
+</html>
