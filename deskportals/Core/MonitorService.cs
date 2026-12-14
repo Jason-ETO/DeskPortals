@@ -87,6 +87,7 @@ public class MonitorService
             instance.Parked = target == null;
             Place(window, target ?? primary);
         }
+        AlignFrames(monitors);
         if (setup != lastSetup)
         {
             _controller.Config.Settings.LastSetup = setup;
@@ -142,6 +143,39 @@ public class MonitorService
         _controller.SaveConfig();
         _controller.Control?.ScheduleState();
     }
+
+    /// <summary>
+    /// Lines up the frames after placing them: edges a few pixels from a work-area edge or another frame move onto it (Snapping.Align, same distance as snapping by hand). A frame that moves gets its new offset,
+    /// so the next placement keeps it. Parked, minimized and hidden frames stay put; the first two still count as lines.
+    /// </summary>
+    private void AlignFrames(List<MonitorInfo> monitors)
+    {
+        var targets = monitors.Select(m => ToEdges(m.WorkArea)).ToList();
+        var movable = new List<(DeskPortalsWindow Window, Edges Rect)>();
+        foreach (var window in _controller._subWindows)
+        {
+            if (!window.IsVisible || GetRect(window) is not RectState rect) continue;
+            if (window.Instance.Parked || window.Instance.Minimized) targets.Add(ToEdges(rect));
+            else movable.Add((window, ToEdges(rect)));
+        }
+        var aligned = Snapping.Align(movable.Select(m => m.Rect).ToList(), targets, SnapDistance);
+        for (int i = 0; i < movable.Count; i++)
+        {
+            var (window, before) = movable[i];
+            var after = aligned[i];
+            if (after == before) continue;
+            // Size and position are DIPs: physical pixels divided by the window's DPI scale (see Place).
+            double scale = Interop.GetDpiForWindow(new WindowInteropHelper(window).Handle) / 96.0;
+            window.ResizeTo((after.Right - after.Left) / scale, (after.Bottom - after.Top) / scale, recordPosition: false);
+            window.MoveTo(after.Left / scale, after.Top / scale);
+            Assign(window, monitors);
+        }
+    }
+
+    /// <summary>Snap distance in physical pixels, as for moving or resizing a frame by hand.</summary>
+    private const int SnapDistance = 8;
+
+    private static Edges ToEdges(RectState r) => new Edges(r.X, r.Y, r.X + r.Width, r.Y + r.Height);
 
     // Moves the window to its offset on the monitor, clamped into the work area. The stored offset is not changed.
     private static void Place(DeskPortalsWindow window, MonitorInfo monitor)

@@ -1751,15 +1751,17 @@ namespace DeskPortals
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
             if (!Interop.GetWindowRect(hwnd, out Interop.RECT rect)) return;
             double scale = GetDpiForWindow(hwnd) / 96.0;
+            // Compare in physical pixels: at 125% a snap by 1 px is 0.8 DIPs, and a 1-DIP threshold dropped it, so
+            // the frame came back 1 px off after a restart.
             double width = (rect.Right - rect.Left) / scale;
-            if (Math.Abs(width - Instance.Width) >= 1)
+            if (Math.Round(Instance.Width * scale) != rect.Right - rect.Left)
             {
                 Instance.Width = width;
                 this.Width = width;
             }
             if (_isMinimized) return;   // a minimized frame is only its title bar; keep the expanded height
             double height = (rect.Bottom - rect.Top) / scale;
-            if (Math.Abs(height - Instance.Height) >= 1)
+            if (Math.Round(Instance.Height * scale) != rect.Bottom - rect.Top)
             {
                 Instance.Height = height;
                 this.Height = height;

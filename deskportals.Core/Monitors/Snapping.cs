@@ -11,6 +11,25 @@ public readonly record struct Edges(int Left, int Top, int Right, int Bottom);
 /// </summary>
 public static class Snapping
 {
+    /// <summary>
+    /// Lines up frames placed by code (at startup, after a display change): each edge within the distance of a
+    /// target, or of an edge of a frame aligned before it, moves onto it, so edges meet exactly after config edits or
+    /// DPI rounding left them a few pixels apart. Frames are aligned in order; edges snap on their own, so a frame
+    /// can grow or shrink by up to the distance.
+    /// </summary>
+    public static List<Edges> Align(IReadOnlyList<Edges> frames, IReadOnlyList<Edges> targets, int distance)
+    {
+        var lines = new List<Edges>(targets);
+        var aligned = new List<Edges>();
+        foreach (var frame in frames)
+        {
+            var a = Resize(frame, true, true, true, true, lines, distance);
+            aligned.Add(a);
+            lines.Add(a);
+        }
+        return aligned;
+    }
+
     /// <summary>The frame keeps its size; it moves so its nearest edge on each axis lies on a target.</summary>
     public static Edges Move(Edges frame, IReadOnlyList<Edges> targets, int distance)
     {
