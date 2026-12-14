@@ -1,15 +1,13 @@
 // Settings for ai-math-github.html. Edit in any text editor and save: the frame reloads the page.
-// Repositories added or removed with the page's buttons are kept in the page on top of this list.
 window.AI_MATH_GITHUB = {
-  // New repos: repositories with any of these GitHub topics.
-  topics: ["theorem-proving", "autoformalization", "ai-for-math"],
-  // Watched repositories (owner/name) for Commits and Releases. Each one costs a request per
-  // refresh, and GitHub allows 60 an hour without a token, so keep the list under about 30.
-  watched: [
-    "leanprover/lean4", "leanprover-community/mathlib4", "leanprover-community/repl",
-    "google-deepmind/formal-conjectures", "google-deepmind/formal-papers",
-    "deepseek-ai/DeepSeek-Prover-V2", "Goedel-LM/Goedel-Prover-V2", "ByteDance-Seed/Seed-Prover",
-    "lean-dojo/LeanDojo", "lean-dojo/LeanCopilot", "trishullab/PutnamBench",
-    "NousResearch/proof-finder", "openai/miniF2F",
-  ],
+  // Sources and their GitHub organisations. Only maths or Lean repositories count
+  // (Lean, theorem, prover, proof, formal, math, olympiad or conjecture in the name, description or topics).
+  sources: {
+    OpenAI: ["openai"],
+    Anthropic: ["anthropics"],
+    Google: ["google", "google-deepmind"],
+    Lean: ["leanprover", "leanprover-community"],
+  },
+  // Big news: repositories created in the last 7 days with at least this many stars.
+  minStars: 100,
 };
