@@ -12,13 +12,6 @@ public readonly record struct Edges(int Left, int Top, int Right, int Bottom);
 public static class Snapping
 {
     /// <summary>
-    /// The snap targets of a work area: its edges, and its half-width line (given as the right half, whose left edge
-    /// lies on it), so a frame can start or end in the middle of the monitor.
-    /// </summary>
-    public static Edges[] WorkAreaTargets(Edges area) =>
-        new[] { area, new Edges(area.Left + (area.Right - area.Left) / 2, area.Top, area.Right, area.Bottom) };
-
-    /// <summary>
     /// Lines up frames placed by code (at startup, after a display change): each edge within the distance of a
     /// target, or of an edge of a frame aligned before it, moves onto it, so edges meet exactly after config edits or
     /// DPI rounding left them a few pixels apart. Frames are aligned in order; edges snap on their own, so a frame

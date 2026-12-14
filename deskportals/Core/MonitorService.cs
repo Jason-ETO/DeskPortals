@@ -145,13 +145,12 @@ public class MonitorService
     }
 
     /// <summary>
-    /// Lines up the frames after placing them: edges a few pixels from a work-area edge, a half-width line or another
-    /// frame move onto it (Snapping.Align, same distance as snapping by hand). A frame that moves gets its new offset,
+    /// Lines up the frames after placing them: edges a few pixels from a work-area edge or another frame move onto it (Snapping.Align, same distance as snapping by hand). A frame that moves gets its new offset,
     /// so the next placement keeps it. Parked, minimized and hidden frames stay put; the first two still count as lines.
     /// </summary>
     private void AlignFrames(List<MonitorInfo> monitors)
     {
-        var targets = monitors.SelectMany(m => Snapping.WorkAreaTargets(ToEdges(m.WorkArea))).ToList();
+        var targets = monitors.Select(m => ToEdges(m.WorkArea)).ToList();
         var movable = new List<(DeskPortalsWindow Window, Edges Rect)>();
         foreach (var window in _controller._subWindows)
         {
