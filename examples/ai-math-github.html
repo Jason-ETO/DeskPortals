@@ -44,9 +44,10 @@
   #list > li + li { border-top: 1px solid var(--stroke); }
   .avatar { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--avatar-bg); color: var(--avatar-fg); font: 600 12px/1 "Segoe UI", system-ui, sans-serif; }
   .text { flex: 1; min-width: 0; }
-  .headline, .supporting, .papers li { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .headline, .about, .supporting, .papers li { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .headline { color: var(--fg1); font-weight: 600; text-decoration: none; }
   .headline:hover { color: var(--brand-fg); }
+  .about { color: var(--fg2); font-size: 12px; line-height: 16px; }
   .supporting { color: var(--fg3); font-size: 12px; line-height: 16px; }
   .papers { padding-top: 4px; }
   .papers li { font-size: 12px; line-height: 20px; }
@@ -122,7 +123,7 @@
     const q = `${orgs.map(o => "org:" + o).join(" ")} created:>=${daysAgo(LOOKBACK)} stars:>=${config.minStars ?? 100}`;
     const { items } = await get(`${API}/search/repositories?q=${encodeURIComponent(q)}&per_page=100&sort=stars&order=desc`);
     return items.filter(r => MATHS.test([r.full_name, r.description, ...(r.topics || [])].join(" ")))
-      .map(r => ({ title: r.name, url: r.html_url, tip: `${r.full_name}: ${r.description || ""}`, date: r.created_at,
+      .map(r => ({ title: r.name, url: r.html_url, about: r.description || "", tip: `${r.full_name}: ${r.description || ""}`, date: r.created_at,
         source: sourceOf[r.owner.login.toLowerCase()], sub: `${r.owner.login} · ★ ${stars(r.stargazers_count)}` }));
   }
 
@@ -147,7 +148,7 @@
       const list = [...papers.values()];
       return { dated: true, item: { source, title: list.length === 1 ? list[0].title : `${list.length} new papers`,
         url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
-        tip: `${owner}/${repo}, ${heading}: ${summary}`, date: date.toISOString(), sub: `${owner}/${repo}`, papers: list.length > 1 ? list : [] } };
+        about: list.length > 1 ? list.map(p => p.title).join(", ") : summary, tip: `${owner}/${repo}, ${heading}: ${summary}`, date: date.toISOString(), sub: `${owner}/${repo}`, papers: list.length > 1 ? list : [] } };
     });
     if (!sections.some(s => s.dated)) throw new Error("no \"## Month D, YYYY\" sections, the layout has changed");
     if (!sections.some(s => s.item?.title !== "0 new papers")) throw new Error("no results in any \"New Results\" section, the layout has changed");
@@ -174,7 +175,7 @@
     }
     const plain = s => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "");
     return [...added].filter(([f]) => rows.has(f)).map(([f, date]) => ({ source, title: f,
-      url: `https://github.com/${owner}/${repo}/tree/${branch}/${f}`, tip: plain(rows.get(f)), date, sub: `${owner}/${repo}` }));
+      url: `https://github.com/${owner}/${repo}/tree/${branch}/${f}`, about: plain(rows.get(f)), tip: plain(rows.get(f)), date, sub: `${owner}/${repo}` }));
   }
 
   // One source that fails (rate limit, file moved, layout changed) does not hide the others, but is reported.
@@ -195,10 +196,15 @@
     const all = data?.items || [], recent = all.filter(i => new Date(i.date) >= since() - (i.papers ? 864e5 : 0));
     const earlier = sources.map(([name]) => recent.some(i => i.source === name) ? null : all.find(i => i.source === name)).filter(Boolean)
       .sort((a, b) => b.date.localeCompare(a.date));
+    // About: the repository's GitHub description, a project's statement or an announcement's paper titles, on one line.
+    // A list saved before this field existed takes it from the tooltip.
+    const about = i => i.about ?? (i.papers?.length > 1 ? i.papers.map(p => p.title).join(", ")
+      : i.url.includes("/tree/") ? i.tip : (i.tip || "").replace(/^[^:]*: /, ""));
     const row = i => {
       const open = expanded.has(i.url), papers = i.papers?.length;
       return `<li class="${papers && open ? "with-papers" : ""}"><span class="avatar" title="${esc(i.source)}">${esc((i.source || "?")[0])}</span>` +
         `<div class="text"><a class="headline" href="${esc(i.url)}" title="${esc(i.tip)}">${esc(i.title)}</a>` +
+        (about(i) ? `<span class="about" title="${esc(about(i))}">${esc(about(i))}</span>` : "") +
         `<span class="supporting">${esc(i.sub)} · ${ago(i.date)}</span>` +
         (papers && open ? `<ul class="papers">${i.papers.map(p => `<li title="${esc(p.title)}">${p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title)}</li>`).join("")}</ul>` : "") +
         `</div>${papers ? `<button type="button" class="icon" data-expand="${esc(i.url)}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the papers">${EXPAND}</button>` : ""}</li>`;
