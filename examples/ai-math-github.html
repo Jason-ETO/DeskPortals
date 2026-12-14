@@ -78,7 +78,8 @@
   const API = "https://api.github.com";
   const CACHE_KEY = "ai-math-github";
   // Maths or Lean repositories: these words in the name, description or topics ("\blean" also takes leanprover and lean4).
-  const MATHS = /\blean|theorem|prover|proving|\bproofs?\b|formali[sz]|\bmath|olympiad|conjecture/i;
+  // Not "proof" alone: it also takes cryptography (zero-knowledge proofs).
+  const MATHS = /\blean|theorem|prover|proving|formali[sz]|\bmath|olympiad|conjecture/i;
   // Sources and stars come from ai-math-github.config.js next to this page.
   const config = window.AI_MATH_GITHUB;
   const configError = config?.sources ? "" : "ai-math-github.config.js not found";
@@ -192,7 +193,8 @@
     // This week's items (an announcement counts from the day before its date, as its papers are dated a day earlier),
     // then, under "Earlier", the latest item of each source with nothing this week, so every source shows.
     const all = data?.items || [], recent = all.filter(i => new Date(i.date) >= since() - (i.papers ? 864e5 : 0));
-    const earlier = sources.map(([name]) => recent.some(i => i.source === name) ? null : all.find(i => i.source === name)).filter(Boolean);
+    const earlier = sources.map(([name]) => recent.some(i => i.source === name) ? null : all.find(i => i.source === name)).filter(Boolean)
+      .sort((a, b) => b.date.localeCompare(a.date));
     const row = i => {
       const open = expanded.has(i.url), papers = i.papers?.length;
       return `<li class="${papers && open ? "with-papers" : ""}"><span class="avatar" title="${esc(i.source)}">${esc((i.source || "?")[0])}</span>` +
