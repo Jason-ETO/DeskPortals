@@ -6,6 +6,7 @@ Read this before building, testing or merging DeskPortals from Jason's PC. Add n
 
 - Never run `ci/smoke-test.ps1` locally: it deletes the app data and `HKCU\SOFTWARE\DeskFrame`.
 - Never edit Jason's real config.json while his app runs, and never start his copy from a session; ask Jason to restart it.
+- Never spend the unauthenticated GitHub API allowance in tests (60 requests an hour per IP, 10 searches a minute): Jason's live HTML frames on this PC share it, and a test burst makes them warn "rate limit" until the hourly reset (2026-12-15). Test pages against saved or mocked GitHub responses: seed the page's localStorage cache before it runs (CDP `Page.addScriptToEvaluateOnNewDocument`), or serve saved JSON in place of api.github.com. Make at most one live check per change, and only when it is really needed; after a page change reaches the main checkout, the live frame's own reload is that check (read its cache in `D:\Desktop\deskportals-win-x64\webview2`). raw.githubusercontent.com does not count against the API allowance.
 
 ## The PC
 
