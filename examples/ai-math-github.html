@@ -99,7 +99,8 @@
     return Math.round(minutes / 1440) + " d ago";
   }
 
-  let data = null, tab = localStorage.getItem(CACHE_KEY + "-tab") || "repos", errors = [], loading = false;
+  const TABS = ["repos", "commits", "releases", "watching"];
+  let data = null, tab = TABS.includes(localStorage.getItem(CACHE_KEY + "-tab")) ? localStorage.getItem(CACHE_KEY + "-tab") : "repos", errors = [], loading = false;
 
   async function get(path) {
     const response = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
@@ -138,10 +139,11 @@
   }
 
   async function loadReleases() {
-    // One repository that fails (renamed, removed) does not hide the others.
-    let failure = null;
-    const lists = await Promise.all(watched().map(r => get(`/repos/${r}/releases?per_page=3`).then(list => list.map(x => ({ ...x, repo: r })), e => { failure = e; return null; })));
-    if (lists.every(l => l === null)) throw failure;
+    // One repository that fails (renamed, removed, rate limit) does not hide the others, but is reported.
+    const failed = [];
+    const lists = await Promise.all(watched().map(r => get(`/repos/${r}/releases?per_page=3`).then(list => list.map(x => ({ ...x, repo: r })), e => { failed.push(`${r} (${e.message})`); return null; })));
+    if (lists.every(l => l === null)) throw new Error(failed[0]?.replace(/^.* \((.*)\)$/, "$1") || "no repositories");
+    if (failed.length) errors.push(`releases: ${failed.length} of ${lists.length} failed, ${failed.slice(0, 2).join(", ")}`);
     return lists.filter(l => l).flat().filter(x => x.published_at).sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, MAX_ITEMS)
       .map(x => ({ repo: x.repo, title: `${x.repo} ${x.name || x.tag_name}`, url: x.html_url, meta: `${x.prerelease ? "pre-release · " : ""}${ago(x.published_at)}` }));
   }
@@ -224,17 +226,31 @@ ${list(watched(), "    ")}
   ],
 };
 `;
+  // An HTML frame's page never has the keyboard focus, and browsers can refuse the clipboard then:
+  // try the clipboard, then a hidden text box, then save the file to Downloads.
   async function copySettings() {
     const text = settingsText();
+    let copied = false;
     try {
       await navigator.clipboard.writeText(text);
+      copied = true;
     } catch {
-      // Older engines, or no clipboard permission: copy through a hidden text box.
       const box = Object.assign(document.createElement("textarea"), { value: text });
-      document.body.append(box); box.select(); document.execCommand("copy"); box.remove();
+      document.body.append(box); box.select();
+      try { copied = document.execCommand("copy"); } catch { copied = false; }
+      box.remove();
     }
-    $("copy").textContent = "Copied";
-    $("note").textContent = "Paste over ai-math-github.config.js and save; the page then takes the list from the file.";
+    if (copied) {
+      $("copy").textContent = "Copied";
+      $("note").textContent = "Paste over ai-math-github.config.js and save; the page then takes the list from the file.";
+      return;
+    }
+    const link = Object.assign(document.createElement("a"), {
+      href: URL.createObjectURL(new Blob([text], { type: "text/javascript" })), download: "ai-math-github.config.js" });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    $("copy").textContent = "Saved";
+    $("note").textContent = "Copying failed, so ai-math-github.config.js was saved to Downloads. Move it over the one next to this page.";
   }
 
   // Watch or stop watching. An added repository is fetched after a short pause, so a few clicks in a row cost one refresh.
