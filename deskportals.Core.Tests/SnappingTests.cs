@@ -66,4 +66,38 @@ public class SnappingTests
         var snapped = Snapping.Resize(new Edges(100, 100, 1915, 1035), left: false, top: false, right: true, bottom: true, new[] { WorkArea }, 8);
         Assert.Equal(new Edges(100, 100, 1920, 1040), snapped);
     }
+
+    [Fact]
+    public void Move_LeftEdgeSnapsToTheHalfWidthLine()
+    {
+        var snapped = Snapping.Move(new Edges(956, 0, 1316, 300), Snapping.WorkAreaTargets(WorkArea), 8);
+        Assert.Equal(new Edges(960, 0, 1320, 300), snapped);
+    }
+
+    [Fact]
+    public void Align_ClosesGapsOfAFewPixels()
+    {
+        // Jason's frames on 2026-12-15: two stacked frames a pixel apart and 4 px left of the half-width line,
+        // and a full-height frame 4 px past the work area.
+        var frames = new[] { new Edges(1320, 0, 1920, 1044), new Edges(956, 0, 1320, 300), new Edges(957, 300, 1320, 1040) };
+        var aligned = Snapping.Align(frames, Snapping.WorkAreaTargets(WorkArea), 8);
+        Assert.Equal(new[] { new Edges(1320, 0, 1920, 1040), new Edges(960, 0, 1320, 300), new Edges(960, 300, 1320, 1040) }, aligned);
+    }
+
+    [Fact]
+    public void Align_UsesOnlyFramesAlreadyAligned()
+    {
+        // The second frame is 1 px from the first frame's old left edge but must follow it to the half-width line.
+        var frames = new[] { new Edges(957, 300, 1320, 1040), new Edges(956, 0, 1320, 300) };
+        var aligned = Snapping.Align(frames, Snapping.WorkAreaTargets(WorkArea), 8);
+        Assert.Equal(960, aligned[0].Left);
+        Assert.Equal(960, aligned[1].Left);
+    }
+
+    [Fact]
+    public void Align_LeavesFramesFarFromEveryLine()
+    {
+        var frame = new Edges(100, 100, 400, 400);
+        Assert.Equal(new[] { frame }, Snapping.Align(new[] { frame }, Snapping.WorkAreaTargets(WorkArea), 8));
+    }
 }

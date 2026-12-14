@@ -512,7 +512,7 @@ namespace DeskPortals
             foreach (var screen in Screen.AllScreens)
             {
                 var area = screen.WorkingArea;
-                targets.Add(new Core.Monitors.Edges(area.Left, area.Top, area.Right, area.Bottom));
+                targets.AddRange(Core.Monitors.Snapping.WorkAreaTargets(new Core.Monitors.Edges(area.Left, area.Top, area.Right, area.Bottom)));
             }
             foreach (var other in MainWindow._controller._subWindows)
             {
