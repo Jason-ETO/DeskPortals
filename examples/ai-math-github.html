@@ -39,6 +39,8 @@
   li.row { display: flex; align-items: flex-start; gap: 6px; }
   li.row > div { flex: 1; min-width: 0; }
   li.off a { color: var(--on-variant); }
+  li.head { padding-top: 10px; font-weight: 500; }
+  .copy { font: 500 12px/16px Roboto, "Segoe UI", sans-serif; color: var(--on-secondary-container); background: var(--secondary-container); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; flex: none; }
   .watch { width: 24px; height: 22px; flex: none; margin-top: 1px; font: 13px/1 "Segoe UI Symbol", sans-serif; color: var(--on-surface); background: transparent; border: 1px solid var(--outline); border-radius: 11px; cursor: pointer; }
   .watch[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
   li p { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -50,7 +52,7 @@
 <body>
   <header>
     <div class="segmented" role="group" aria-label="Show">
-      <button type="button" data-tab="repos" title="New repositories of the last 14 days, most stars first. + watches one">New</button>
+      <button type="button" data-tab="repos" title="New repositories of the last 14 days, then established ones active this week; most stars first. + watches one">New</button>
       <button type="button" data-tab="commits" title="Commits of the last 7 days in the watched repositories">Commits</button>
       <button type="button" data-tab="releases" title="Latest releases of the watched repositories">Releases</button>
       <button type="button" data-tab="watching" title="The watched repositories (ai-math-github.config.js and your changes)">Watching</button>
@@ -63,9 +65,9 @@
 <script>
   // Data comes from GitHub's REST API without a token (it sends CORS headers):
   // 60 requests an hour and 10 searches a minute per IP address. One refresh uses
-  // one search per topic and per 10 watched repositories, and one request per watched repository.
+  // two searches per topic, one per 10 watched repositories, and one request per watched repository.
   const REFRESH_HOURS = 3, RETRY_MINUTES = 30, CHANGE_DELAY_SECONDS = 30;
-  const NEW_REPO_DAYS = 14, COMMIT_DAYS = 7, COMMITS_PER_REPO = 3, MAX_ITEMS = 30;
+  const NEW_REPO_DAYS = 14, ACTIVE_DAYS = 7, ACTIVE_MIN_STARS = 20, COMMIT_DAYS = 7, COMMITS_PER_REPO = 3, MAX_ITEMS = 30;
   const API = "https://api.github.com";
   const CACHE_KEY = "ai-math-github";
   // Topics and watched repositories come from ai-math-github.config.js next to this page.
@@ -78,6 +80,13 @@
   const has = (list, repo) => list.some(r => same(r, repo));
   const watched = () => [...config.watched.filter(r => !has(removed, r)), ...added.filter(r => !has(config.watched, r))];
   const isWatched = repo => has(watched(), repo);
+  // Once the settings file holds a click (pasted from Copy settings, or edited by hand), the page forgets it.
+  if (!configError) {
+    added = added.filter(r => !has(config.watched, r));
+    removed = removed.filter(r => has(config.watched, r));
+    localStorage.setItem(CACHE_KEY + "-added", JSON.stringify(added));
+    localStorage.setItem(CACHE_KEY + "-removed", JSON.stringify(removed));
+  }
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -90,7 +99,8 @@
     return Math.round(minutes / 1440) + " d ago";
   }
 
-  let data = null, tab = localStorage.getItem(CACHE_KEY + "-tab") || "repos", errors = [], loading = false;
+  const TABS = ["repos", "commits", "releases", "watching"];
+  let data = null, tab = TABS.includes(localStorage.getItem(CACHE_KEY + "-tab")) ? localStorage.getItem(CACHE_KEY + "-tab") : "repos", errors = [], loading = false;
 
   async function get(path) {
     const response = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
@@ -102,13 +112,18 @@
   }
   const search = (kind, q, extra) => get(`/search/${kind}?q=${encodeURIComponent(q)}&per_page=100${extra}`).then(r => r.items);
 
-  async function loadRepos() {
-    const lists = await Promise.all(config.topics.map(t => search("repositories", `topic:${t} created:>=${daysAgo(NEW_REPO_DAYS)}`, "&sort=stars&order=desc")));
+  // Repositories with any of the topics that match the filter, most stars first.
+  async function topicRepos(filter, meta) {
+    const lists = await Promise.all(config.topics.map(t => search("repositories", `topic:${t} ${filter}`, "&sort=stars&order=desc")));
     const seen = new Map();
     lists.flat().forEach(r => seen.set(r.full_name, r));
-    return [...seen.values()].sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, MAX_ITEMS)
-      .map(r => ({ repo: r.full_name, title: r.full_name, url: r.html_url, text: r.description, meta: `★ ${r.stargazers_count} · created ${ago(r.created_at)}` }));
+    return [...seen.values()].sort((a, b) => b.stargazers_count - a.stargazers_count)
+      .map(r => ({ repo: r.full_name, title: r.full_name, url: r.html_url, text: r.description, meta: `★ ${r.stargazers_count} · ${meta(r)}` }));
   }
+  const loadRepos = async () => (await topicRepos(`created:>=${daysAgo(NEW_REPO_DAYS)}`, r => `created ${ago(r.created_at)}`)).slice(0, MAX_ITEMS);
+  // Established repositories (older than the New list) with pushes this week, so they can be watched with a click too.
+  const loadActive = async () => (await topicRepos(`created:<${daysAgo(NEW_REPO_DAYS)} pushed:>=${daysAgo(ACTIVE_DAYS)} stars:>=${ACTIVE_MIN_STARS}`,
+    r => `pushed ${ago(r.pushed_at)}`)).slice(0, MAX_ITEMS);
 
   async function loadCommits() {
     // GitHub limits the length of a search, so ask for 10 repositories at a time.
@@ -124,10 +139,11 @@
   }
 
   async function loadReleases() {
-    // One repository that fails (renamed, removed) does not hide the others.
-    let failure = null;
-    const lists = await Promise.all(watched().map(r => get(`/repos/${r}/releases?per_page=3`).then(list => list.map(x => ({ ...x, repo: r })), e => { failure = e; return null; })));
-    if (lists.every(l => l === null)) throw failure;
+    // One repository that fails (renamed, removed, rate limit) does not hide the others, but is reported.
+    const failed = [];
+    const lists = await Promise.all(watched().map(r => get(`/repos/${r}/releases?per_page=3`).then(list => list.map(x => ({ ...x, repo: r })), e => { failed.push(`${r} (${e.message})`); return null; })));
+    if (lists.every(l => l === null)) throw new Error(failed[0]?.replace(/^.* \((.*)\)$/, "$1") || "no repositories");
+    if (failed.length) errors.push(`releases: ${failed.length} of ${lists.length} failed, ${failed.slice(0, 2).join(", ")}`);
     return lists.filter(l => l).flat().filter(x => x.published_at).sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, MAX_ITEMS)
       .map(x => ({ repo: x.repo, title: `${x.repo} ${x.name || x.tag_name}`, url: x.html_url, meta: `${x.prerelease ? "pre-release · " : ""}${ago(x.published_at)}` }));
   }
@@ -137,10 +153,15 @@
     let items = data?.[tab];
     // A removed repository leaves Commits and Releases at once; an added one shows after the next refresh.
     if (items && tab !== "repos") items = items.filter(i => !i.repo || isWatched(i.repo));
+    if (items && tab === "repos" && data.active?.length) {
+      items = [...items, { head: `Active this week, created before ${NEW_REPO_DAYS} days ago` }, ...data.active];
+    }
     if (tab === "watching") {
       const off = config.watched.filter(r => has(removed, r));
       items = [...watched().map(r => ({ repo: r, on: true })), ...off.map(r => ({ repo: r, on: false }))]
         .map(i => ({ ...i, title: i.repo, url: "https://github.com/" + i.repo, meta: i.on ? "" : "Not watched (in the settings file)" }));
+      const changes = added.length + removed.length;
+      if (changes && !configError) items.unshift({ note: `${changes} change${changes > 1 ? "s" : ""} kept only in this page.` });
     }
     const button = i => {
       const on = isWatched(i.repo);
@@ -149,6 +170,9 @@
     };
     const withButton = tab === "repos" || tab === "watching";
     $("list").innerHTML = !items ? "" : !items.length ? '<li class="empty label">Nothing new.</li>' : items.map(i =>
+      i.head ? `<li class="head label">${esc(i.head)}</li>` :
+      i.note ? `<li class="row"><div class="label" id="note">${esc(i.note)} Copy the settings and paste them over ai-math-github.config.js to keep them.</div>` +
+        `<button type="button" class="copy" id="copy">Copy settings</button></li>` :
       `<li class="${withButton ? "row" : ""}${tab === "watching" && !isWatched(i.repo) ? " off" : ""}"><div><a href="${esc(i.url)}">${esc(i.title)}</a>` +
       `${i.text ? `<p class="label">${esc(i.text)}</p>` : ""}${i.meta ? `<div class="label">${esc(i.meta)}</div>` : ""}</div>${withButton ? button(i) : ""}</li>`).join("");
     const problems = configError ? [configError, ...errors] : errors;
@@ -161,7 +185,7 @@
   async function refresh() {
     if (loading || configError) return;
     loading = true; $("refresh").disabled = true; errors = []; render();
-    const loaders = { repos: loadRepos, commits: loadCommits, releases: loadReleases };
+    const loaders = { repos: loadRepos, active: loadActive, commits: loadCommits, releases: loadReleases };
     // A section that failed keeps its last list, and the next try comes sooner.
     const fresh = { time: Date.now(), topics: config.topics.join(), fetched: watched() };
     await Promise.all(Object.entries(loaders).map(([key, load]) => load().then(
@@ -186,9 +210,53 @@
   }));
   $("refresh").addEventListener("click", refresh);
 
+  // The settings file with the clicks applied, to paste over ai-math-github.config.js.
+  const list = (items, indent) => items.map(r => indent + JSON.stringify(r) + ",").join("\n");
+  const settingsText = () => `// Settings for ai-math-github.html. Edit in any text editor and save: the frame reloads the page.
+// Repositories added or removed with the page's buttons are kept in the page on top of this list.
+window.AI_MATH_GITHUB = {
+  // New repos: repositories with any of these GitHub topics.
+  topics: [
+${list(config.topics, "    ")}
+  ],
+  // Watched repositories (owner/name) for Commits and Releases. Each one costs a request per
+  // refresh, and GitHub allows 60 an hour without a token, so keep the list under about 30.
+  watched: [
+${list(watched(), "    ")}
+  ],
+};
+`;
+  // An HTML frame's page never has the keyboard focus, and browsers can refuse the clipboard then:
+  // try the clipboard, then a hidden text box, then save the file to Downloads.
+  async function copySettings() {
+    const text = settingsText();
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const box = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(box); box.select();
+      try { copied = document.execCommand("copy"); } catch { copied = false; }
+      box.remove();
+    }
+    if (copied) {
+      $("copy").textContent = "Copied";
+      $("note").textContent = "Paste over ai-math-github.config.js and save; the page then takes the list from the file.";
+      return;
+    }
+    const link = Object.assign(document.createElement("a"), {
+      href: URL.createObjectURL(new Blob([text], { type: "text/javascript" })), download: "ai-math-github.config.js" });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    $("copy").textContent = "Saved";
+    $("note").textContent = "Copying failed, so ai-math-github.config.js was saved to Downloads. Move it over the one next to this page.";
+  }
+
   // Watch or stop watching. An added repository is fetched after a short pause, so a few clicks in a row cost one refresh.
   let changeTimer = 0;
   $("list").addEventListener("click", event => {
+    if (event.target.id === "copy") { copySettings(); return; }
     const repo = event.target.closest("button.watch")?.dataset.repo;
     if (!repo) return;
     const without = list => list.filter(r => !same(r, repo));

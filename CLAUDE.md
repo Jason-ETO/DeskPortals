@@ -29,7 +29,7 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - One fresh session per task; do not keep a long-running session. State lives in this file and `docs/DECISIONS.md` (and in issue #19 and draft PR #24 only while the mailbox below is in use).
 - Use Sonnet for routine work (merges, docs, small fixes, Local test runs); Opus for new features and tricky bugs.
 - Trust green CI: a green run means the unit tests and every smoke check passed. Read CI logs only to debug a red run.
-- Docs-only changes (`*.md`, `docs/**`) are merged without a build. Batch small docs edits where possible.
+- Docs-only changes (`*.md`, `docs/**`) and example pages (`examples/**`) are merged without a build. Batch small docs edits where possible.
 - No session merges or watches CI. A Cloud session reviews changes only when Jason asks, from the diff, never from session transcripts.
 - On-screen checks: check positions in `state.json` / `config.json` first; take a cropped screenshot only when the numbers look wrong or the check is visual (menus).
 

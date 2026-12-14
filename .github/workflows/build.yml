@@ -30,7 +30,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Test what the merge would produce, and skip the build when only docs changed.
+      # Test what the merge would produce, and skip the build when only docs or example pages changed.
       - name: Plan
         id: plan
         shell: bash
@@ -50,7 +50,7 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@github.com merge --no-edit origin/master
             echo "merge=true" >> "$GITHUB_OUTPUT"
           fi
-          if [ -z "$files" ] || echo "$files" | grep -qvE '(\.md$|^docs/)'; then
+          if [ -z "$files" ] || echo "$files" | grep -qvE '(\.md$|^docs/|^examples/)'; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -140,7 +140,7 @@ jobs:
           sha=${MERGED:-$GITHUB_SHA}
           git fetch -q origin master
           # A newer master has its own run, which releases it.
-          if git diff --quiet "$sha" origin/master -- . ':!docs' ':!*.md'; then
+          if git diff --quiet "$sha" origin/master -- . ':!docs' ':!examples' ':!*.md'; then
             gh release delete latest --cleanup-tag --yes || true
             gh release create latest publish/*.exe --prerelease --target "$sha" \
               --title "Latest master build" \
