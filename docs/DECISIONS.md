@@ -130,7 +130,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - Same title bar as other frames: move, lock, minimize, parking and location profiles work the same. Title: the custom title if set, else the page's `<title>`, else the file name or host. Back and Alt+Left use the page history. Double-clicking the title bar shows a local file in Explorer and opens a URL in the default browser.
 - The title-bar menu hides folder-only items (Sort by, Group by, View, Open folder, the file counts) and adds "Change file or URL...", Refresh and "Remember last page". Change file or URL resets a custom title, like Change folder. The new texts are English in all languages.
 - No typing: a page cannot get the keyboard while its frame is a child of the desktop window (Explorer's process); every way of moving the focus into the page failed. A normal window while in use worked but flashed when it left the desktop layer. So pages can be clicked, scrolled and read, not typed into. F5 and Alt+Left work on the title bar.
-- Links and pop-ups always open in the frame. No default page menu and no DevTools (the page's own right-click handling still works). Ctrl+scroll zooms the page; the zoom is not saved.
+- Links and pop-ups open in the frame; Ctrl+click on an http or https link opens it in the default browser (Jason, 2026-12-15). No default page menu and no DevTools (the page's own right-click handling still works). Ctrl+scroll zooms the page; the zoom is not saved.
 - Reload: a local page reloads when a file in its folder changes (its own file, styles, scripts); Refresh in the title-bar menu and F5 reload any page. A minimized frame suspends its page.
 - After a restart a frame opens its source, or, with "Remember last page" (per frame, off by default), the last page it showed (not the scroll position).
 - Frame Settings applies only to the title-bar look; idle opacity does not apply (window opacity needs a layered window). The page keeps a 5 px edge so the frame can still be resized.
@@ -191,3 +191,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-14: changes to `examples/**` merge without a build, like docs.
 - 2026-12-15: frames snap to work-area edges and to other frames' edges while moved or resized by hand.
 - 2026-12-15: frames line up exactly (edges within 8 px meet) at startup and after display changes.
+- 2026-12-15: Ctrl+click on a web link in an HTML frame opens it in the default browser.
