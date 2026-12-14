@@ -51,6 +51,8 @@
   #list > li.with-papers { align-items: flex-start; }
   #list > li.with-papers .avatar, #list > li.with-papers .icon { margin-top: 4px; }
   #list > li.empty { justify-content: center; color: var(--on-surface-variant); }
+  /* List subheader */
+  #list > li.subheader { min-height: 32px; padding: 8px 16px 4px; color: var(--on-surface-variant); font: 500 12px/16px Roboto, "Segoe UI", sans-serif; letter-spacing: .5px; }
   footer { padding: 4px 16px 6px; flex: none; color: var(--on-surface-variant); font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   footer.error { color: var(--error); }
 </style>
@@ -67,7 +69,8 @@
   // Data comes from GitHub's REST API without a token (it sends CORS headers) and raw.githubusercontent.com.
   // One refresh is one search (GitHub allows 10 a minute per IP address), one raw file per announcements file,
   // and per projects repository its README plus one request and one per README change of the last 7 days.
-  const REFRESH_HOURS = 3, RETRY_MINUTES = 30, DAYS = 7;
+  // Items of the last DAYS days come first; a source with none shows its latest item of the last LOOKBACK days.
+  const REFRESH_HOURS = 3, RETRY_MINUTES = 30, DAYS = 7, LOOKBACK = 90;
   const API = "https://api.github.com";
   const CACHE_KEY = "ai-math-github";
   // Maths or Lean repositories: these words in the name, description or topics ("\blean" also takes leanprover and lean4).
@@ -78,7 +81,7 @@
   const sources = Object.entries(config?.sources || {});
   const sourceOf = {};
   sources.forEach(([name, s]) => (s.orgs || []).forEach(org => { sourceOf[org.toLowerCase()] = name; }));
-  const since = () => Date.now() - DAYS * 864e5;
+  const since = (days = DAYS) => Date.now() - days * 864e5;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -96,7 +99,7 @@
 
   let data = null, error = "", loading = false;
   // The cache is fetched again when the settings or the format of its items (FORMAT) change.
-  const FORMAT = 5;
+  const FORMAT = 6;
   const settings = () => JSON.stringify([FORMAT, config?.sources, config?.minStars]);
   // Keys of earlier versions of this page.
   ["added", "removed", "tab", "seen"].forEach(k => localStorage.removeItem(CACHE_KEY + "-" + k));
@@ -111,14 +114,14 @@
   async function loadRepos() {
     const orgs = Object.keys(sourceOf);
     if (!orgs.length) return [];
-    const q = `${orgs.map(o => "org:" + o).join(" ")} created:>=${daysAgo(DAYS)} stars:>=${config.minStars ?? 100}`;
+    const q = `${orgs.map(o => "org:" + o).join(" ")} created:>=${daysAgo(LOOKBACK)} stars:>=${config.minStars ?? 100}`;
     const { items } = await get(`${API}/search/repositories?q=${encodeURIComponent(q)}&per_page=100&sort=stars&order=desc`);
     return items.filter(r => MATHS.test([r.full_name, r.description, ...(r.topics || [])].join(" ")))
       .map(r => ({ title: r.name, url: r.html_url, tip: `${r.full_name}: ${r.description || ""}`, date: r.created_at,
         source: sourceOf[r.owner.login.toLowerCase()], sub: `${r.owner.login} · ★ ${stars(r.stargazers_count)}` }));
   }
 
-  // Announcements: a "## Month D, YYYY" section of the last 7 days, with the papers it adds: those it links
+  // Announcements: a "## Month D, YYYY" section, with the papers it adds: those it links
   // whose folder is dated up to 3 days before it (older papers it only mentions are left out), or else the
   // results it names in italics. Only sections with a "New Results" heading count; fixes are routine.
   // A file whose layout no longer fits (no dated sections, or no results in any of them) is reported, not skipped.
@@ -143,20 +146,22 @@
     });
     if (!sections.some(s => s.dated)) throw new Error("no \"## Month D, YYYY\" sections, the layout has changed");
     if (!sections.some(s => s.item?.title !== "0 new papers")) throw new Error("no results in any \"New Results\" section, the layout has changed");
-    return sections.map(s => s.item).filter(i => i && new Date(i.date) >= since() - 864e5);
+    return sections.map(s => s.item).filter(i => i && new Date(i.date) >= since(LOOKBACK));
   }
 
   // Projects: a repository whose README lists one project per table row ("| [`folder/`](folder/) | statement | ...").
-  // A row added to the README in the last 7 days is a new project, dated by that commit.
+  // A row added to the README is a new project, dated by that commit.
   async function loadProjects(source, spec) {
     const [owner, repo, branch] = spec.split("/");
     const readme = await get(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/README.md`, "text");
     const ROW = /^\| \[`?([^`\]]+?)\/?`?\]\([^)]*\) \| (.+?) \|/gm;
     const rows = new Map([...readme.matchAll(ROW)].map(([, folder, statement]) => [folder, statement]));
     if (!rows.size) throw new Error("no project table in the README, the layout has changed");
-    const commits = await get(`${API}/repos/${owner}/${repo}/commits?path=README.md&sha=${branch}&since=${new Date(since()).toISOString()}&per_page=10`);
+    const commits = await get(`${API}/repos/${owner}/${repo}/commits?path=README.md&sha=${branch}&since=${new Date(since(LOOKBACK)).toISOString()}&per_page=10`);
     const added = new Map();
-    for (const c of commits.filter(c => c.parents?.length === 1).reverse()) {
+    // Newest first; once a commit older than DAYS has given a project, older ones are not needed (one request each).
+    for (const c of commits.filter(c => c.parents?.length === 1)) {
+      if (added.size && new Date(c.commit.committer.date) < since()) break;
       const patch = (await get(c.url)).files?.find(f => f.filename === "README.md")?.patch || "";
       const folders = sign => new Set([...patch.matchAll(new RegExp(`^\\${sign}\\| \\[\`?([^\`\\]]+?)\\/?\`?\\]`, "gm"))].map(m => m[1]));
       const removed = folders("-");
@@ -180,17 +185,22 @@
   }
 
   function render() {
-    // Items older than 7 days drop off between refreshes.
-    const items = data?.items?.filter(i => new Date(i.date) >= since() - (i.papers ? 864e5 : 0));
-    $("list").innerHTML = !items ? "" : !items.length ? '<li class="empty">Nothing big this week</li>' : items.map(i => {
+    // This week's items (an announcement counts from the day before its date, as its papers are dated a day earlier),
+    // then, under "Earlier", the latest item of each source with nothing this week, so every source shows.
+    const all = data?.items || [], recent = all.filter(i => new Date(i.date) >= since() - (i.papers ? 864e5 : 0));
+    const earlier = sources.map(([name]) => recent.some(i => i.source === name) ? null : all.find(i => i.source === name)).filter(Boolean);
+    const row = i => {
       const open = expanded.has(i.url), papers = i.papers?.length;
       return `<li class="${papers && open ? "with-papers" : ""}"><span class="avatar" title="${esc(i.source)}">${esc((i.source || "?")[0])}</span>` +
         `<div class="text"><a class="headline" href="${esc(i.url)}" title="${esc(i.tip)}">${esc(i.title)}</a>` +
         `<span class="supporting">${esc(i.sub)} · ${ago(i.date)}</span>` +
         (papers && open ? `<ul class="papers">${i.papers.map(p => `<li title="${esc(p.title)}">${p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title)}</li>`).join("")}</ul>` : "") +
         `</div>${papers ? `<button type="button" class="icon" data-expand="${esc(i.url)}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the papers">${EXPAND}</button>` : ""}</li>`;
-    }).join("");
-    $("heading").title = `New papers, projects and maths or Lean repositories from ${sources.map(([n]) => n).join(", ")} in the last ${DAYS} days, newest first`;
+    };
+    $("list").innerHTML = !data ? "" :
+      (recent.length ? recent.map(row).join("") : '<li class="empty">Nothing big this week</li>') +
+      (earlier.length ? '<li class="subheader">Earlier</li>' + earlier.map(row).join("") : "");
+    $("heading").title = `New papers, projects and maths or Lean repositories from ${sources.map(([n]) => n).join(", ")} in the last ${DAYS} days, newest first; under Earlier, the latest item of each other source`;
     const problem = configError || error;
     $("status").className = problem ? "error" : "";
     $("status").textContent = problem ? "⚠ " + problem : data ? `Updated ${clock(data.time)}` : loading ? "" : "No data yet";
