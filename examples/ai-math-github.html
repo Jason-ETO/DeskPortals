@@ -31,6 +31,8 @@
   li a { color: var(--primary); text-decoration: none; overflow-wrap: anywhere; }
   li a:hover { text-decoration: underline; }
   li p { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  li ul { padding: 2px 0 0 12px; }
+  li li { padding: 0; border: 0; font-size: 12px; line-height: 16px; }
   .empty { padding: 8px; }
   footer { padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .error { color: var(--error); }
@@ -45,8 +47,8 @@
   <footer id="status" class="label">Loading...</footer>
 <script src="ai-math-github.config.js"></script>
 <script>
-  // Data comes from GitHub's REST API without a token (it sends CORS headers). One refresh is one search;
-  // GitHub allows 10 searches a minute per IP address.
+  // Data comes from GitHub's REST API without a token (it sends CORS headers) and raw.githubusercontent.com.
+  // One refresh is one search (GitHub allows 10 a minute per IP address) and one file per announcements file.
   const REFRESH_HOURS = 3, RETRY_MINUTES = 30, DAYS = 7;
   const API = "https://api.github.com";
   const CACHE_KEY = "ai-math-github";
@@ -55,8 +57,10 @@
   // Sources and stars come from ai-math-github.config.js next to this page.
   const config = window.AI_MATH_GITHUB;
   const configError = config?.sources ? "" : "ai-math-github.config.js not found";
+  const sources = Object.entries(config?.sources || {});
   const sourceOf = {};
-  Object.entries(config?.sources || {}).forEach(([name, orgs]) => orgs.forEach(org => { sourceOf[org.toLowerCase()] = name; }));
+  sources.forEach(([name, s]) => (s.orgs || []).forEach(org => { sourceOf[org.toLowerCase()] = name; }));
+  const since = () => Date.now() - DAYS * 864e5;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -70,27 +74,68 @@
   }
 
   let data = null, error = "", loading = false;
-  // The cache is fetched again when the settings change.
-  const settings = () => JSON.stringify([config?.sources, config?.minStars]);
+  // The cache is fetched again when the settings or the format of its items (FORMAT) change.
+  const FORMAT = 2;
+  const settings = () => JSON.stringify([FORMAT, config?.sources, config?.minStars]);
+  // Keys of earlier versions of this page.
+  ["added", "removed", "tab", "seen"].forEach(k => localStorage.removeItem(CACHE_KEY + "-" + k));
 
-  async function load() {
-    const orgs = Object.keys(sourceOf).map(org => "org:" + org).join(" ");
-    const q = `${orgs} created:>=${daysAgo(DAYS)} stars:>=${config.minStars ?? 100}`;
-    const response = await fetch(`${API}/search/repositories?q=${encodeURIComponent(q)}&per_page=100&sort=stars&order=desc`,
-      { headers: { Accept: "application/vnd.github+json" } });
+  async function get(url, type = "json") {
+    const response = await fetch(url, url.startsWith(API) ? { headers: { Accept: "application/vnd.github+json" } } : {});
     if (!response.ok) throw new Error(response.headers.get("x-ratelimit-remaining") === "0" ? "rate limit, try later" : "HTTP " + response.status);
-    return (await response.json()).items
-      .filter(r => MATHS.test([r.full_name, r.description, ...(r.topics || [])].join(" ")))
-      .map(r => ({ title: r.full_name, url: r.html_url, text: r.description, created: r.created_at,
-        meta: `${sourceOf[r.owner.login.toLowerCase()] || r.owner.login} · ★ ${r.stargazers_count} · created ${ago(r.created_at)}` }));
+    return response[type]();
+  }
+
+  // New repositories: maths or Lean ones in the sources' organisations.
+  async function loadRepos() {
+    const orgs = Object.keys(sourceOf);
+    if (!orgs.length) return [];
+    const q = `${orgs.map(o => "org:" + o).join(" ")} created:>=${daysAgo(DAYS)} stars:>=${config.minStars ?? 100}`;
+    const { items } = await get(`${API}/search/repositories?q=${encodeURIComponent(q)}&per_page=100&sort=stars&order=desc`);
+    return items.filter(r => MATHS.test([r.full_name, r.description, ...(r.topics || [])].join(" ")))
+      .map(r => ({ title: r.full_name, url: r.html_url, text: r.description, date: r.created_at,
+        source: sourceOf[r.owner.login.toLowerCase()], meta: `★ ${r.stargazers_count} · new repository` }));
+  }
+
+  // Announcements: a "## Month D, YYYY" section of the last 7 days, with the papers it adds: those it links
+  // whose folder is dated up to 3 days before it (older papers it only mentions are left out), or else the
+  // results it names in italics. Only sections with a "New Results" heading count; fixes are routine.
+  async function loadAnnouncements(source, file) {
+    const [owner, repo, branch, ...path] = file.split("/");
+    const base = `https://github.com/${owner}/${repo}/blob/${branch}/`;
+    const md = await get(`https://raw.githubusercontent.com/${file}`, "text");
+    return md.split(/^## /m).slice(1).map(section => {
+      const heading = section.split("\n")[0].trim(), date = new Date(heading);
+      if (isNaN(date) || date < since() - 864e5 || !/new results/i.test(section)) return null;
+      const summary = section.split("\n").slice(1).find(l => /^[A-Za-z]/.test(l)) || "";
+      const papers = new Map();
+      for (const [, title, link] of section.matchAll(/\[([^\]]+)\]\(([^)\s]+\.pdf)\)/g)) {
+        const dated = new Date(link.match(/-([A-Z][a-z]+-\d+-\d{4})\//)?.[1].replace(/-/g, " "));
+        if (dated <= date && dated >= date - 3 * 864e5) papers.set(link, { title, url: base + link });
+      }
+      if (!papers.size) for (const [, title] of section.matchAll(/^- \*([^*]+?)\.?\*/gm)) papers.set(title, { title });
+      return { source, title: `${owner}/${repo}: ${heading}`, url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
+        text: summary.split(/(?<=\.) /)[0], date: date.toISOString(), meta: `${papers.size} new result${papers.size === 1 ? "" : "s"}`, papers: [...papers.values()] };
+    }).filter(Boolean);
+  }
+
+  // One source that fails (rate limit, file moved) does not hide the others, but is reported.
+  async function load() {
+    const jobs = [["repositories", loadRepos()]];
+    sources.forEach(([name, s]) => (s.announcements || []).forEach(f => jobs.push([f, loadAnnouncements(name, f)])));
+    const failed = [], lists = await Promise.all(jobs.map(([name, job]) => job.catch(e => { failed.push(`${name}: ${e.message}`); return null; })));
+    if (lists.every(l => l === null)) throw new Error(failed.join("; "));
+    return { items: lists.filter(Boolean).flat().sort((a, b) => b.date.localeCompare(a.date)), failed };
   }
 
   function render() {
     // Items older than 7 days drop off between refreshes.
-    const items = data?.items?.filter(i => Date.now() - new Date(i.created) < DAYS * 864e5);
+    const items = data?.items?.filter(i => new Date(i.date) >= since() - (i.papers ? 864e5 : 0));
     $("list").innerHTML = !items ? "" : !items.length ? '<li class="empty label">Nothing big this week.</li>' : items.map(i =>
-      `<li><a href="${esc(i.url)}">${esc(i.title)}</a>${i.text ? `<p class="label">${esc(i.text)}</p>` : ""}<div class="label">${esc(i.meta)}</div></li>`).join("");
-    $("heading").title = `Maths and Lean repositories from ${Object.keys(config?.sources || {}).join(", ")}, created in the last ${DAYS} days, most stars first`;
+      `<li><a href="${esc(i.url)}">${esc(i.title)}</a>${i.text ? `<p class="label">${esc(i.text)}</p>` : ""}` +
+      `${i.papers?.length ? `<ul>${i.papers.map(p => `<li>${p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title)}</li>`).join("")}</ul>` : ""}` +
+      `<div class="label">${esc([i.source, i.meta, ago(i.date)].filter(Boolean).join(" · "))}</div></li>`).join("");
+    $("heading").title = `Announcements with their new papers, and new maths or Lean repositories, from ${sources.map(([n]) => n).join(", ")} in the last ${DAYS} days, newest first`;
     const problem = configError || error;
     $("status").className = "label" + (problem ? " error" : "");
     $("status").textContent = (loading ? "Refreshing... " : "") + (problem ? "⚠ " + problem + ". " : "") +
@@ -104,7 +149,9 @@
     const time = Date.now();
     // A failed refresh keeps the last list, and the next try comes sooner.
     try {
-      data = { time, next: time + REFRESH_HOURS * 36e5, settings: settings(), items: await load() };
+      const { items, failed } = await load();
+      error = failed.join("; ");
+      data = { time, next: time + (failed.length ? RETRY_MINUTES * 6e4 : REFRESH_HOURS * 36e5), settings: settings(), items };
     } catch (e) {
       error = e.message;
       data = data && { ...data, next: time + RETRY_MINUTES * 6e4 };
