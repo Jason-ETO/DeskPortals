@@ -48,7 +48,8 @@
 <script src="ai-math-github.config.js"></script>
 <script>
   // Data comes from GitHub's REST API without a token (it sends CORS headers) and raw.githubusercontent.com.
-  // One refresh is one search (GitHub allows 10 a minute per IP address) and one file per announcements file.
+  // One refresh is one search (GitHub allows 10 a minute per IP address), one raw file per announcements file,
+  // and per projects repository its README plus one request and one per README change of the last 7 days.
   const REFRESH_HOURS = 3, RETRY_MINUTES = 30, DAYS = 7;
   const API = "https://api.github.com";
   const CACHE_KEY = "ai-math-github";
@@ -75,7 +76,7 @@
 
   let data = null, error = "", loading = false;
   // The cache is fetched again when the settings or the format of its items (FORMAT) change.
-  const FORMAT = 2;
+  const FORMAT = 3;
   const settings = () => JSON.stringify([FORMAT, config?.sources, config?.minStars]);
   // Keys of earlier versions of this page.
   ["added", "removed", "tab", "seen"].forEach(k => localStorage.removeItem(CACHE_KEY + "-" + k));
@@ -100,13 +101,14 @@
   // Announcements: a "## Month D, YYYY" section of the last 7 days, with the papers it adds: those it links
   // whose folder is dated up to 3 days before it (older papers it only mentions are left out), or else the
   // results it names in italics. Only sections with a "New Results" heading count; fixes are routine.
+  // A file whose layout no longer fits (no dated sections, or no results in any of them) is reported, not skipped.
   async function loadAnnouncements(source, file) {
     const [owner, repo, branch, ...path] = file.split("/");
     const base = `https://github.com/${owner}/${repo}/blob/${branch}/`;
     const md = await get(`https://raw.githubusercontent.com/${file}`, "text");
-    return md.split(/^## /m).slice(1).map(section => {
+    const sections = md.split(/^## /m).slice(1).map(section => {
       const heading = section.split("\n")[0].trim(), date = new Date(heading);
-      if (isNaN(date) || date < since() - 864e5 || !/new results/i.test(section)) return null;
+      if (isNaN(date) || !/new results/i.test(section)) return { dated: !isNaN(date) };
       const summary = section.split("\n").slice(1).find(l => /^[A-Za-z]/.test(l)) || "";
       const papers = new Map();
       for (const [, title, link] of section.matchAll(/\[([^\]]+)\]\(([^)\s]+\.pdf)\)/g)) {
@@ -114,15 +116,42 @@
         if (dated <= date && dated >= date - 3 * 864e5) papers.set(link, { title, url: base + link });
       }
       if (!papers.size) for (const [, title] of section.matchAll(/^- \*([^*]+?)\.?\*/gm)) papers.set(title, { title });
-      return { source, title: `${owner}/${repo}: ${heading}`, url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
-        text: summary.split(/(?<=\.) /)[0], date: date.toISOString(), meta: `${papers.size} new result${papers.size === 1 ? "" : "s"}`, papers: [...papers.values()] };
-    }).filter(Boolean);
+      return { dated: true, item: { source, title: `${owner}/${repo}: ${heading}`, url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
+        text: summary.split(/(?<=\.) /)[0], date: date.toISOString(), meta: `${papers.size} new result${papers.size === 1 ? "" : "s"}`, papers: [...papers.values()] } };
+    });
+    if (!sections.some(s => s.dated)) throw new Error("no \"## Month D, YYYY\" sections, the layout has changed");
+    if (!sections.some(s => s.item?.papers.length)) throw new Error("no results in any \"New Results\" section, the layout has changed");
+    return sections.map(s => s.item).filter(i => i && new Date(i.date) >= since() - 864e5);
   }
 
-  // One source that fails (rate limit, file moved) does not hide the others, but is reported.
+  // Projects: a repository whose README lists one project per table row ("| [`folder/`](folder/) | statement | ...").
+  // A row added to the README in the last 7 days is a new project, dated by that commit.
+  async function loadProjects(source, spec) {
+    const [owner, repo, branch] = spec.split("/");
+    const readme = await get(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/README.md`, "text");
+    const ROW = /^\| \[`?([^`\]]+?)\/?`?\]\([^)]*\) \| (.+?) \|/gm;
+    const rows = new Map([...readme.matchAll(ROW)].map(([, folder, statement]) => [folder, statement]));
+    if (!rows.size) throw new Error("no project table in the README, the layout has changed");
+    const commits = await get(`${API}/repos/${owner}/${repo}/commits?path=README.md&sha=${branch}&since=${new Date(since()).toISOString()}&per_page=10`);
+    const added = new Map();
+    for (const c of commits.filter(c => c.parents?.length === 1).reverse()) {
+      const patch = (await get(c.url)).files?.find(f => f.filename === "README.md")?.patch || "";
+      const folders = sign => new Set([...patch.matchAll(new RegExp(`^\\${sign}\\| \\[\`?([^\`\\]]+?)\\/?\`?\\]`, "gm"))].map(m => m[1]));
+      const removed = folders("-");
+      folders("+").forEach(f => { if (!removed.has(f) && !added.has(f)) added.set(f, c.commit.committer.date); });
+    }
+    const plain = s => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "");
+    return [...added].filter(([f]) => rows.has(f)).map(([f, date]) => ({ source, title: `${owner}/${repo}: ${f}`,
+      url: `https://github.com/${owner}/${repo}/tree/${branch}/${f}`, text: plain(rows.get(f)), date, meta: "new project" }));
+  }
+
+  // One source that fails (rate limit, file moved, layout changed) does not hide the others, but is reported.
   async function load() {
     const jobs = [["repositories", loadRepos()]];
-    sources.forEach(([name, s]) => (s.announcements || []).forEach(f => jobs.push([f, loadAnnouncements(name, f)])));
+    sources.forEach(([name, s]) => {
+      (s.announcements || []).forEach(f => jobs.push([f.split("/").slice(0, 2).join("/"), loadAnnouncements(name, f)]));
+      (s.projects || []).forEach(p => jobs.push([p.split("/").slice(0, 2).join("/"), loadProjects(name, p)]));
+    });
     const failed = [], lists = await Promise.all(jobs.map(([name, job]) => job.catch(e => { failed.push(`${name}: ${e.message}`); return null; })));
     if (lists.every(l => l === null)) throw new Error(failed.join("; "));
     return { items: lists.filter(Boolean).flat().sort((a, b) => b.date.localeCompare(a.date)), failed };
