@@ -5,46 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI maths on GitHub</title>
 <style>
-  /* Material 3 baseline color roles, as in aud-cny.html */
+  /* Material 3 baseline color roles and type scale */
   :root {
     color-scheme: light dark;
-    --surface: #fef7ff; --on-surface: #1d1b20; --on-variant: #49454f;
-    --outline: #79747e; --outline-variant: #cac4d0; --primary: #6750a4; --error: #b3261e;
+    --surface: #fef7ff; --surface-container: #f3edf7; --on-surface: #1d1b20; --on-surface-variant: #49454f;
+    --outline-variant: #cac4d0; --primary: #6750a4; --primary-container: #eaddff; --on-primary-container: #21005d;
+    --error: #b3261e;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --surface: #141218; --on-surface: #e6e0e9; --on-variant: #cac4d0;
-      --outline: #938f99; --outline-variant: #49454f; --primary: #d0bcff; --error: #f2b8b5;
+      --surface: #141218; --surface-container: #211f26; --on-surface: #e6e0e9; --on-surface-variant: #cac4d0;
+      --outline-variant: #49454f; --primary: #d0bcff; --primary-container: #4f378b; --on-primary-container: #eaddff;
+      --error: #f2b8b5;
     }
   }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; }
-  body { background: var(--surface); color: var(--on-surface); font: 14px/20px Roboto, "Segoe UI", sans-serif; padding: 4px; display: flex; flex-direction: column; gap: 4px; }
-  .label { color: var(--on-variant); font-size: 12px; line-height: 16px; }
-  header { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
-  header h1 { flex: 1; font: 500 14px/20px Roboto, "Segoe UI", sans-serif; }
-  #refresh { width: 28px; height: 26px; flex: none; font: 16px/1 "Segoe UI Symbol", sans-serif; color: var(--on-surface); background: transparent; border: 1px solid var(--outline); border-radius: 13px; cursor: pointer; }
-  #refresh:disabled { opacity: .5; cursor: default; }
-  main { flex: 1; min-height: 40px; overflow-y: auto; }
+  body { background: var(--surface); color: var(--on-surface); font: 14px/20px Roboto, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+  /* Small top app bar */
+  header { display: flex; align-items: center; height: 48px; padding: 0 4px 0 16px; flex: none; }
+  header h1 { flex: 1; font: 400 18px/24px Roboto, "Segoe UI", sans-serif; }
+  /* Standard icon button */
+  .icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 20px; background: transparent; color: var(--on-surface-variant); cursor: pointer; padding: 0; }
+  .icon:hover { background: color-mix(in srgb, var(--on-surface-variant) 8%, transparent); }
+  .icon svg { width: 24px; height: 24px; fill: currentColor; transition: transform .2s; }
+  .icon:disabled { cursor: default; }
+  .icon:disabled svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .icon[aria-expanded="true"] svg { transform: rotate(180deg); }
+  main { flex: 1; min-height: 40px; overflow-y: auto; padding: 0 8px; }
+  /* One-line list items with a leading avatar, in a container card */
   ul { list-style: none; padding: 0; }
-  li { padding: 4px 8px; border-bottom: 1px solid var(--outline-variant); }
-  li a { color: var(--primary); text-decoration: none; overflow-wrap: anywhere; }
-  li a:hover { text-decoration: underline; }
-  li p { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  li ul { padding: 2px 0 0 12px; }
-  li li { padding: 0; border: 0; font-size: 12px; line-height: 16px; }
-  .empty { padding: 8px; }
-  footer { padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .error { color: var(--error); }
+  #list { background: var(--surface-container); border-radius: 12px; overflow: hidden; }
+  #list > li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px 8px 12px; }
+  #list > li + li { border-top: 1px solid var(--outline-variant); }
+  .avatar { width: 32px; height: 32px; flex: none; border-radius: 16px; display: grid; place-items: center; background: var(--primary-container); color: var(--on-primary-container); font: 500 14px/1 Roboto, "Segoe UI", sans-serif; }
+  .text { flex: 1; min-width: 0; }
+  .headline, .supporting, .papers li { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .headline { color: var(--on-surface); font-weight: 500; text-decoration: none; }
+  .headline:hover, .papers a:hover { text-decoration: underline; }
+  .supporting { color: var(--on-surface-variant); font-size: 12px; line-height: 16px; }
+  .papers { padding-top: 4px; }
+  .papers li { font-size: 12px; line-height: 20px; }
+  .papers a { color: var(--primary); text-decoration: none; }
+  #list > li.with-papers { align-items: flex-start; }
+  #list > li.with-papers .avatar, #list > li.with-papers .icon { margin-top: 4px; }
+  #list > li.empty { justify-content: center; color: var(--on-surface-variant); }
+  footer { padding: 4px 16px 6px; flex: none; color: var(--on-surface-variant); font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer.error { color: var(--error); }
 </style>
 </head>
 <body>
   <header>
-    <h1 id="heading">Big news, last 7 days</h1>
-    <button type="button" id="refresh" title="Refresh now" aria-label="Refresh now">&#10227;</button>
+    <h1 id="heading">AI maths</h1>
+    <button type="button" class="icon" id="refresh" title="Refresh now" aria-label="Refresh now"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
   </header>
   <main><ul id="list"></ul></main>
-  <footer id="status" class="label">Loading...</footer>
+  <footer id="status">Loading...</footer>
 <script src="ai-math-github.config.js"></script>
 <script>
   // Data comes from GitHub's REST API without a token (it sends CORS headers) and raw.githubusercontent.com.
@@ -69,14 +86,17 @@
   const clock = t => new Date(t).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
   function ago(iso) {
     const minutes = (Date.now() - new Date(iso)) / 6e4;
-    if (minutes < 60) return Math.max(1, Math.round(minutes)) + " min ago";
-    if (minutes < 1440) return Math.round(minutes / 60) + " h ago";
-    return Math.round(minutes / 1440) + " d ago";
+    if (minutes < 60) return Math.max(1, Math.round(minutes)) + " min";
+    if (minutes < 1440) return Math.round(minutes / 60) + " h";
+    return Math.round(minutes / 1440) + " d";
   }
+  const stars = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+  const EXPAND = '<svg viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
+  const expanded = new Set();
 
   let data = null, error = "", loading = false;
   // The cache is fetched again when the settings or the format of its items (FORMAT) change.
-  const FORMAT = 3;
+  const FORMAT = 5;
   const settings = () => JSON.stringify([FORMAT, config?.sources, config?.minStars]);
   // Keys of earlier versions of this page.
   ["added", "removed", "tab", "seen"].forEach(k => localStorage.removeItem(CACHE_KEY + "-" + k));
@@ -94,8 +114,8 @@
     const q = `${orgs.map(o => "org:" + o).join(" ")} created:>=${daysAgo(DAYS)} stars:>=${config.minStars ?? 100}`;
     const { items } = await get(`${API}/search/repositories?q=${encodeURIComponent(q)}&per_page=100&sort=stars&order=desc`);
     return items.filter(r => MATHS.test([r.full_name, r.description, ...(r.topics || [])].join(" ")))
-      .map(r => ({ title: r.full_name, url: r.html_url, text: r.description, date: r.created_at,
-        source: sourceOf[r.owner.login.toLowerCase()], meta: `★ ${r.stargazers_count} · new repository` }));
+      .map(r => ({ title: r.name, url: r.html_url, tip: `${r.full_name}: ${r.description || ""}`, date: r.created_at,
+        source: sourceOf[r.owner.login.toLowerCase()], sub: `${r.owner.login} · ★ ${stars(r.stargazers_count)}` }));
   }
 
   // Announcements: a "## Month D, YYYY" section of the last 7 days, with the papers it adds: those it links
@@ -116,11 +136,13 @@
         if (dated <= date && dated >= date - 3 * 864e5) papers.set(link, { title, url: base + link });
       }
       if (!papers.size) for (const [, title] of section.matchAll(/^- \*([^*]+?)\.?\*/gm)) papers.set(title, { title });
-      return { dated: true, item: { source, title: `${owner}/${repo}: ${heading}`, url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
-        text: summary.split(/(?<=\.) /)[0], date: date.toISOString(), meta: `${papers.size} new result${papers.size === 1 ? "" : "s"}`, papers: [...papers.values()] } };
+      const list = [...papers.values()];
+      return { dated: true, item: { source, title: list.length === 1 ? list[0].title : `${list.length} new papers`,
+        url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
+        tip: `${owner}/${repo}, ${heading}: ${summary}`, date: date.toISOString(), sub: `${owner}/${repo}`, papers: list.length > 1 ? list : [] } };
     });
     if (!sections.some(s => s.dated)) throw new Error("no \"## Month D, YYYY\" sections, the layout has changed");
-    if (!sections.some(s => s.item?.papers.length)) throw new Error("no results in any \"New Results\" section, the layout has changed");
+    if (!sections.some(s => s.item?.title !== "0 new papers")) throw new Error("no results in any \"New Results\" section, the layout has changed");
     return sections.map(s => s.item).filter(i => i && new Date(i.date) >= since() - 864e5);
   }
 
@@ -141,8 +163,8 @@
       folders("+").forEach(f => { if (!removed.has(f) && !added.has(f)) added.set(f, c.commit.committer.date); });
     }
     const plain = s => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "");
-    return [...added].filter(([f]) => rows.has(f)).map(([f, date]) => ({ source, title: `${owner}/${repo}: ${f}`,
-      url: `https://github.com/${owner}/${repo}/tree/${branch}/${f}`, text: plain(rows.get(f)), date, meta: "new project" }));
+    return [...added].filter(([f]) => rows.has(f)).map(([f, date]) => ({ source, title: f,
+      url: `https://github.com/${owner}/${repo}/tree/${branch}/${f}`, tip: plain(rows.get(f)), date, sub: `${owner}/${repo}` }));
   }
 
   // One source that fails (rate limit, file moved, layout changed) does not hide the others, but is reported.
@@ -160,16 +182,19 @@
   function render() {
     // Items older than 7 days drop off between refreshes.
     const items = data?.items?.filter(i => new Date(i.date) >= since() - (i.papers ? 864e5 : 0));
-    $("list").innerHTML = !items ? "" : !items.length ? '<li class="empty label">Nothing big this week.</li>' : items.map(i =>
-      `<li><a href="${esc(i.url)}">${esc(i.title)}</a>${i.text ? `<p class="label">${esc(i.text)}</p>` : ""}` +
-      `${i.papers?.length ? `<ul>${i.papers.map(p => `<li>${p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title)}</li>`).join("")}</ul>` : ""}` +
-      `<div class="label">${esc([i.source, i.meta, ago(i.date)].filter(Boolean).join(" · "))}</div></li>`).join("");
-    $("heading").title = `Announcements with their new papers, and new maths or Lean repositories, from ${sources.map(([n]) => n).join(", ")} in the last ${DAYS} days, newest first`;
+    $("list").innerHTML = !items ? "" : !items.length ? '<li class="empty">Nothing big this week</li>' : items.map(i => {
+      const open = expanded.has(i.url), papers = i.papers?.length;
+      return `<li class="${papers && open ? "with-papers" : ""}"><span class="avatar" title="${esc(i.source)}">${esc((i.source || "?")[0])}</span>` +
+        `<div class="text"><a class="headline" href="${esc(i.url)}" title="${esc(i.tip)}">${esc(i.title)}</a>` +
+        `<span class="supporting">${esc(i.sub)} · ${ago(i.date)}</span>` +
+        (papers && open ? `<ul class="papers">${i.papers.map(p => `<li title="${esc(p.title)}">${p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title)}</li>`).join("")}</ul>` : "") +
+        `</div>${papers ? `<button type="button" class="icon" data-expand="${esc(i.url)}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the papers">${EXPAND}</button>` : ""}</li>`;
+    }).join("");
+    $("heading").title = `New papers, projects and maths or Lean repositories from ${sources.map(([n]) => n).join(", ")} in the last ${DAYS} days, newest first`;
     const problem = configError || error;
-    $("status").className = "label" + (problem ? " error" : "");
-    $("status").textContent = (loading ? "Refreshing... " : "") + (problem ? "⚠ " + problem + ". " : "") +
-      (data ? `Updated ${clock(data.time)}, next ${clock(data.next)}` : loading ? "" : "No data yet");
-    $("status").title = $("status").textContent;
+    $("status").className = problem ? "error" : "";
+    $("status").textContent = problem ? "⚠ " + problem : data ? `Updated ${clock(data.time)}` : loading ? "" : "No data yet";
+    $("status").title = problem || (data ? `Updated ${clock(data.time)}, next refresh ${clock(data.next)}` : "");
   }
 
   async function refresh() {
@@ -194,6 +219,12 @@
   const due = () => !data?.next || Date.now() >= data.next || data.settings !== settings();
   if (data?.settings !== settings()) data = null;
   $("refresh").addEventListener("click", refresh);
+  $("list").addEventListener("click", event => {
+    const url = event.target.closest("[data-expand]")?.dataset.expand;
+    if (!url) return;
+    if (!expanded.delete(url)) expanded.add(url);
+    render();
+  });
   render();
   if (due()) refresh();
   // Check every 10 minutes, so a refresh missed while the PC slept or the frame was minimized runs soon after.
