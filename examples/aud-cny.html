@@ -112,17 +112,14 @@
 
     const width = $("plot").clientWidth, height = $("plot").clientHeight;
     const left = 2, right = width - 2, top = 18, bottom = height - 16;
-    // fit the y range to the data (at least 0.01 tall, so it holds a tick)
+    // fit the y range to the data (at least 0.001 tall, so it holds a tick)
     const highest = Math.max(...values), lowest = Math.min(...values);
-    const half = Math.max((highest - lowest) * 0.6, 0.005), middle = (highest + lowest) / 2;
+    const half = Math.max((highest - lowest) * 0.6, 0.0005), middle = (highest + lowest) / 2;
     const min = middle - half, max = middle + half;
-    // y ticks on round steps of at least 0.01, so no two 2-decimal labels repeat
-    const maxTicks = Math.max(1, Math.min(4, Math.floor((height - 34) / 30)));
-    let unit = 0.01;
-    for (const factor of [2, 2.5, 2, 2, 2.5, 2, 2, 2.5, 2]) {
-      if (Math.floor(max / unit) - Math.ceil(min / unit) < maxTicks) break;
-      unit *= factor;
-    }
+    // y ticks on round steps (1, 2, 5 x 10^n) of at least 0.0001, about one per 22 px
+    const maxTicks = Math.max(2, Math.min(8, Math.floor((height - 34) / 22)));
+    let unit = 0.0001;
+    for (let k = 0; Math.floor(max / unit) - Math.ceil(min / unit) >= maxTicks; k++) unit *= k % 3 === 1 ? 2.5 : 2;
     const x = i => left + i / (shown.length - 1 || 1) * (right - left);
     const y = v => bottom - (v - min) / (max - min) * (bottom - top);
     scale = { x, y, left, right, top, bottom, width };
@@ -131,7 +128,7 @@
     for (let t = Math.ceil(min / unit); t <= Math.floor(max / unit); t++) {
       const v = t * unit;
       svg += line("grid", left, y(v), right, y(v));
-      labels += text(right, y(v) - 3, "end", v.toFixed(2));
+      labels += text(right, y(v) - 3, "end", v.toFixed(4));
     }
     // x ticks: the first hour of each day, kept at least 52 px apart (the market is closed at weekends, so no ticks there)
     let lastTick = -Infinity;
@@ -158,7 +155,7 @@
     $("hover").innerHTML = line("cross", px, top, px, bottom) + line("cross", left, py, right, py) +
       `<circle class="dot" cx="${px}" cy="${py}" r="5"/>`;
     const tip = $("tip");
-    tip.textContent = weekday(point.t) + " " + dayMonth(point.t) + " " + clock(point.t) + ": " + point.rate.toFixed(2);
+    tip.textContent = weekday(point.t) + " " + dayMonth(point.t) + " " + clock(point.t) + ": " + point.rate.toFixed(4);
     tip.style.display = "block";
     const tipX = px + 8 + tip.offsetWidth > width ? px - 8 - tip.offsetWidth : px + 8;
     tip.style.left = tipX + "px";
@@ -180,7 +177,7 @@
       rows = result.timestamp.map((t, k) => ({ t: t * 1000, rate: closes[k] })).filter(r => r.rate != null);
       const last = rows[rows.length - 1];
       rate = result.meta.regularMarketPrice || last.rate;
-      $("rate").textContent = rate.toFixed(2);
+      $("rate").textContent = rate.toFixed(4);
       draw();
       convert("aud");
       updated = "Updated " + dayMonth(last.t) + " " + clock(last.t);
