@@ -93,6 +93,7 @@ namespace DeskPortals
         private bool _isIngrid = true;
         private bool _grabbedOnLeft;
         private int _snapDistance = 8;
+        private bool _inSizeMove = false; // between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE: a move or resize by hand
         int _oriPosX, _oriPosY;
         private bool _isBlack = true;
         private bool _checkForChages = false;
@@ -321,8 +322,19 @@ namespace DeskPortals
                 _bringForwardForMove = true;
                 _grabbedOnLeft = Mouse.GetPosition(this).X < this.Width / 2;
             }
+            if (msg == 0x0231) // WM_ENTERSIZEMOVE
+            {
+                _inSizeMove = true;
+            }
+            if (msg == 0x0216) // WM_MOVING: snap to the edges of work areas and other frames
+            {
+                SnapToEdges(lParam, 0);
+                handled = true;
+                return 1;
+            }
             if (msg == 0x0232) // WM_EXITSIZEMOVE: a move or resize by the user ended
             {
+                _inSizeMove = false;
                 SyncSizeFromWindow();   // before AssignFromPosition, which records the location profile
                 MainWindow._controller.Monitors.AssignFromPosition(this);
                 if (WonRight != null) MainWindow._controller.Monitors.AssignFromPosition(WonRight);
@@ -369,6 +381,7 @@ namespace DeskPortals
                     handled = true;
                     return IntPtr.Zero;
                 }
+                SnapToEdges(lParam, edge);
                 Interop.RECT rect = (Interop.RECT)Marshal.PtrToStructure(lParam, typeof(Interop.RECT));
 
                 Instance.PosX = this.Left;
@@ -482,6 +495,47 @@ namespace DeskPortals
 
             return IntPtr.Zero;
         }
+
+        /// <summary>
+        /// Snaps the rect of a move (sizingEdge 0) or resize (WMSZ_* edge) by hand to the edges of every monitor's
+        /// work area and of the other visible frames. The rect is in the desktop window's client coordinates (the
+        /// frame is its child); snapping works in screen coordinates.
+        /// </summary>
+        private void SnapToEdges(IntPtr lParam, int sizingEdge)
+        {
+            var rect = Marshal.PtrToStructure<Interop.RECT>(lParam);
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            POINT origin = new POINT { X = 0, Y = 0 };
+            ScreenToClient(GetParent(hwnd), ref origin);
+
+            var targets = new List<Core.Monitors.Edges>();
+            foreach (var screen in Screen.AllScreens)
+            {
+                var area = screen.WorkingArea;
+                targets.Add(new Core.Monitors.Edges(area.Left, area.Top, area.Right, area.Bottom));
+            }
+            foreach (var other in MainWindow._controller._subWindows)
+            {
+                if (other == this || !other.IsVisible) continue;
+                Interop.GetWindowRect(new WindowInteropHelper(other).Handle, out Interop.RECT r);
+                targets.Add(new Core.Monitors.Edges(r.Left, r.Top, r.Right, r.Bottom));
+            }
+
+            var frame = new Core.Monitors.Edges(rect.Left - origin.X, rect.Top - origin.Y, rect.Right - origin.X, rect.Bottom - origin.Y);
+            var snapped = sizingEdge == 0
+                ? Core.Monitors.Snapping.Move(frame, targets, _snapDistance)
+                : Core.Monitors.Snapping.Resize(frame,
+                    left: sizingEdge is 1 or 4 or 7, top: sizingEdge is 3 or 4 or 5,
+                    right: sizingEdge is 2 or 5 or 8, bottom: sizingEdge is 6 or 7 or 8,
+                    targets, _snapDistance);
+
+            rect.Left = snapped.Left + origin.X;
+            rect.Top = snapped.Top + origin.Y;
+            rect.Right = snapped.Right + origin.X;
+            rect.Bottom = snapped.Bottom + origin.Y;
+            Marshal.StructureToPtr(rect, lParam, false);
+        }
+
         public void HandleWindowMove(bool initWindow)
         {
             if (_isTopmost)
@@ -768,8 +822,9 @@ namespace DeskPortals
 
 
 
+            // During a move or resize by hand WM_MOVING and WM_SIZING already snapped the frame.
             if ((initWindow && _isOnBottom) ||
-                (!_isIngrid && !_isOnBottom
+                (!_isIngrid && !_isOnBottom && !_inSizeMove
                     && (newWindowLeft != windowLeft || newWindowTop != windowTop || newWindowBottom != windowBottom && !_isLeftButtonDown)))
             {
                 POINT pt = new POINT { X = newWindowLeft, Y = newWindowTop };
