@@ -127,6 +127,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - .hta files (HTML Applications) show as HTML pages (WebView2 would download them; Browse lists them too). A local .hta page, and only that, gets the HTA bridge: a `window.ActiveXObject` stand-in with Scripting.FileSystemObject (FileExists, OpenTextFile for reading: ReadAll, Close), WScript.Shell Run (without waiting) and MSXML2.ServerXMLHTTP / XMLHTTP (no CORS limits, ServerXMLHTTP's User-Agent). Other ActiveX objects throw. This is the trust Windows gives a double-clicked .hta. Calls are synchronous on the UI thread, so a slow request briefly freezes all frames. Not mshta: the IE11 engine lacks modern JavaScript and CSS.
 
 - Web data without CORS (2026-12-07): HTML pages are not allowed to read other sites unless the site sends a CORS header. One exception, for hourly exchange rates: requests to `https://query1.finance.yahoo.com/v8/finance/chart/...` (and query2) are fetched by the app and answered with `Access-Control-Allow-Origin: *`. No other address (`HtmlSource.IsAllowedWebData`). A failed fetch gives the page a 502 and adds an error to state.json. Yahoo's feed is unofficial and may stop working. `examples/aud-cny.html` is the page that uses it.
+- GitHub data (2026-12-14): `examples/ai-math-github.html` shows AI maths progress on GitHub: new repositories with the topics theorem-proving, autoformalization or ai-for-math (last 14 days, most stars first), and commits (last 7 days) and releases of a list of watched Lean and AI prover repositories. GitHub's REST API sends CORS headers, so the page needs no app change and no token (60 requests an hour per IP; one refresh uses 17). It refreshes every 3 hours, keeps the lists in localStorage so a reload or restart does not fetch again, and after a failure keeps the last lists and tries again in 30 minutes.
 
 ## Removed
 
@@ -174,3 +175,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-07: HTML frames let pages read Yahoo Finance chart data (hourly AUD/CNY example page, `examples/aud-cny.html`).
 - 2026-12-07: Group by next to Sort by, with Explorer's groups and headers; frames take keys from their first click.
 - 2026-12-07: one pipeline from a pushed branch to the installed build, with a self-hosted runner on Jason's PC.
+- 2026-12-14: example HTML frame page for AI maths progress on GitHub (`examples/ai-math-github.html`).
