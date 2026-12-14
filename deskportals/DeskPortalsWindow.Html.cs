@@ -77,10 +77,17 @@ namespace DeskPortals
                 page.Settings.AreDefaultContextMenusEnabled = false;
                 page.Settings.AreDevToolsEnabled = false;
                 page.Settings.IsStatusBarEnabled = false;
-                // Links and pop-ups always open in the frame.
+                // Links and pop-ups open in the frame; a Ctrl+click on a web link (Chromium asks for a new tab) opens
+                // it in the default browser.
                 page.NewWindowRequested += (_, e) =>
                 {
                     e.Handled = true;
+                    if ((Interop.GetAsyncKeyState(0x11) & 0x8000) != 0 // VK_CONTROL
+                        && Uri.TryCreate(e.Uri, UriKind.Absolute, out var link) && (link.Scheme == Uri.UriSchemeHttp || link.Scheme == Uri.UriSchemeHttps))
+                    {
+                        OpenInBrowser(link);
+                        return;
+                    }
                     if (e.Uri.StartsWith("http", StringComparison.OrdinalIgnoreCase) || e.Uri.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
                     {
                         page.Navigate(e.Uri);
@@ -260,6 +267,18 @@ namespace DeskPortals
                     Debug.WriteLine($"Suspending the page failed: {ex.Message}");
                 }
             }, DispatcherPriority.Background);
+        }
+
+        private static void OpenInBrowser(Uri link)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller?.Errors.Add($"Opening {link} failed: {ex.Message}");
+            }
         }
 
         /// <summary>Title-bar double-click: a local page shows in Explorer, a web page opens in the default browser.</summary>
