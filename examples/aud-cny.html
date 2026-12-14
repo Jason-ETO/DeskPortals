@@ -128,7 +128,7 @@
     for (let t = Math.ceil(min / unit); t <= Math.floor(max / unit); t++) {
       const v = t * unit;
       svg += line("grid", left, y(v), right, y(v));
-      labels += text(right, y(v) - 3, "end", v.toFixed(4));
+      labels += text(left + 3, y(v) - 3, "start", v.toFixed(4));
     }
     // x ticks: the first hour of each day, kept at least 52 px apart (the market is closed at weekends, so no ticks there)
     let lastTick = -Infinity;
