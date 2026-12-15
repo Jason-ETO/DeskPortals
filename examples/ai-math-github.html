@@ -105,7 +105,7 @@
 
   let data = null, error = "", loading = false;
   // The cache is fetched again when the settings or the format of its items (FORMAT) change.
-  const FORMAT = 6;
+  const FORMAT = 7;
   const settings = () => JSON.stringify([FORMAT, config?.sources, config?.minStars]);
   // Keys of earlier versions of this page.
   ["added", "removed", "tab", "seen"].forEach(k => localStorage.removeItem(CACHE_KEY + "-" + k));
@@ -127,32 +127,60 @@
         source: sourceOf[r.owner.login.toLowerCase()], sub: `${r.owner.login} · ★ ${stars(r.stargazers_count)}` }));
   }
 
-  // Announcements: a "## Month D, YYYY" section, with the papers it adds: those it links
-  // whose folder is dated up to 3 days before it (older papers it only mentions are left out), or else the
-  // results it names in italics. Only sections with a "New Results" heading count; fixes are routine.
+  // Announcements: a "## Month D, YYYY" section. Only sections with a "New Results" heading count; fixes are routine.
+  // A section's papers are those it links whose folder is dated up to 3 days before it (older papers it only mentions
+  // are left out; in a group, so are papers only its description links). Each group of papers (a paragraph that starts with an italic name, such as "*Diophantine problems*")
+  // is its own item, named by the group, with its papers' titles as the About, so a paper such as "The abc conjecture"
+  // shows without opening the list. A section without such groups is one item; its papers are the links, or else the
+  // results it names in italics.
   // A file whose layout no longer fits (no dated sections, or no results in any of them) is reported, not skipped.
   async function loadAnnouncements(source, file) {
     const [owner, repo, branch, ...path] = file.split("/");
     const base = `https://github.com/${owner}/${repo}/blob/${branch}/`;
     const md = await get(`https://raw.githubusercontent.com/${file}`, "text");
+    const plain = text => text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim();
     const sections = md.split(/^## /m).slice(1).map(section => {
       const heading = section.split("\n")[0].trim(), date = new Date(heading);
       if (isNaN(date) || !/new results/i.test(section)) return { dated: !isNaN(date) };
-      const summary = section.split("\n").slice(1).find(l => /^[A-Za-z]/.test(l)) || "";
-      const papers = new Map();
-      for (const [, title, link] of section.matchAll(/\[([^\]]+)\]\(([^)\s]+\.pdf)\)/g)) {
-        const dated = new Date(link.match(/-([A-Z][a-z]+-\d+-\d{4})\//)?.[1].replace(/-/g, " "));
-        if (dated <= date && dated >= date - 3 * 864e5) papers.set(link, { title, url: base + link });
+      const anchor = `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`;
+      const tip = text => `${owner}/${repo}, ${heading}: ${text}`;
+      const papersIn = text => {
+        const papers = new Map();
+        for (const [, title, link] of text.matchAll(/\[([^\]]+)\]\(([^)\s]+\.pdf)\)/g)) {
+          const dated = new Date(link.match(/-([A-Z][a-z]+-\d+-\d{4})\//)?.[1].replace(/-/g, " "));
+          if (dated <= date && dated >= date - 3 * 864e5) papers.set(link, { title: plain(title), url: base + link });
+        }
+        return [...papers.values()];
+      };
+      // Groups: from a line that starts with an italic name (not a "- " list item) to the next one.
+      const lines = section.split("\n").slice(1), groups = [];
+      for (const line of lines) {
+        const name = line.match(/^\*(?!\s)(.+?)\*(?=[\s(.,]|$)/);
+        if (name) groups.push({ name: plain(name[1]), text: line });
+        else if (groups.length) groups[groups.length - 1].text += "\n" + line;
       }
-      if (!papers.size) for (const [, title] of section.matchAll(/^- \*([^*]+?)\.?\*/gm)) papers.set(title, { title });
-      const list = [...papers.values()];
-      return { dated: true, item: { source, title: list.length === 1 ? list[0].title : `${list.length} new papers`,
-        url: `${base}${path.join("/")}#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`,
-        about: summary, tip: `${owner}/${repo}, ${heading}: ${summary}`, date: date.toISOString(), sub: `${owner}/${repo}`, papers: list.length > 1 ? list : [] } };
+      // A group's papers are its "- " list lines; links in its description only mention papers (often older ones).
+      const listed = g => g.text.split("\n").filter(l => /^- /.test(l)).join("\n");
+      const items = groups.map(g => ({ ...g, papers: papersIn(listed(g) || g.text) })).filter(g => g.papers.length).map(g => {
+        const family = g.text.match(/\]\((CONTENTS\.md#[^)\s]+)\)/)?.[1];
+        const single = g.papers.length === 1 && g.papers[0].title === g.name;
+        // A group that is one paper shows its description; a group of several shows their titles.
+        const about = single ? plain(g.text.split("\n")[0].replace(/^\*.+?\*\s*(\([^)]*\)\)?\.?)?\s*/, "")) : g.papers.map(p => p.title).join("; ");
+        return { source, title: g.name, url: single ? g.papers[0].url : family ? base + family : anchor, about,
+          tip: tip(g.name), date: date.toISOString(), sub: `${owner}/${repo}`, papers: single ? [] : g.papers };
+      });
+      if (items.length) return { dated: true, items };
+      // No groups: one item for the section, as before.
+      const summary = lines.find(l => /^[A-Za-z]/.test(l)) || "";
+      let list = papersIn(section);
+      if (!list.length) list = [...section.matchAll(/^- \*([^*]+?)\.?\*/gm)].map(([, title]) => ({ title }));
+      return { dated: true, items: [{ source, title: list.length === 1 ? list[0].title : `${list.length} new papers`, url: anchor,
+        about: summary, tip: tip(summary), date: date.toISOString(), sub: `${owner}/${repo}`, papers: list.length > 1 ? list : [] }] };
     });
     if (!sections.some(s => s.dated)) throw new Error("no \"## Month D, YYYY\" sections, the layout has changed");
-    if (!sections.some(s => s.item?.title !== "0 new papers")) throw new Error("no results in any \"New Results\" section, the layout has changed");
-    return sections.map(s => s.item).filter(i => i && new Date(i.date) >= since(LOOKBACK));
+    const items = sections.flatMap(s => s.items || []);
+    if (!items.some(i => i.title !== "0 new papers")) throw new Error("no results in any \"New Results\" section, the layout has changed");
+    return items.filter(i => new Date(i.date) >= since(LOOKBACK));
   }
 
   // Projects: a repository whose README lists one project per table row ("| [`folder/`](folder/) | statement | ...").
