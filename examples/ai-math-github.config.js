@@ -3,7 +3,7 @@
 //   orgs: GitHub organisations whose new maths or Lean repositories count (Lean, theorem, prover,
 //         formal, math, olympiad or conjecture in the name, description or topics; not "proof" alone);
 //   announcements: markdown files (owner/repo/branch/path) with a "## Month D, YYYY" heading per
-//         announcement; it shows with the new papers it links;
+//         announcement; each group of papers in it (an italic name, then a "- " list) shows as one item;
 //   projects: repositories (owner/repo/branch) whose README lists one project per table row; a row added
 //         in the last 7 days counts as a new project.
 window.AI_MATH_GITHUB = {
