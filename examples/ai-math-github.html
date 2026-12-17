@@ -230,13 +230,15 @@
     // Logo: the GitHub picture of the source's first organisation; the initial shows if it does not load.
     const logo = name => { const org = config?.sources?.[name]?.orgs?.[0]; return org ? `https://github.com/${org}.png?size=64` : ""; };
     const row = i => {
-      const open = expanded.has(i.url), papers = i.papers?.length;
+      // The About and an announcement's papers are folded under the headline until its arrow opens them.
+      const open = expanded.has(i.url), papers = i.papers?.length, folds = papers || about(i);
       return `<li><span class="avatar" title="${esc(i.source)}">${logo(i.source) ? `<img src="${esc(logo(i.source))}" alt="${esc(i.source)}" onerror="this.replaceWith(this.alt[0])">` : esc((i.source || "?")[0])}</span>` +
         `<div class="text"><a class="headline" href="${esc(i.url)}" title="${esc(i.tip)}">${esc(i.title)}</a>` +
-        (about(i) ? `<span class="about">${esc(about(i))}</span>` : "") +
+        // A paper group's About is its papers' titles, so the open list replaces it.
+        (about(i) && open && about(i) !== (i.papers || []).map(p => p.title).join("; ") ? `<span class="about">${esc(about(i))}</span>` : "") +
         `<span class="supporting">${esc(i.sub)} · ${ago(i.date)}</span>` +
         (papers && open ? `<ul class="papers">${i.papers.map(p => `<li title="${esc(p.title)}">${p.url ? `<a href="${esc(p.url)}">${esc(p.title)}</a>` : esc(p.title)}</li>`).join("")}</ul>` : "") +
-        `</div>${papers ? `<button type="button" class="icon" data-expand="${esc(i.url)}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the papers">${EXPAND}</button>` : ""}</li>`;
+        `</div>${folds ? `<button type="button" class="icon" data-expand="${esc(i.url)}" aria-expanded="${open}" title="${open ? "Hide" : "Show"} the ${papers ? "papers" : "description"}">${EXPAND}</button>` : ""}</li>`;
     };
     $("list").innerHTML = !data ? "" :
       (recent.length ? recent.map(row).join("") : '<li class="empty">Nothing big this week</li>') +
