@@ -327,17 +327,17 @@
   // The bar: the week (7 days from today) or the day (24 hours from now). Every event in the list is marked on it with the same index as its row.
   let view = localStorage.getItem("calendar-view") === "day" ? "day" : "week";
   function drawWeek(shown, today, now) {
-    const day = view === "day", n = day ? 6 : 7;
-    const start = day ? now : melMidnight(today), total = day ? 864e5 : melMidnight(today + 7) - start, pct = ms => Math.max(0, Math.min(100, (ms - start) / total * 100));
+    const day = view === "day", n = day ? 12 : 7, d0 = new Date(now), hour = now - ((d0.getMinutes() * 60 + d0.getSeconds()) * 1000 + d0.getMilliseconds());
+    const start = day ? hour : melMidnight(today), total = day ? 864e5 : melMidnight(today + 7) - start, pct = ms => Math.max(0, Math.min(100, (ms - start) / total * 100));
     let html = "";
     shown.forEach((e, i) => {
       if (e.start >= start + total || e.end < start) return;
       const l = pct(e.start), w = Math.max(0, pct(e.end) - l);
       html += `<div class="mk${e.allDay ? " all" : ""}" data-i="${i}" title="${esc(e.title)}" style="left:${l}%;width:${w}%"></div>`;
     });
-    $("track").innerHTML = html + (day ? "" : `<div class="nowtick" style="left:${pct(now)}%"></div>`);
+    $("track").innerHTML = html + (`<div class="nowtick" style="left:${pct(now)}%"></div>`);
     let labels = "";
-    for (let i = 0; i < n; i++) labels += `<span${i ? "" : ' class="today"'}>${day ? clock(now + i * 4 * 36e5, SHOW_ZONE) : dayLabel(melMidnight(today + i) + 36e5)}</span>`;
+    for (let i = 0; i < n; i++) labels += `<span${i ? "" : ' class="today"'}>${day ? clock(hour + i * 2 * 36e5, SHOW_ZONE).slice(0, 2) : dayLabel(melMidnight(today + i) + 36e5)}</span>`;
     $("days").innerHTML = labels;
     $("track").style.setProperty("--n", n); $("days").style.setProperty("--n", n);
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
