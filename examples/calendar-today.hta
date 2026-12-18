@@ -289,6 +289,7 @@
       http.setTimeouts(10000, 10000, 10000, 20000);
       http.open("GET", url, false);
       http.send();
+      if (http.status === 404 && /\/public\/basic\.ics/.test(url)) throw new Error("that is the Public address; paste the Secret address");
       if (http.status !== 200) throw new Error("HTTP " + http.status);
       if (http.responseText.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not an iCal feed");
       const now = Date.now();
