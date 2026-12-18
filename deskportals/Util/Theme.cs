@@ -132,17 +132,17 @@ namespace DeskPortals.Util
             r["ControlStrokeColorDefaultBrush"] = B(strokeControl);
             r["AccentFillColorDefaultBrush"] = B(brand);
             // The dialogs that still name SystemColors (Frame Settings) get the same colours.
-            r[SystemColors.ControlBrushKey] = B(page);
-            r[SystemColors.ControlTextBrushKey] = B(fg1);
-            r[SystemColors.WindowBrushKey] = B(card);
-            r[SystemColors.WindowTextBrushKey] = B(fg1);
-            r[SystemColors.ControlDarkBrushKey] = B(strokeControl);
-            r[SystemColors.ControlLightBrushKey] = B(hover);
-            r[SystemColors.GrayTextBrushKey] = B(fg3);
-            r[SystemColors.HighlightBrushKey] = B(brand);
-            r[SystemColors.HighlightTextBrushKey] = B("#FFFFFF");
-            r[SystemColors.MenuHighlightBrushKey] = B(brand);
-            r[SystemColors.HighlightColorKey] = (global::System.Windows.Media.Color)global::System.Windows.Media.ColorConverter.ConvertFromString(brand);
+            r[global::System.Windows.SystemColors.ControlBrushKey] = B(page);
+            r[global::System.Windows.SystemColors.ControlTextBrushKey] = B(fg1);
+            r[global::System.Windows.SystemColors.WindowBrushKey] = B(card);
+            r[global::System.Windows.SystemColors.WindowTextBrushKey] = B(fg1);
+            r[global::System.Windows.SystemColors.ControlDarkBrushKey] = B(strokeControl);
+            r[global::System.Windows.SystemColors.ControlLightBrushKey] = B(hover);
+            r[global::System.Windows.SystemColors.GrayTextBrushKey] = B(fg3);
+            r[global::System.Windows.SystemColors.HighlightBrushKey] = B(brand);
+            r[global::System.Windows.SystemColors.HighlightTextBrushKey] = B("#FFFFFF");
+            r[global::System.Windows.SystemColors.MenuHighlightBrushKey] = B(brand);
+            r[global::System.Windows.SystemColors.HighlightColorKey] = (global::System.Windows.Media.Color)global::System.Windows.Media.ColorConverter.ConvertFromString(brand);
         }
 
         private static void ApplyAll()
