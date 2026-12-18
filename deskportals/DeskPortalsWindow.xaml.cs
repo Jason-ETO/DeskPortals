@@ -3155,11 +3155,32 @@ namespace DeskPortals
             }
         }
 
+        // A title bar in the theme's own colours (dark #292929 or light #EBEBEB, the HTML frames' card and selected tones)
+        // switches with the theme; any other colour a user picked stays as it is.
+        private static readonly string[] ThemeBarColors = { "#E6292929", "#E62C2C2C", "#E6EBEBEB" };
+        private static readonly string[] ThemeTextColors = { "#FFFFFF", "#242424" };
+
+        private void ApplyTitlePalette()
+        {
+            bool dark = DeskPortals.Util.Theme.IsDark;
+            if (ThemeBarColors.Contains(Instance.TitleBarColor, StringComparer.OrdinalIgnoreCase))
+            {
+                Instance.TitleBarColor = dark ? "#E6292929" : "#E6EBEBEB";
+                if (ThemeTextColors.Contains(Instance.TitleTextColor, StringComparer.OrdinalIgnoreCase))
+                {
+                    Instance.TitleTextColor = dark ? "#FFFFFF" : "#242424";
+                }
+            }
+            titleBar.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(Instance.TitleBarColor));
+            title.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(Instance.TitleTextColor));
+        }
+
         /// <summary>Applies the current hover and selection colours (FileItem palette, follows the theme).</summary>
         public void RefreshItemPalette()
         {
             Resources["ItemHoverBrush"] = FileItem.HoverBrush;
             Resources["ItemSelectedBrush"] = FileItem.SelectedBrush;
+            ApplyTitlePalette();
             if (Instance.IsHtml) ApplyPageBackground();
             foreach (var item in FileItems)
             {

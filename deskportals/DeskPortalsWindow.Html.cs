@@ -54,11 +54,21 @@ namespace DeskPortals
         /// <summary>The background behind a page that sets none, and around it: follows the app theme.</summary>
         public void ApplyPageBackground()
         {
-            var color = DeskPortals.Util.Theme.IsDark ? Color.FromRgb(0x20, 0x20, 0x20) : Colors.White;
+            var color = DeskPortals.Util.Theme.IsDark ? Color.FromRgb(0x1F, 0x1F, 0x1F) : Color.FromRgb(0xFA, 0xFA, 0xFA); // the HTML frames' page tokens
             Background = new SolidColorBrush(color);
             if (_webView != null)
             {
                 _webView.DefaultBackgroundColor = System.Drawing.Color.FromArgb(color.R, color.G, color.B);
+                // The page's light/dark follows the app's theme setting (Follow system leaves it to Windows).
+                if (_webView.CoreWebView2 != null)
+                {
+                    _webView.CoreWebView2.Profile.PreferredColorScheme = DeskPortals.Util.Theme.Mode switch
+                    {
+                        DeskPortals.Util.Theme.Dark => CoreWebView2PreferredColorScheme.Dark,
+                        DeskPortals.Util.Theme.Light => CoreWebView2PreferredColorScheme.Light,
+                        _ => CoreWebView2PreferredColorScheme.Auto
+                    };
+                }
             }
         }
 
