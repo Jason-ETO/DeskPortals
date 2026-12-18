@@ -27,7 +27,7 @@
   /* Caption 1 */
   .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
   /* Title 3 */
-  #refresh { width: 20px; height: 20px; flex: none; padding: 0; font: 13px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh { width: 16px; height: 16px; flex: none; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
@@ -40,7 +40,7 @@
   .segmented button:hover { background: var(--bg-hover); color: var(--fg1); }
   .segmented button:active { background: var(--bg-pressed); }
   .segmented button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
-  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; height: 16px; margin-top: -4px; white-space: nowrap; }
   .track { position: relative; height: 16px; background: var(--bg-card) linear-gradient(to right, var(--stroke) 1px, transparent 1px) 0 0 / calc(100% / var(--n, 7)) 100%; border: 1px solid var(--stroke); border-radius: 4px; }
   .mk { position: absolute; top: 2px; bottom: 2px; min-width: 4px; border-radius: 2px; background: var(--brand-fg); }
   .mk.all { opacity: .35; }
@@ -49,6 +49,7 @@
   .days { display: grid; grid-template-columns: repeat(var(--n, 7), 1fr); }
   .days span { text-align: center; white-space: nowrap; }
   .days .today { color: var(--fg1); font-weight: 600; }
+  .row[hidden] { display: none; }
   .row:hover, .row.hl { background: var(--bg-hover); }
   .row.next-row .when b { color: var(--brand-fg); }
   .row.done { opacity: .6; }
@@ -343,6 +344,13 @@
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
   }
 
+  // Hide the rows that do not fit whole, so nothing is cut in half and nothing scrolls.
+  function fit() {
+    const list = $("list"), limit = list.getBoundingClientRect().bottom;
+    list.querySelectorAll(".row").forEach(r => { r.hidden = false; });
+    list.querySelectorAll(".row").forEach(r => { r.hidden = r.getBoundingClientRect().bottom > limit + 1; });
+  }
+
   function draw() {
     const now = Date.now(), today = melDay(now), dayStart = melMidnight(today), dayEnd = melMidnight(today + 1);
     const list = $("list");
@@ -361,8 +369,9 @@
     list.innerHTML = shown.map((e, i) => row(e, e === next ? "next-row" : "", i)).join("") ||
       `<div class="empty">${updated ? "No events in the next " + LOOK_AHEAD_DAYS + " days." : "No events loaded."}</div>`;
     drawWeek(shown, today, now);
+    fit();
     $("date").className = "label" + (problem ? " down" : "");
-    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + dayLabel(updated) + " " + clock(updated, SHOW_ZONE) : "";
+    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + (dayLabel(updated) === dayLabel(Date.now()) ? "" : dayLabel(updated) + " ") + clock(updated, SHOW_ZONE) : "";
   }
 
   $("list").addEventListener("click", ev => {
@@ -375,6 +384,7 @@
   document.addEventListener("pointerover", ev => mark(ev, true));
   document.addEventListener("pointerout", ev => mark(ev, false));
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { view = b.dataset.view; localStorage.setItem("calendar-view", view); draw(); }));
+  new ResizeObserver(fit).observe($("list"));
   $("refresh").addEventListener("click", load);
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
