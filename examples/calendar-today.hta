@@ -40,7 +40,7 @@
   .segmented button:hover { background: var(--bg-hover); color: var(--fg1); }
   .segmented button:active { background: var(--bg-pressed); }
   .segmented button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
-  .upd { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
   .track { position: relative; height: 16px; background: var(--bg-card) linear-gradient(to right, var(--stroke) 1px, transparent 1px) 0 0 / calc(100% / var(--n, 7)) 100%; border: 1px solid var(--stroke); border-radius: 4px; }
   .mk { position: absolute; top: 2px; bottom: 2px; min-width: 4px; border-radius: 2px; background: var(--brand-fg); }
   .mk.all { opacity: .35; }
@@ -71,9 +71,9 @@
 <body>
   <div class="track" id="track"></div>
   <div class="days label" id="days"></div>
-  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div>
-  <div class="upd"><span class="label" id="date"></span><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div></div>
+  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div></div>
   <main id="list"></main>
+  <div class="upd"><span class="label" id="date"></span><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
 <script>
   // ---- Settings ----
   // The calendar itself is set to London time; events are shown in this PC's own time zone.
