@@ -14,7 +14,7 @@ function ToUnix($t) { [long][Math]::Floor(($t - $epoch).TotalSeconds) }
 # 0. Ask Claude Code for fresh numbers: "claude -p /usage" prints the session and week percentages. It uses Claude Code's
 #    own sign-in (its files in the config folder); no token is read or passed here. If it fails (signed out, offline, too
 #    slow), step 1 simply reads the older reading Claude Code saved in .claude.json.
-$live = $null
+$live = $null; $liveNote = $null
 try {
     $claude = (Get-Command claude -ErrorAction SilentlyContinue).Source
     if (-not $claude) { $claude = Join-Path $env:USERPROFILE '.local\bin\claude.exe' }
@@ -23,17 +23,39 @@ try {
             -RedirectStandardOutput "$env:TEMP\claude-usage-fetch.txt" -RedirectStandardError "$env:TEMP\claude-usage-fetch.err"
         if (-not $run.WaitForExit(60000)) { $run.Kill() }
         $text = Get-Content -LiteralPath "$env:TEMP\claude-usage-fetch.txt" -Raw -ErrorAction SilentlyContinue
-        $week = [regex]::Match("$text", 'Current week \(all models\):\s*(\d+)% used')
+        $week = [regex]::Match("$text", 'Current week \(all models\):\s*(\d+)% used(?:\s*\S\s*resets ([A-Za-z]{3} \d{1,2}), (\d{1,2})(?::(\d{2}))?([ap]m))?')
         $session = [regex]::Match("$text", 'Current session:\s*(\d+)% used')
-        if ($week.Success) { $live = @{ week = [int]$week.Groups[1].Value; session = if ($session.Success) { [int]$session.Groups[1].Value } else { $null } } }
-    }
-} catch { }
+        if ($week.Success) { $live = @{ week = [int]$week.Groups[1].Value; session = if ($session.Success) { [int]$session.Groups[1].Value } else { $null }; reset = $null } }
+        else {
+            $err = Get-Content -LiteralPath "$env:TEMP\claude-usage-fetch.err" -Raw -ErrorAction SilentlyContinue
+            $liveNote = ("claude -p /usage: no weekly line (" + ("$text $err").Trim() + ")") -replace '\s+', ' '
+            if ($liveNote.Length -gt 200) { $liveNote = $liveNote.Substring(0, 200) }
+        }
+        if ($live -and $week.Groups[2].Success) {
+            # "resets Dec 21, 4am (Australia/Sydney)": the weekly reset itself, so a failed .claude.json read does not matter
+            try {
+                $hour = [int]$week.Groups[3].Value % 12 + $(if ($week.Groups[5].Value -eq 'pm') { 12 } else { 0 })
+                $minute = if ($week.Groups[4].Success) { [int]$week.Groups[4].Value } else { 0 }
+                $zoneLive = [TimeZoneInfo]::FindSystemTimeZoneById('AUS Eastern Standard Time')
+                $local = [datetime]::ParseExact($week.Groups[2].Value + ' ' + [DateTime]::UtcNow.Year, 'MMM d yyyy', [Globalization.CultureInfo]::InvariantCulture).AddHours($hour).AddMinutes($minute)
+                $when = [DateTimeOffset]::new($local, $zoneLive.GetUtcOffset($local))
+                if ($when -lt $now.AddDays(-1)) { $when = $when.AddYears(1) }
+                $live.reset = $when
+            } catch { }
+        }
+    } else { $liveNote = 'claude.exe not found' }
+} catch { $liveNote = "claude -p /usage failed: $($_.Exception.Message)" }
 
 # 1. Claude Code's own copy of the plan limits (.claude.json > cachedUsageUtilization). It is only rewritten when Claude Code
 #    fetches /usage, so it can be old; the page shows how old.
 $plan = $null; $resetAt = $null
 try {
-    $cache = (Get-Content -LiteralPath (Join-Path $cfg '.claude.json') -Raw -Encoding UTF8 | ConvertFrom-Json).cachedUsageUtilization
+    # .claude.json is rewritten all the time by running Claude sessions, so a read can hit a half-written file: try again
+    $cache = $null
+    foreach ($try in 1..4) {
+        try { $cache = (Get-Content -LiteralPath (Join-Path $cfg '.claude.json') -Raw -Encoding UTF8 | ConvertFrom-Json).cachedUsageUtilization; break }
+        catch { Start-Sleep -Milliseconds 300 }
+    }
     if ($cache -and $cache.utilization.seven_day) {
         $seven = $cache.utilization.seven_day; $five = $cache.utilization.five_hour
         # Claude Code saves no reset time for the 5-hour limit while no 5-hour window is running (session at 0%).
@@ -48,6 +70,7 @@ try {
         while ($resetAt -le $now) { $resetAt = $resetAt.AddDays(7) }
     }
 } catch { $plan = $null }
+if ($live -and -not $resetAt -and $live.reset) { $resetAt = $live.reset }
 if ($live -and $resetAt) {
     # fresh numbers from step 0 count as read now, for the current week
     $plan = [ordered]@{
@@ -111,6 +134,7 @@ $result = [ordered]@{
     weekStart = ToUnix $weekStart
     resetAt = if ($resetAt) { ToUnix $resetAt } else { $null }
     plan = $plan
+    liveNote = $liveNote
     totals = $total
     days = @($days.Keys | Sort-Object | ForEach-Object { [ordered]@{ date = $_; tokens = $days[$_].tokens; messages = $days[$_].messages } })
     families = @($families.Keys | Sort-Object { -$families[$_].tokens } | ForEach-Object { [ordered]@{ name = $_; tokens = $families[$_].tokens; messages = $families[$_].messages } })
