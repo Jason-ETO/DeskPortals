@@ -36,10 +36,12 @@ try {
     $cache = (Get-Content -LiteralPath (Join-Path $cfg '.claude.json') -Raw -Encoding UTF8 | ConvertFrom-Json).cachedUsageUtilization
     if ($cache -and $cache.utilization.seven_day) {
         $seven = $cache.utilization.seven_day; $five = $cache.utilization.five_hour
+        # Claude Code saves no reset time for the 5-hour limit while no 5-hour window is running (session at 0%).
+        $fiveReset = if ($five -and $five.resets_at) { ToUnix ([DateTimeOffset]$five.resets_at) } else { $null }
         $plan = [ordered]@{
             fetchedAt = [long][Math]::Floor($cache.fetchedAtMs / 1000)
             sevenDayPercent = $seven.utilization; sevenDayResetsAt = ToUnix ([DateTimeOffset]$seven.resets_at)
-            fiveHourPercent = $five.utilization; fiveHourResetsAt = ToUnix ([DateTimeOffset]$five.resets_at)
+            fiveHourPercent = if ($five) { $five.utilization } else { $null }; fiveHourResetsAt = $fiveReset
         }
         # The weekly reset repeats every 7 days at the same moment, so an old reading still gives the next one.
         $resetAt = [DateTimeOffset]$seven.resets_at
