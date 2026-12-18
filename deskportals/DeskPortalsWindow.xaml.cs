@@ -3516,6 +3516,8 @@ namespace DeskPortals
                 // Keys typed in the page go to the page, where F5 and Alt+Left work too; these are for the title bar.
                 if (key == Key.F5 && Keyboard.Modifiers == ModifierKeys.None) ReloadPage();
                 else if (key == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt) HtmlGoBack();
+                else if (key == Key.C && Keyboard.Modifiers == ModifierKeys.Control) CopyPageSelection();
+                else if (key == Key.A && Keyboard.Modifiers == ModifierKeys.Control) SelectAllInPage();
                 else return;
                 e.Handled = true;
                 return;
