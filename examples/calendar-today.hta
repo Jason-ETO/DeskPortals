@@ -36,7 +36,7 @@
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
-  main { flex: 1; min-height: 40px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 8px; box-shadow: var(--shadow); }
+  main { flex: 1; min-height: 40px; overflow: hidden; border-top: 1px solid var(--stroke); }
   .row { display: flex; align-items: baseline; gap: 10px; padding: 6px 12px; border-left: 3px solid transparent; }
   .row + .row { border-top: 1px solid var(--stroke); }
   .row:hover { background: var(--bg-hover); }
@@ -52,25 +52,25 @@
   .empty code { color: var(--fg1); font: 12px/16px Consolas, monospace; user-select: all; word-break: break-all; }
   .empty ol { padding-left: 18px; margin: 6px 0; }
   .empty li { margin: 2px 0; }
-  footer.label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  footer.label.down { color: var(--danger); }
+  .kick { display: flex; justify-content: space-between; gap: 8px; }
+  #date { opacity: .8; white-space: nowrap; }
+  #date.down { opacity: 1; color: var(--danger); }
 </style>
 </head>
 <body>
   <header>
     <div class="next">
-      <span class="label" id="kicker">Next event</span>
+      <span class="kick"><span class="label" id="kicker">Next event</span><span class="label" id="date"></span></span>
       <span id="count">--</span>
       <span class="label" id="name">Loading...</span>
     </div>
     <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;</button>
   </header>
   <main id="list"></main>
-  <footer class="label" id="foot"></footer>
 <script>
   // ---- Settings ----
-  // The calendar itself is set to London time; events are shown in Melbourne time.
-  const CALENDAR_ZONE = "Europe/London", SHOW_ZONE = "Australia/Melbourne";
+  // The calendar itself is set to London time; events are shown in this PC's own time zone.
+  const CALENDAR_ZONE = "Europe/London", SHOW_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const REFRESH_MINUTES = 5, LOOK_AHEAD_DAYS = 8;
   const SECRET_FILE = "calendar-today.secret.txt";   // next to this page; never committed (see .gitignore)
 
@@ -247,8 +247,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clock = (ms, zone) => new Date(ms).toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
-  const dayLabel = ms => new Date(ms).toLocaleDateString("en-AU", { timeZone: SHOW_ZONE, weekday: "short", day: "numeric", month: "short" });
-  const zoneName = ms => (new Intl.DateTimeFormat("en-AU", { timeZone: SHOW_ZONE, timeZoneName: "short" }).formatToParts(new Date(ms)).find(p => p.type === "timeZoneName") || {}).value || "";
+  const dayLabel = ms => new Date(ms).toLocaleDateString("en-AU", { timeZone: SHOW_ZONE, day: "numeric", month: "short" });
   const melDay = ms => { const p = parts(ms, SHOW_ZONE); return dayNumber(p.year, p.month, p.day); };
   const melMidnight = day => { const p = dayParts(day); return wallToUtc(p.y, p.m, p.d, 0, 0, 0, SHOW_ZONE); };
 
@@ -313,11 +312,9 @@
     const list = $("list");
     if (problem === "no-secret") {
       $("count").textContent = "Set up";
-      $("name").textContent = "Needs your calendar's secret address";
-      list.innerHTML = `<div class="empty">Paste the secret iCal address into this file (one line, then save; the frame reloads):<br><code>${esc(secretPath())}</code>
-        <ol><li>Google Calendar on the web &gt; Settings (gear)</li><li>Your calendar under "Settings for my calendars" &gt; Integrate calendar</li><li>Copy "Secret address in iCal format"</li></ol>
-        Keep it private: anyone with the address can read the calendar.</div>`;
-      $("foot").textContent = "";
+      $("name").textContent = "Secret iCal address needed";
+      $("date").textContent = "";
+      list.innerHTML = `<div class="empty">Paste your calendar's secret address into this file, then save (the frame reloads):<br><code>${esc(secretPath())}</code><div class="label" style="margin-top:6px">Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format. Keep it private.</div></div>`;
       return;
     }
     // today: all-day events on today's date, and timed events that have not finished (or, with no length, not started)
@@ -327,10 +324,8 @@
     const next = occ.find(e => !e.allDay && e.start > now);
     $("list").innerHTML = allDay.map(e => row(e, "", "")).join("") + rest.map(e => row(e, e === next ? "next-row" : "", e.start <= now ? "Now" : "")).join("") ||
       `<div class="empty">${occ.length || updated ? "Nothing more on today." : "No events loaded."}</div>`;
-    $("foot").className = "label" + (problem ? " down" : "");
-    $("foot").textContent = problem
-      ? "⚠ Update failed (" + problem + ")" + (updated ? ". Showing data from " + clock(updated, SHOW_ZONE) : "")
-      : "Melbourne time (" + zoneName(now) + ") · calendar kept in London time · updated " + clock(updated, SHOW_ZONE);
+    $("date").className = "label" + (problem ? " down" : "");
+    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + clock(updated, SHOW_ZONE) : "";
     tick();
     if (next && !(next.start >= dayStart && next.start < dayEnd)) $("kicker").textContent = "Next event · " + dayLabel(next.start);
     else $("kicker").textContent = "Next event";
