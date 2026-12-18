@@ -22,6 +22,13 @@ public static class Placement
         return ((int)Math.Round(x), (int)Math.Round(y));
     }
 
+    /// <summary>
+    /// A frame's size in physical pixels: its size in DIPs times the window's DPI scale, shown at most as large as
+    /// the work area. The stored size itself is not changed.
+    /// </summary>
+    public static (int Width, int Height) SizeToPhysical(double width, double height, double scale, int workAreaWidth, int workAreaHeight) =>
+        ((int)Math.Round(Math.Min(width * scale, workAreaWidth)), (int)Math.Round(Math.Min(height * scale, workAreaHeight)));
+
     /// <summary>Offset of a physical top-left from the monitor's work area, in the monitor's DIPs.</summary>
     public static (double X, double Y) ToOffset(int physicalX, int physicalY, MonitorInfo monitor) =>
         ((physicalX - monitor.WorkArea.X) / monitor.Scale, (physicalY - monitor.WorkArea.Y) / monitor.Scale);

@@ -110,7 +110,6 @@ namespace DeskPortals
         private ICollectionView _collectionView;
         private CancellationTokenSource _cts = new CancellationTokenSource();
         private CancellationTokenSource loadFilesCancellationToken = new CancellationTokenSource();
-        private CancellationTokenSource _adjustPositionCts;
         public DeskPortalsWindow WonRight = null;
         public DeskPortalsWindow WonLeft = null;
 
@@ -301,6 +300,11 @@ namespace DeskPortals
         {
             if (!(HwndSource.FromHwnd(hWnd).RootVisual is Window rootVisual))
                 return IntPtr.Zero;
+
+            if (msg == 0x02E0 || msg == 0x02E3) // WM_DPICHANGED, WM_DPICHANGED_AFTERPARENT
+            {
+                Dispatcher.BeginInvoke(new Action(ReapplyBounds), DispatcherPriority.Background);
+            }
           
             if (msg == 0x0005) // WM_SIZE
             {
@@ -867,78 +871,58 @@ namespace DeskPortals
             style |= WS_CHILD; // add flag
             SetWindowLong(hwnd, GWL_STYLE, style);
 
-            // convert coords to parent-relative coords
-            uint dpi = GetDpiForWindow(hwnd);
-            _windowsScalingFactor = dpi / 96.0;
-            POINT pt = new POINT
-            {
-                X = (int)(Instance.PosX * _windowsScalingFactor),
-                Y = (int)(Instance.PosY * _windowsScalingFactor)
-            };
-            ScreenToClient(shellView, ref pt);
-
-            SetWindowPos(hwnd, IntPtr.Zero,
-                         pt.X, pt.Y,
-                         0, 0,
-                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            ApplyBounds(SWP_SHOWWINDOW);
         }
 
-        public async Task AdjustPositionAsync()
+        /// <summary>
+        /// Sets the window's position and size in physical pixels from Instance (DIPs) at the window's own DPI, and
+        /// shows it at most as large as the work area. A frame is a child of the desktop window, and at 125% it was
+        /// left with its DIP numbers as pixels: 20% too small, so fewer List columns, and shifted to the top-left.
+        /// </summary>
+        private void ApplyBounds(uint extraFlags = 0)
         {
-            _adjustPositionCts?.Cancel();
-            if (isMouseDown) return;
-
-            _adjustPositionCts = new CancellationTokenSource();
-            var token = _adjustPositionCts.Token;
-            var interopHelper = new WindowInteropHelper(this);
-            interopHelper.EnsureHandle();
-            IntPtr hwnd = interopHelper.Handle;
-            double posX = Instance.PosX;
-            double posY = Instance.PosY;
-
-            try
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            IntPtr parent = hwnd == IntPtr.Zero ? IntPtr.Zero : GetParent(hwnd);
+            if (parent == IntPtr.Zero) return;
+            _windowsScalingFactor = GetDpiForWindow(hwnd) / 96.0;
+            var workArea = Screen.FromHandle(hwnd).WorkingArea;
+            var (width, height) = DeskPortals.Core.Monitors.Placement.SizeToPhysical(Instance.Width,
+                _isMinimized ? titleBar.Height : Instance.Height, _windowsScalingFactor, workArea.Width, workArea.Height);
+            POINT pt = new POINT
             {
-                await Task.Run(() =>
-                {
-                    if (token.IsCancellationRequested) return;
+                X = (int)Math.Round(Instance.PosX * _windowsScalingFactor),
+                Y = (int)Math.Round(Instance.PosY * _windowsScalingFactor)
+            };
+            ScreenToClient(parent, ref pt);
+            SetWindowPos(hwnd, IntPtr.Zero, pt.X, pt.Y, width, height, SWP_NOZORDER | SWP_NOACTIVATE | extraFlags);
+        }
 
-                    uint dpi = GetDpiForWindow(hwnd);
-                    _windowsScalingFactor = dpi / 96.0;
+        // After start-up and after a DPI change: set the window from its DIPs again (Windows does not rescale a
+        // child window), reload the icons at the new scale, and place the frames again with the new sizes.
+        private void ReapplyBounds()
+        {
+            double oldScale = _windowsScalingFactor;
+            ApplyBounds();
+            if (oldScale != _windowsScalingFactor && FileItems?.Count > 0) LoadFiles(_currentFolderPath);
+            MainWindow._controller.Monitors.SchedulePlaceAll();
+        }
 
-                    POINT pt = new POINT
-                    {
-                        X = (int)(posX * _windowsScalingFactor),
-                        Y = (int)(posY * _windowsScalingFactor)
-                    };
-
-                    if (token.IsCancellationRequested) return;
-                    ScreenToClient(shellView, ref pt);
-
-                    SetWindowPos(hwnd, IntPtr.Zero,
-                                 pt.X, pt.Y,
-                                (int)Instance.Width, (int)Instance.Height,
-                                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-                }, token);
-            }
-            catch { }
+        public Task AdjustPositionAsync()
+        {
+            if (!isMouseDown) ApplyBounds();
+            return Task.CompletedTask;
         }
         public void AdjustPosition()
         {
+            double oldScale = _windowsScalingFactor;
             SetParent(hwnd, IntPtr.Zero);
             SetAsDesktopChild();
             if (Instance.Minimized)
             {
                 this.Height = titleBar.Height;
             }
-            var interopHelper = new WindowInteropHelper(this);
-            interopHelper.EnsureHandle();
-            IntPtr _hwnd = interopHelper.Handle;
-            double currentScale = GetDpiForWindow(_hwnd) / 96.0;
-            if (_windowsScalingFactor != currentScale)
-            {
-                _windowsScalingFactor = currentScale;
-                if (FileItems?.Count > 0) LoadFiles(_currentFolderPath);
-            }
+            // SetAsDesktopChild has read the window's scale; reload the icons when it changed.
+            if (oldScale != _windowsScalingFactor && FileItems?.Count > 0) LoadFiles(_currentFolderPath);
         }
 
         public void SetAsToolWindow()
@@ -2865,6 +2849,8 @@ namespace DeskPortals
             {
                 ParticleCanvas.Visibility = Visibility.Hidden;
             }
+            // WPF set the first size and position before the window was a desktop child at its real DPI.
+            Dispatcher.BeginInvoke(new Action(ReapplyBounds), DispatcherPriority.Background);
         }
 
         private void UpdateParticle(object sender, EventArgs e)
