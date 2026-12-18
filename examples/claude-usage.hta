@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude usage</title>
+<style>
+  /* Fluent 2 (Windows 11) neutral, brand and status tokens; light and dark follow the system setting */
+  :root {
+    color-scheme: light dark;
+    --bg-page: #fafafa; --bg-card: #ffffff; --bg-hover: #f5f5f5; --bg-pressed: #e0e0e0;
+    --fg1: #242424; --fg2: #424242; --fg3: #616161; --stroke: #e0e0e0; --track: #e0e0e0;
+    --brand-fg: #0f6cbd; --success: #107c10; --warn: #9d5d00; --danger: #c50f1f;
+    --shadow: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1f1f1f; --bg-card: #292929; --bg-hover: #3d3d3d; --bg-pressed: #1f1f1f;
+      --fg1: #ffffff; --fg2: #d6d6d6; --fg3: #adadad; --stroke: #3d3d3d; --track: #3d3d3d;
+      --brand-fg: #479ef5; --success: #54b054; --warn: #f0b34b; --danger: #dc626d;
+      --shadow: 0 0 2px rgba(0, 0, 0, .24), 0 1px 2px rgba(0, 0, 0, .28);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+  /* Caption 1 */
+  .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
+  header { display: flex; align-items: center; gap: 6px; }
+  .head { flex: 1; min-width: 0; }
+  .head .label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Title 3 */
+  #count { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
+  #refresh:active { background: var(--bg-pressed); }
+  #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  main { flex: 1; min-height: 40px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 8px; box-shadow: var(--shadow); }
+  section { padding: 8px 12px; }
+  section + section { border-top: 1px solid var(--stroke); }
+  .line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .line b { font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 6px; margin: 4px 0 2px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--brand-fg); border-radius: 3px; }
+  .bar.plan i { background: var(--success); }
+  .bar.old i { background: var(--fg3); }
+  .days { display: flex; align-items: flex-end; gap: 6px; height: 56px; margin-top: 6px; }
+  .day { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+  .day i { display: block; width: 100%; max-width: 32px; min-height: 1px; background: var(--brand-fg); border-radius: 2px 2px 0 0; opacity: .85; }
+  .day.today i { opacity: 1; }
+  .day span { font-size: 11px; line-height: 12px; color: var(--fg3); }
+  .missing { color: var(--warn); }
+  .down { color: var(--danger); }
+  footer.label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="head">
+      <span class="label">Weekly limit resets in</span>
+      <span id="count">--</span>
+      <span class="label" id="when">Loading...</span>
+    </div>
+    <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;</button>
+  </header>
+  <main id="body"></main>
+  <footer class="label" id="foot"></footer>
+<script>
+  const SHOW_ZONE = "Australia/Melbourne", REFRESH_MINUTES = 5, WEEK = 7 * 864e5;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const at = (sec, o) => new Date(sec * 1000).toLocaleString("en-AU", Object.assign({ timeZone: SHOW_ZONE, hour12: false }, o));
+  const stamp = sec => at(sec, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const tokens = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " B" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + " M" : n >= 1e3 ? Math.round(n / 1e3) + " k" : String(n);
+  function span(ms) {
+    const total = Math.max(0, Math.round(ms / 1000)), d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60);
+    return d ? d + " d " + h + " h" : h ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
+  }
+  function ago(sec) {
+    const s = Date.now() / 1000 - sec;
+    return s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + " min ago" : s < 172800 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " days ago";
+  }
+
+  // This page's folder, then the helper script and its output file (in .local, which git ignores; not in this folder,
+  // because the frame reloads when a file here changes).
+  const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
+  const script = dir + "\\claude-usage.ps1", out = dir.replace(/\\[^\\]*$/, "") + "\\.local\\claude-usage.json";
+  let data = null, problem = "", running = 0;
+
+  function readOut() {
+    try {
+      const fso = new ActiveXObject("Scripting.FileSystemObject");
+      if (!fso.FileExists(out)) return null;
+      const file = fso.OpenTextFile(out, 1), text = file.ReadAll();
+      file.Close();
+      return JSON.parse(text);
+    } catch (e) { return null; }
+  }
+
+  // Starts the helper (it cannot be waited for) and picks up its file when it is newer than the start.
+  function load() {
+    if (running) return;
+    try {
+      if (typeof ActiveXObject === "undefined") throw new Error("this page needs the .hta bridge");
+      data = readOut() || data;
+      const started = Date.now() / 1000 - 2;
+      new ActiveXObject("WScript.Shell").Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '" -Out "' + out + '"', 0, false);
+      problem = "";
+      let tries = 0;
+      running = setInterval(() => {
+        const fresh = readOut();
+        if (fresh && fresh.generatedAt >= started) { data = fresh; clearInterval(running); running = 0; draw(); }
+        else if (++tries > 60) { clearInterval(running); running = 0; problem = "the helper script did not finish"; draw(); }
+      }, 1000);
+    } catch (e) { problem = e.message; }
+    draw();
+  }
+
+  function draw() {
+    if (!data) { $("when").textContent = problem ? "Failed: " + problem : "Reading transcripts..."; $("body").innerHTML = ""; return; }
+    const now = Date.now() / 1000, d = data, t = d.totals;
+    const work = t.input + t.write + t.output;
+    const elapsed = Math.min(1, Math.max(0, (now - d.weekStart) / (WEEK / 1000)));
+    // the plan reading counts only if Claude Code saved it during this week's window
+    const plan = d.plan && d.resetAt && d.plan.sevenDayResetsAt === d.resetAt ? d.plan : null;
+    let html = "";
+    html += `<section><div class="line"><b>Plan limit used</b><span class="num ${plan ? "" : "missing"}">${plan ? plan.sevenDayPercent + "%" : "not available"}</span></div>`;
+    if (plan) {
+      html += `<div class="bar plan ${now - plan.fetchedAt > 7200 ? "old" : ""}"><i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i></div><div class="label">Saved by Claude Code ${ago(plan.fetchedAt)} (${stamp(plan.fetchedAt)})${now - plan.fetchedAt > 7200 ? ", so it may be behind" : ""}</div>`;
+    } else {
+      html += `<div class="label missing">Claude Code saves the weekly percentage only when it fetches /usage, so it cannot be read live here. ` +
+        (d.plan ? `Last saved ${ago(d.plan.fetchedAt)} (${stamp(d.plan.fetchedAt)}, ${d.plan.sevenDayPercent}%), an earlier week.` : "None saved.") + `</div>`;
+    }
+    html += `</section><section><div class="line"><b>Week so far</b><span class="num">${Math.round(elapsed * 100)}% of the week</span></div><div class="bar"><i style="width:${elapsed * 100}%"></i></div></section>`;
+    const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: SHOW_ZONE });
+    // seven slots, one per Melbourne day of the week (days with no use stay empty)
+    const byDate = {};
+    d.days.forEach(x => { byDate[x.date] = x; });
+    const slots = [0, 1, 2, 3, 4, 5, 6].map(i => { const key = new Date((d.weekStart + 7200 + i * 86400) * 1000).toLocaleDateString("en-CA", { timeZone: SHOW_ZONE }); return byDate[key] || { date: key, tokens: 0, messages: 0 }; });
+    const peak = Math.max(1, ...slots.map(x => x.tokens));
+    html += `<section><div class="line"><b>Tokens this week</b><span class="num">${tokens(work)}</span></div>` +
+      `<div class="label">Claude Code on this PC: ${t.messages} replies. Input, cache writes and output; ${tokens(t.read)} cache reads not counted.</div>` +
+      `<div class="days">${slots.map(x => `<div class="day ${x.date === todayKey ? "today" : ""}" title="${x.date}: ${tokens(x.tokens)} tokens, ${x.messages} replies"><i style="height:${Math.max(1, x.tokens / peak * 40)}px"></i><span>${new Date(x.date + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "narrow", timeZone: "UTC" })}</span></div>`).join("")}</div>` +
+      (d.families.length ? `<div class="label" style="margin-top:4px">${d.families.map(f => esc(f.name) + " " + Math.round(f.tokens / Math.max(1, work) * 100) + "%").join(" · ")}</div>` : "") + `</section>`;
+    html += `<section><div class="label">Not counted: chats on claude.ai, other devices and cloud sessions, which also use the same limit.</div></section>`;
+    $("body").innerHTML = html;
+    $("foot").className = "label" + (problem ? " down" : "");
+    $("foot").textContent = problem ? "⚠ Update failed (" + problem + ")" : "Melbourne time · updated " + at(d.generatedAt, { hour: "2-digit", minute: "2-digit" });
+    tick();
+  }
+
+  function tick() {
+    if (!data || !data.resetAt) { if (data) { $("count").textContent = "--"; $("when").textContent = "Reset time unknown (no plan reading found)"; } return; }
+    const left = data.resetAt * 1000 - Date.now();
+    $("count").textContent = left > 0 ? span(left) : "now";
+    $("when").textContent = stamp(data.resetAt) + (data.plan && data.plan.sevenDayResetsAt === data.resetAt ? "" : " (worked out from the 7-day cycle)");
+    if (left < 0) load();
+  }
+
+  $("refresh").addEventListener("click", load);
+  load();
+  setInterval(load, REFRESH_MINUTES * 60 * 1000);
+  setInterval(tick, 30000);
+</script>
+</body>
+</html>

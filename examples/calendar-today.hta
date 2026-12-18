@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's calendar</title>
+<style>
+  /* Fluent 2 (Windows 11) neutral, brand and status tokens; light and dark follow the system setting */
+  :root {
+    color-scheme: light dark;
+    --bg-page: #fafafa; --bg-card: #ffffff; --bg-hover: #f5f5f5; --bg-pressed: #e0e0e0; --bg-selected: #ebebeb;
+    --fg1: #242424; --fg2: #424242; --fg3: #616161; --stroke: #e0e0e0; --stroke-control: #d1d1d1;
+    --brand-fg: #0f6cbd; --brand-bg: #ebf3fc; --success: #107c10; --danger: #c50f1f;
+    --shadow: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1f1f1f; --bg-card: #292929; --bg-hover: #3d3d3d; --bg-pressed: #1f1f1f; --bg-selected: #383838;
+      --fg1: #ffffff; --fg2: #d6d6d6; --fg3: #adadad; --stroke: #3d3d3d; --stroke-control: #666666;
+      --brand-fg: #479ef5; --brand-bg: #0c3b5e; --success: #54b054; --danger: #dc626d;
+      --shadow: 0 0 2px rgba(0, 0, 0, .24), 0 1px 2px rgba(0, 0, 0, .28);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+  /* Caption 1 */
+  .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
+  header { display: flex; align-items: center; gap: 6px; }
+  .next { flex: 1; min-width: 0; }
+  .next .label, .next #name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  /* Title 3 */
+  #count { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #count.now { color: var(--success); }
+  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
+  #refresh:active { background: var(--bg-pressed); }
+  #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  main { flex: 1; min-height: 40px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 8px; box-shadow: var(--shadow); }
+  .row { display: flex; align-items: baseline; gap: 10px; padding: 6px 12px; border-left: 3px solid transparent; }
+  .row + .row { border-top: 1px solid var(--stroke); }
+  .row:hover { background: var(--bg-hover); }
+  .row.next-row { border-left-color: var(--brand-fg); background: var(--brand-bg); }
+  .row.done { opacity: .6; }
+  .when { flex: none; width: 92px; color: var(--fg2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .what { flex: 1; min-width: 0; }
+  .what b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what .label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .in { flex: none; color: var(--fg3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .in.now { color: var(--success); font-weight: 600; }
+  .empty { padding: 12px; color: var(--fg3); }
+  .empty code { color: var(--fg1); font: 12px/16px Consolas, monospace; user-select: all; word-break: break-all; }
+  .empty ol { padding-left: 18px; margin: 6px 0; }
+  .empty li { margin: 2px 0; }
+  footer.label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer.label.down { color: var(--danger); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="next">
+      <span class="label" id="kicker">Next event</span>
+      <span id="count">--</span>
+      <span class="label" id="name">Loading...</span>
+    </div>
+    <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;</button>
+  </header>
+  <main id="list"></main>
+  <footer class="label" id="foot"></footer>
+<script>
+  // ---- Settings ----
+  // The calendar itself is set to London time; events are shown in Melbourne time.
+  const CALENDAR_ZONE = "Europe/London", SHOW_ZONE = "Australia/Melbourne";
+  const REFRESH_MINUTES = 5, LOOK_AHEAD_DAYS = 8;
+  const SECRET_FILE = "calendar-today.secret.txt";   // next to this page; never committed (see .gitignore)
+
+  // ---- Time zones ----
+  const formatters = {};
+  function parts(ms, zone) {
+    const f = formatters[zone] || (formatters[zone] = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }));
+    const o = {};
+    f.formatToParts(new Date(ms)).forEach(p => { o[p.type] = Number(p.value); });
+    return o;
+  }
+  const offsetAt = (ms, zone) => { const p = parts(ms, zone); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; };
+  // wall-clock time in a zone -> UTC milliseconds (checked twice, so a daylight-saving change in between holds)
+  function wallToUtc(y, mo, d, h, mi, s, zone) {
+    const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+    return guess - offsetAt(guess - offsetAt(guess, zone), zone);
+  }
+  const validZone = z => { try { new Intl.DateTimeFormat("en", { timeZone: z }); return true; } catch (e) { return false; } };
+  const dayNumber = (y, mo, d) => Date.UTC(y, mo - 1, d) / 864e5;
+  const dayParts = n => { const t = new Date(n * 864e5); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
+  const weekday = n => (new Date(n * 864e5).getUTCDay() + 6) % 7;   // 0 = Monday
+  const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  // ---- iCalendar ----
+  function unfold(text) { return text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/); }
+  function unescapeText(v) { return v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1"); }
+
+  function parseLine(line) {
+    // NAME;PARAM=value;PARAM="v:alue":value
+    let i = 0, quoted = false;
+    for (; i < line.length; i++) {
+      if (line[i] === '"') quoted = !quoted;
+      else if (line[i] === ":" && !quoted) break;
+    }
+    const head = line.slice(0, i).split(";"), params = {};
+    head.slice(1).forEach(p => { const k = p.indexOf("="); if (k > 0) params[p.slice(0, k).toUpperCase()] = p.slice(k + 1).replace(/"/g, ""); });
+    return { name: head[0].toUpperCase(), params, value: line.slice(i + 1) };
+  }
+
+  // A date or date-time value -> { ms, zone, allDay, wall:{y,m,d,h,mi,s} }
+  function parseTime(prop) {
+    const m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/.exec(prop.value.trim());
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (m[4] === undefined) return { allDay: true, ms: Date.UTC(y, mo - 1, d), wall: { y, m: mo, d, h: 0, mi: 0, s: 0 } };
+    const h = +m[4], mi = +m[5], s = +(m[6] || 0);
+    if (m[7]) return { ms: Date.UTC(y, mo - 1, d, h, mi, s), zone: "UTC", wall: { y, m: mo, d, h, mi, s } };
+    // a time with no zone, or a zone name the browser does not know (such as a Windows name), counts as the calendar's zone
+    const zone = prop.params.TZID && validZone(prop.params.TZID) ? prop.params.TZID : CALENDAR_ZONE;
+    return { ms: wallToUtc(y, mo, d, h, mi, s, zone), zone, wall: { y, m: mo, d, h, mi, s } };
+  }
+
+  function parseDuration(v) {
+    const m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(v.trim());
+    if (!m) return 0;
+    const ms = ((+m[2] || 0) * 7 + (+m[3] || 0)) * 864e5 + (+m[4] || 0) * 36e5 + (+m[5] || 0) * 6e4 + (+m[6] || 0) * 1e3;
+    return m[1] === "-" ? -ms : ms;
+  }
+
+  function parseRule(v) {
+    const r = {};
+    v.split(";").forEach(p => { const k = p.indexOf("="); if (k > 0) r[p.slice(0, k).toUpperCase()] = p.slice(k + 1); });
+    const days = { MO: 0, TU: 1, WE: 2, TH: 3, FR: 4, SA: 5, SU: 6 };
+    return {
+      freq: r.FREQ, interval: Math.max(1, +r.INTERVAL || 1), count: r.COUNT ? +r.COUNT : 0,
+      until: r.UNTIL ? parseTime({ value: r.UNTIL, params: {} }) : null,
+      byday: r.BYDAY ? r.BYDAY.split(",").map(s => { const m = /^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/.exec(s); return m ? { n: +(m[1] || 0), dow: days[m[2]] } : null; }).filter(Boolean) : null,
+      bymonthday: r.BYMONTHDAY ? r.BYMONTHDAY.split(",").map(Number) : null,
+      bymonth: r.BYMONTH ? r.BYMONTH.split(",").map(Number) : null,
+      wkst: days[r.WKST] !== undefined ? days[r.WKST] : 0,
+    };
+  }
+
+  function parseCalendar(text) {
+    const events = [];
+    let cur = null;
+    for (const raw of unfold(text)) {
+      if (raw === "BEGIN:VEVENT") { cur = { exdates: [], rdates: [] }; continue; }
+      if (raw === "END:VEVENT") { if (cur && cur.start) events.push(cur); cur = null; continue; }
+      if (!cur) continue;
+      const p = parseLine(raw);
+      switch (p.name) {
+        case "UID": cur.uid = p.value; break;
+        case "SUMMARY": cur.title = unescapeText(p.value); break;
+        case "LOCATION": cur.location = unescapeText(p.value); break;
+        case "STATUS": cur.cancelled = p.value.toUpperCase() === "CANCELLED"; break;
+        case "DTSTART": cur.start = parseTime(p); break;
+        case "DTEND": cur.end = parseTime(p); break;
+        case "DURATION": cur.duration = parseDuration(p.value); break;
+        case "RRULE": cur.rule = parseRule(p.value); break;
+        case "EXDATE": p.value.split(",").forEach(v => { const t = parseTime({ value: v, params: p.params }); if (t) cur.exdates.push(t.allDay ? t.ms : t.ms); }); break;
+        case "RDATE": p.value.split(",").forEach(v => { const t = parseTime({ value: v, params: p.params }); if (t) cur.rdates.push(t); }); break;
+        case "RECURRENCE-ID": cur.recurrenceId = parseTime(p); break;
+      }
+    }
+    return events;
+  }
+
+  // The days (day numbers) an event's rule produces in one period (week, month, year), oldest first.
+  function ruleDays(rule, k, base) {
+    const out = [];
+    const inMonth = (y, m) => {
+      const n = daysIn(y, m), found = [];
+      if (rule.byday) {
+        rule.byday.forEach(({ n: nth, dow }) => {
+          const all = [];
+          for (let d = 1; d <= n; d++) if (weekday(dayNumber(y, m, d)) === dow) all.push(d);
+          if (nth === 0) found.push(...all);
+          else { const pick = nth > 0 ? all[nth - 1] : all[all.length + nth]; if (pick) found.push(pick); }
+        });
+      } else {
+        (rule.bymonthday || [base.d]).forEach(d => { const day = d < 0 ? n + 1 + d : d; if (day >= 1 && day <= n) found.push(day); });
+      }
+      return found.map(d => dayNumber(y, m, d));
+    };
+    if (rule.freq === "DAILY") out.push(base.day + k * rule.interval);
+    else if (rule.freq === "WEEKLY") {
+      const first = base.day - ((weekday(base.day) - rule.wkst + 7) % 7) + k * rule.interval * 7;
+      (rule.byday ? rule.byday.map(b => b.dow) : [weekday(base.day)]).forEach(dow => out.push(first + (dow - rule.wkst + 7) % 7));
+    } else if (rule.freq === "MONTHLY") {
+      const idx = base.y * 12 + base.m - 1 + k * rule.interval;
+      out.push(...inMonth(Math.floor(idx / 12), idx % 12 + 1));
+    } else if (rule.freq === "YEARLY") {
+      const y = base.y + k * rule.interval;
+      (rule.bymonth || [base.m]).forEach(m => out.push(...inMonth(y, m)));
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  // Start times (UTC ms) of a repeating event between from and to. Repeats follow the event's own wall clock,
+  // so a London 09:00 meeting stays at 09:00 London when the clocks change.
+  function occurrences(ev, from, to) {
+    const s = ev.start;
+    if (!ev.rule) return [s.ms];
+    const rule = ev.rule, out = [];
+    const base = { y: s.wall.y, m: s.wall.m, d: s.wall.d, day: dayNumber(s.wall.y, s.wall.m, s.wall.d) };
+    const at = day => { const p = dayParts(day); return s.allDay ? Date.UTC(p.y, p.m - 1, p.d) : wallToUtc(p.y, p.m, p.d, s.wall.h, s.wall.mi, s.wall.s, s.zone); };
+    let count = 0;
+    for (let k = 0; k < 20000; k++) {
+      let stop = false;
+      for (const day of ruleDays(rule, k, base)) {
+        if (day < base.day) continue;
+        const ms = at(day);
+        if (rule.until && ms > (rule.until.allDay ? rule.until.ms + 864e5 - 1 : rule.until.ms)) { stop = true; break; }
+        if (rule.count && ++count > rule.count) { stop = true; break; }
+        if (ms > to) { stop = true; break; }
+        if (ms + (ev.length || 0) >= from && !ev.exdates.includes(ms)) out.push(ms);
+      }
+      if (stop) break;
+    }
+    ev.rdates.forEach(r => { if (r.ms + (ev.length || 0) >= from && r.ms <= to) out.push(r.ms); });
+    return out;
+  }
+
+  // Every timed or all-day occurrence that touches [from, to]: { start, end, allDay, title, location }
+  function expand(events, from, to) {
+    const overrides = {}, result = [];
+    events.forEach(e => { if (e.recurrenceId) (overrides[e.uid] || (overrides[e.uid] = [])).push(e.recurrenceId.ms); });
+    events.forEach(e => {
+      const allDay = !!e.start.allDay;
+      e.length = e.end ? e.end.ms - e.start.ms : e.duration !== undefined ? e.duration : allDay ? 864e5 : 0;
+      const starts = e.recurrenceId ? [e.start.ms] : occurrences(e, from, to).filter(ms => !(overrides[e.uid] || []).includes(ms));
+      if (e.cancelled) return;
+      starts.forEach(ms => {
+        const end = ms + e.length;
+        if (end < from || ms > to) return;
+        result.push({ start: ms, end, allDay, title: e.title || "(No title)", location: e.location || "" });
+      });
+    });
+    return result.sort((a, b) => a.start - b.start || a.end - b.end);
+  }
+
+  // ---- Page ----
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clock = (ms, zone) => new Date(ms).toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
+  const dayLabel = ms => new Date(ms).toLocaleDateString("en-AU", { timeZone: SHOW_ZONE, weekday: "short", day: "numeric", month: "short" });
+  const zoneName = ms => (new Intl.DateTimeFormat("en-AU", { timeZone: SHOW_ZONE, timeZoneName: "short" }).formatToParts(new Date(ms)).find(p => p.type === "timeZoneName") || {}).value || "";
+  const melDay = ms => { const p = parts(ms, SHOW_ZONE); return dayNumber(p.year, p.month, p.day); };
+  const melMidnight = day => { const p = dayParts(day); return wallToUtc(p.y, p.m, p.d, 0, 0, 0, SHOW_ZONE); };
+
+  function span(ms) {
+    const total = Math.max(0, Math.round(ms / 1000)), d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+    if (d) return d + " d " + h + " h";
+    if (h) return h + " h " + String(m).padStart(2, "0") + " min";
+    if (total >= 600) return m + " min";
+    if (total >= 60) return m + " min " + String(s).padStart(2, "0") + " s";
+    return s + " s";
+  }
+
+  let occ = [], updated = 0, problem = "";
+
+  function secretPath() {
+    const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
+    return dir + "\\" + SECRET_FILE;
+  }
+
+  function readSecret() {
+    const fso = new ActiveXObject("Scripting.FileSystemObject"), path = secretPath();
+    if (!fso.FileExists(path)) return null;
+    const file = fso.OpenTextFile(path, 1);
+    const text = file.ReadAll();
+    file.Close();
+    const line = text.split(/\r?\n/).map(s => s.trim()).find(s => s && s[0] !== "#");
+    return line ? line.replace(/^webcal:/i, "https:") : null;
+  }
+
+  function load() {
+    let url;
+    try {
+      if (typeof ActiveXObject === "undefined") throw new Error("this page needs the .hta bridge");
+      url = readSecret();
+    } catch (e) { problem = e.message; draw(); return; }
+    if (!url) { occ = []; updated = 0; problem = "no-secret"; draw(); return; }
+    try {
+      const http = new ActiveXObject("MSXML2.ServerXMLHTTP");
+      http.setTimeouts(10000, 10000, 10000, 20000);
+      http.open("GET", url, false);
+      http.send();
+      if (http.status !== 200) throw new Error("HTTP " + http.status);
+      if (http.responseText.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not an iCal feed");
+      const now = Date.now();
+      occ = expand(parseCalendar(http.responseText), melMidnight(melDay(now)) - 864e5, melMidnight(melDay(now) + LOOK_AHEAD_DAYS));
+      updated = now;
+      problem = "";
+    } catch (e) { problem = e.message; }
+    draw();
+  }
+
+  function row(e, cls, label) {
+    const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + " - " + clock(e.end, SHOW_ZONE);
+    const tip = e.allDay ? e.title : "London " + clock(e.start, CALENDAR_ZONE) + " - " + clock(e.end, CALENDAR_ZONE) + "\n" + e.title;
+    return `<div class="row ${cls}" title="${esc(tip)}"><span class="when">${time}</span><span class="what"><b>${esc(e.title)}</b>` +
+      (e.location ? `<span class="label">${esc(e.location)}</span>` : "") + `</span>` +
+      (e.allDay ? "" : `<span class="in ${label === "Now" ? "now" : ""}" data-start="${e.start}" data-end="${e.end}"></span>`) + "</div>";
+  }
+
+  function draw() {
+    const now = Date.now(), today = melDay(now), dayStart = melMidnight(today), dayEnd = melMidnight(today + 1);
+    const list = $("list");
+    if (problem === "no-secret") {
+      $("count").textContent = "Set up";
+      $("name").textContent = "Needs your calendar's secret address";
+      list.innerHTML = `<div class="empty">Paste the secret iCal address into this file (one line, then save; the frame reloads):<br><code>${esc(secretPath())}</code>
+        <ol><li>Google Calendar on the web &gt; Settings (gear)</li><li>Your calendar under "Settings for my calendars" &gt; Integrate calendar</li><li>Copy "Secret address in iCal format"</li></ol>
+        Keep it private: anyone with the address can read the calendar.</div>`;
+      $("foot").textContent = "";
+      return;
+    }
+    // today: all-day events on today's date, and timed events that have not finished (or, with no length, not started)
+    const allDay = occ.filter(e => e.allDay && melDay(e.start) <= today && today < melDay(e.end) + (e.end === e.start ? 1 : 0));
+    const timed = occ.filter(e => !e.allDay && e.start < dayEnd && (e.end > dayStart || e.start >= dayStart));
+    const rest = timed.filter(e => (e.end > e.start ? e.end > now : e.start >= now));
+    const next = occ.find(e => !e.allDay && e.start > now);
+    $("list").innerHTML = allDay.map(e => row(e, "", "")).join("") + rest.map(e => row(e, e === next ? "next-row" : "", e.start <= now ? "Now" : "")).join("") ||
+      `<div class="empty">${occ.length || updated ? "Nothing more on today." : "No events loaded."}</div>`;
+    $("foot").className = "label" + (problem ? " down" : "");
+    $("foot").textContent = problem
+      ? "⚠ Update failed (" + problem + ")" + (updated ? ". Showing data from " + clock(updated, SHOW_ZONE) : "")
+      : "Melbourne time (" + zoneName(now) + ") · calendar kept in London time · updated " + clock(updated, SHOW_ZONE);
+    tick();
+    if (next && !(next.start >= dayStart && next.start < dayEnd)) $("kicker").textContent = "Next event · " + dayLabel(next.start);
+    else $("kicker").textContent = "Next event";
+  }
+
+  // Runs every second: the countdown and each row's "in ..." text.
+  function tick() {
+    const now = Date.now(), next = occ.find(e => !e.allDay && e.start > now);
+    const current = occ.find(e => !e.allDay && e.start <= now && e.end > now);
+    $("count").className = "";
+    if (problem === "no-secret") return;
+    if (next) {
+      $("count").textContent = "in " + span(next.start - now);
+      $("name").textContent = clock(next.start, SHOW_ZONE) + "  " + next.title;
+    } else {
+      $("count").textContent = current ? "Now" : "--";
+      $("name").textContent = current ? current.title : (updated ? "No more events in the next " + LOOK_AHEAD_DAYS + " days" : "Loading...");
+    }
+    if (current && next && current.end <= next.start) $("count").title = "Now: " + current.title;
+    document.querySelectorAll(".in").forEach(el => {
+      const start = +el.dataset.start, end = +el.dataset.end;
+      el.textContent = start <= now ? "Now · ends " + clock(end, SHOW_ZONE) : start - now < 36e5 ? "in " + span(start - now) : "";
+      el.className = "in" + (start <= now ? " now" : "");
+    });
+    if (now > nextDay) { nextDay = melMidnight(melDay(now) + 1); draw(); }
+  }
+
+  let nextDay = melMidnight(melDay(Date.now()) + 1);
+  $("refresh").addEventListener("click", load);
+  load();
+  setInterval(load, REFRESH_MINUTES * 60 * 1000);
+  setInterval(() => { if (problem !== "no-secret") tick(); }, 1000);
+</script>
+</body>
+</html>
