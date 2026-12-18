@@ -1285,7 +1285,8 @@ namespace DeskPortals
                 angleToAnimateTo = (rotateTransform.Angle == 180) ? 0 : 180;
                 duration = (int)(200 / animationSpeed);
             }
-            if (_isLocked) duration = (int)(200 / animationSpeed);
+            // Not on load: a locked frame loads with speed 0.01, which made the chevron turn for 20 seconds.
+            if (_isLocked && !onLoad) duration = (int)(200 / animationSpeed);
 
             var rotateAnimation = new DoubleAnimation
             {
