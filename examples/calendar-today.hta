@@ -12,6 +12,7 @@
     --fg1: #242424; --fg2: #424242; --fg3: #616161; --stroke: #e0e0e0; --stroke-control: #d1d1d1;
     --brand-fg: #0f6cbd; --brand-bg: #ebf3fc; --success: #107c10; --danger: #c50f1f;
     --shadow: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
+    --shadow16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -19,6 +20,7 @@
       --fg1: #ffffff; --fg2: #d6d6d6; --fg3: #adadad; --stroke: #3d3d3d; --stroke-control: #666666;
       --brand-fg: #479ef5; --brand-bg: #0c3b5e; --success: #54b054; --danger: #dc626d;
       --shadow: 0 0 2px rgba(0, 0, 0, .24), 0 1px 2px rgba(0, 0, 0, .28);
+      --shadow16: 0 0 2px rgba(0, 0, 0, .24), 0 8px 16px rgba(0, 0, 0, .28);
     }
   }
   * { box-sizing: border-box; margin: 0; }
@@ -53,7 +55,7 @@
   .what { flex: 1; min-width: 0; }
   .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
-  .open { flex: none; width: 22px; height: 22px; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid var(--stroke); border-radius: 4px; cursor: pointer; }
+  .open { flex: none; width: 24px; height: 24px; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid var(--stroke); border-radius: 4px; cursor: pointer; }
   .open:hover { background: var(--bg-hover); color: var(--fg1); }
   .what a:hover { text-decoration: underline; color: var(--brand-fg); }
   .empty { padding: 4px 2px; color: var(--fg3); }
@@ -65,14 +67,16 @@
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
 </style>
 </head>
 <body>
-  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
+  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
   <div class="track" id="track"></div>
   <div class="days label" id="days"></div>
   <main id="list"></main>
   <span id="date" hidden></span>
+  <div id="btip"></div>
 <script>
   // ---- Settings ----
   // The calendar itself is set to London time; events are shown in this PC's own time zone.
@@ -319,8 +323,8 @@
     const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + "-" + clock(e.end, SHOW_ZONE);
     const more = (e.location || e.description).replace(/\s+/g, " ").trim();
     const tip = [e.title, dayLabel(e.start) + " " + time, e.location, e.description].filter(Boolean).join("\n");
-    return `<div class="row ${cls}" data-i="${i}" title="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
-      `<button type="button" class="open" data-url="${esc(eventUrl(e))}" title="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
+    return `<div class="row ${cls}" data-i="${i}" data-btip="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
+      `<button type="button" class="open" data-url="${esc(eventUrl(e))}" data-btip="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
   }
 
   // The bar: the week (7 days from today) or the day (24 hours from now). Every event in the list is marked on it with the same index as its row.
@@ -332,7 +336,7 @@
     shown.forEach((e, i) => {
       if (e.start >= start + total || e.end < start) return;
       const l = pct(e.start), w = Math.max(0, pct(e.end) - l);
-      html += `<div class="mk${e.allDay ? " all" : ""}" data-i="${i}" title="${esc(e.title)}" style="left:${l}%;width:${w}%"></div>`;
+      html += `<div class="mk${e.allDay ? " all" : ""}" data-i="${i}" data-btip="${esc(e.title)}" style="left:${l}%;width:${w}%"></div>`;
     });
     $("track").innerHTML = html + (`<div class="nowtick" style="left:${pct(now)}%"></div>`);
     let labels = "";
@@ -385,7 +389,19 @@
   new ResizeObserver(fit).observe($("list"));
   $("refresh").addEventListener("click", load);
   // The update time lives in the refresh button's tooltip (#date is only a hidden holder the page writes to).
-  new MutationObserver(() => { const d = $("date"); $("refresh").title = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
+  // Fluent tooltip for buttons and rows (data-btip), like the chart tooltips.
+  const btip = $("btip");
+  document.addEventListener("pointerover", e => {
+    const t = e.target.closest && e.target.closest("[data-btip]");
+    if (!t) { btip.style.display = "none"; return; }
+    btip.textContent = t.dataset.btip;
+    btip.style.display = "block";
+    const r = t.getBoundingClientRect(), above = r.top - btip.offsetHeight - 6;
+    btip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    btip.style.left = Math.max(4, Math.min(innerWidth - btip.offsetWidth - 4, r.left + r.width / 2 - btip.offsetWidth / 2)) + "px";
+  });
+  document.addEventListener("pointerleave", () => { btip.style.display = "none"; });
+  new MutationObserver(() => { const d = $("date"); $("refresh").dataset.btip = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
     .observe($("date"), { childList: true, characterData: true, subtree: true, attributes: true });
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
