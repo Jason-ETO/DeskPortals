@@ -345,6 +345,34 @@ namespace DeskPortals
             UpdateTitle();
         }
 
+        /// <summary>Ctrl+C: the page gets no keyboard, so the frame copies the page's selected text itself.</summary>
+        private async void CopyPageSelection()
+        {
+            try
+            {
+                if (Page == null) return;
+                var json = await Page.ExecuteScriptAsync("window.getSelection().toString()");
+                var text = System.Text.Json.JsonSerializer.Deserialize<string>(json);
+                if (!string.IsNullOrEmpty(text)) System.Windows.Clipboard.SetText(text);
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller?.Errors.Add($"Copying text in HTML frame {Instance.Name} failed: {ex.Message}");
+            }
+        }
+
+        private async void SelectAllInPage()
+        {
+            try
+            {
+                if (Page != null) await Page.ExecuteScriptAsync("document.execCommand('selectAll')");
+            }
+            catch (Exception ex)
+            {
+                MainWindow._controller?.Errors.Add($"Selecting text in HTML frame {Instance.Name} failed: {ex.Message}");
+            }
+        }
+
         private void HtmlGoBack()
         {
             if (Page?.CanGoBack == true) Page.GoBack();
