@@ -34,18 +34,11 @@
   /* Title 3 */
   #rate { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .warn { color: var(--warn); }
-  #refresh { width: 16px; height: 16px; flex: none; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-  #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
-  #refresh:active { background: var(--bg-pressed); }
-  #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   .meter { position: relative; height: 6px; background: var(--bg-selected); border-radius: 3px; flex: none; margin: 0 2px; }
   .meter i { display: block; height: 100%; background: var(--brand-fg); border-radius: 3px; }
   .meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg2); border-radius: 1px; }
   #five { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   main { flex: 1; min-height: 60px; position: relative; }
-  #date { opacity: .8; white-space: nowrap; }
-  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; height: 16px; margin-top: -4px; white-space: nowrap; }
-  #date.down { opacity: 1; color: var(--danger); }
   #total { position: absolute; left: 0; top: 0; }
   .area { position: absolute; left: 0; right: 0; top: 28px; bottom: 16px; }
   .grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--stroke); }
@@ -61,11 +54,17 @@
   .xl .today { color: var(--fg1); font-weight: 600; }
   /* Tooltip */
   #tip { position: fixed; display: none; pointer-events: none; white-space: nowrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 5; }
+  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh.bad { color: var(--danger); }
+  #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
+  #refresh:active { background: var(--bg-pressed); }
+  #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
 </style>
 </head>
 <body>
   <header>
     <div class="quote" id="quote"><span id="rate">--</span> <span class="label" id="used"></span> <span class="label" id="reset"></span></div>
+    <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
   <div class="meter" id="meter"></div>
   <div class="label" id="five"></div>
@@ -74,8 +73,8 @@
     <div class="area" id="area"></div>
     <div class="xl" id="xl"></div>
   </main>
-  <div class="upd"><div id="date" class="label">Loading...</div><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
   <div id="tip"></div>
+  <span id="date" hidden></span>
 <script>
   const REFRESH_MINUTES = 5, WEEK = 7 * 864e5;
   const $ = id => document.getElementById(id);
@@ -190,6 +189,9 @@
   });
   document.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
   $("refresh").addEventListener("click", load);
+  // The update time lives in the refresh button's tooltip (#date is only a hidden holder the page writes to).
+  new MutationObserver(() => { const d = $("date"); $("refresh").title = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
+    .observe($("date"), { childList: true, characterData: true, subtree: true, attributes: true });
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
   setInterval(tick, 30000);
