@@ -127,7 +127,7 @@
     let html = "";
     html += `<section><div class="line"><b>Plan limit used</b><span class="num ${plan ? "" : "missing"}">${plan ? plan.sevenDayPercent + "%" : "not available"}</span></div>`;
     if (plan) {
-      html += `<div class="bar plan ${now - plan.fetchedAt > 7200 ? "old" : ""}"><i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i></div><div class="label">Saved by Claude Code ${ago(plan.fetchedAt)}</div>`;
+      html += `<div class="bar plan ${now - plan.fetchedAt > 7200 ? "old" : ""}"><i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i></div><div class="label">From Claude Code /usage, ${ago(plan.fetchedAt)}</div>`;
     } else {
       html += `<div class="label missing" title="Claude Code saves the weekly percentage only when it fetches /usage, so it cannot be read live here.">` +
         (d.plan ? `Last saved ${ago(d.plan.fetchedAt)} (${d.plan.sevenDayPercent}%)` : "None saved") + `</div>`;

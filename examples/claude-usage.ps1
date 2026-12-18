@@ -1,7 +1,8 @@
 # Helper for claude-usage.hta: adds up this week's Claude Code token use from the local transcripts and writes a small
 # JSON file for the page to read. A page cannot list folders or read big files itself, so the page starts this script.
 #   powershell -NoProfile -File claude-usage.ps1 -Out <file.json>
-# Reads only: <Claude config folder>\.claude.json and <Claude config folder>\projects\**\*.jsonl
+# Runs "claude -p /usage" first (refreshes the saved plan limits), then reads <Claude config folder>\.claude.json and
+# <Claude config folder>\projects\**\*.jsonl
 # (the config folder is $env:CLAUDE_CONFIG_DIR, else ~\.claude).
 param([Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,24 @@ $now = [DateTimeOffset]::UtcNow
 $cfg = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
 $epoch = [DateTimeOffset]'1970-01-01T00:00:00Z'
 function ToUnix($t) { [long][Math]::Floor(($t - $epoch).TotalSeconds) }
+
+# 0. Ask Claude Code for fresh numbers: "claude -p /usage" prints the session and week percentages. It uses Claude Code's
+#    own sign-in (its files in the config folder); no token is read or passed here. If it fails (signed out, offline, too
+#    slow), step 1 simply reads the older reading Claude Code saved in .claude.json.
+$live = $null
+try {
+    $claude = (Get-Command claude -ErrorAction SilentlyContinue).Source
+    if (-not $claude) { $claude = Join-Path $env:USERPROFILE '.local\bin\claude.exe' }
+    if (Test-Path -LiteralPath $claude) {
+        $run = Start-Process -FilePath $claude -ArgumentList '-p', '/usage' -WindowStyle Hidden -PassThru `
+            -RedirectStandardOutput "$env:TEMP\claude-usage-fetch.txt" -RedirectStandardError "$env:TEMP\claude-usage-fetch.err"
+        if (-not $run.WaitForExit(60000)) { $run.Kill() }
+        $text = Get-Content -LiteralPath "$env:TEMP\claude-usage-fetch.txt" -Raw -ErrorAction SilentlyContinue
+        $week = [regex]::Match("$text", 'Current week \(all models\):\s*(\d+)% used')
+        $session = [regex]::Match("$text", 'Current session:\s*(\d+)% used')
+        if ($week.Success) { $live = @{ week = [int]$week.Groups[1].Value; session = if ($session.Success) { [int]$session.Groups[1].Value } else { $null } } }
+    }
+} catch { }
 
 # 1. Claude Code's own copy of the plan limits (.claude.json > cachedUsageUtilization). It is only rewritten when Claude Code
 #    fetches /usage, so it can be old; the page shows how old.
@@ -27,6 +46,13 @@ try {
         while ($resetAt -le $now) { $resetAt = $resetAt.AddDays(7) }
     }
 } catch { $plan = $null }
+if ($live -and $resetAt) {
+    # fresh numbers from step 0 count as read now, for the current week
+    $plan = [ordered]@{
+        fetchedAt = ToUnix $now; sevenDayPercent = $live.week; sevenDayResetsAt = ToUnix $resetAt
+        fiveHourPercent = $live.session; fiveHourResetsAt = if ($plan) { $plan.fiveHourResetsAt } else { $null }
+    }
+}
 $weekStart = if ($resetAt) { $resetAt.AddDays(-7) } else { $now.AddDays(-7) }
 
 # 2. Tokens in the transcripts since the week began. A reply is written more than once while it streams, so keep one entry
