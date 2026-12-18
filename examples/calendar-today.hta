@@ -26,16 +26,24 @@
   body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
   /* Caption 1 */
   .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; }
   /* Title 3 */
-  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh { width: 20px; height: 20px; flex: none; padding: 0; font: 13px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   main { flex: 1; min-height: 40px; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .row + .row { border-top: 1px solid var(--stroke); }
-  .row:hover { background: var(--bg-hover); }
+  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .track { position: relative; height: 16px; background: var(--bg-card) linear-gradient(to right, var(--stroke) 1px, transparent 1px) 0 0 / calc(100% / 7) 100%; border: 1px solid var(--stroke); border-radius: 4px; }
+  .mk { position: absolute; top: 2px; bottom: 2px; min-width: 4px; border-radius: 2px; background: var(--brand-fg); }
+  .mk.all { opacity: .35; }
+  .mk.hl { outline: 2px solid var(--fg1); z-index: 2; }
+  .nowtick { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--fg1); z-index: 1; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .days span { text-align: center; white-space: nowrap; }
+  .days .today { color: var(--fg1); font-weight: 600; }
+  .row:hover, .row.hl { background: var(--bg-hover); }
   .row.next-row .when b { color: var(--brand-fg); }
   .row.done { opacity: .6; }
   .when { flex: none; width: 84px; padding-right: 8px; border-right: 1px solid var(--stroke); color: var(--fg2); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -55,10 +63,9 @@
 </style>
 </head>
 <body>
-  <header>
-    <span class="label" id="date"></span>
-    <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;</button>
-  </header>
+  <div class="track" id="track"></div>
+  <div class="days label" id="days"></div>
+  <div class="upd"><span class="label" id="date"></span><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
   <main id="list"></main>
 <script>
   // ---- Settings ----
@@ -302,12 +309,27 @@
     return "https://calendar.google.com/calendar/event?eid=" + btoa(e.uid.replace(/@google\.com$/, "") + " " + calEmail).replace(/=+$/, "");
   };
 
-  function row(e, cls) {
+  function row(e, cls, i) {
     const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + " - " + clock(e.end, SHOW_ZONE);
     const more = (e.location || e.description).replace(/\s+/g, " ").trim();
     const tip = [e.title, dayLabel(e.start) + " " + time, e.location, e.description].filter(Boolean).join("\n");
-    return `<div class="row ${cls}" title="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
+    return `<div class="row ${cls}" data-i="${i}" title="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
       `<button type="button" class="open" data-url="${esc(eventUrl(e))}" title="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
+  }
+
+  // The 7 days from today as a bar; every event in the list is marked on it with the same index as its row.
+  function drawWeek(shown, today, now) {
+    const start = melMidnight(today), total = melMidnight(today + 7) - start, pct = ms => Math.max(0, Math.min(100, (ms - start) / total * 100));
+    let html = "";
+    shown.forEach((e, i) => {
+      if (e.start >= start + total || e.end < start) return;
+      const l = pct(e.start), w = Math.max(0, pct(e.end) - l);
+      html += `<div class="mk${e.allDay ? " all" : ""}" data-i="${i}" title="${esc(e.title)}" style="left:${l}%;width:${w}%"></div>`;
+    });
+    $("track").innerHTML = html + `<div class="nowtick" style="left:${pct(now)}%"></div>`;
+    let days = "";
+    for (let i = 0; i < 7; i++) days += `<span${i ? "" : ' class="today"'}>${dayLabel(melMidnight(today + i) + 36e5)}</span>`;
+    $("days").innerHTML = days;
   }
 
   function draw() {
@@ -315,6 +337,7 @@
     const list = $("list");
     if (problem === "no-secret") {
       $("date").textContent = "Set up";
+      $("track").innerHTML = ""; $("days").innerHTML = "";
       list.innerHTML = `<div class="empty">Paste your calendar's secret address into this file, then save (the frame reloads):<br><code>${esc(secretPath())}</code><div class="label" style="margin-top:6px">Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format. Keep it private.</div></div>`;
       return;
     }
@@ -323,11 +346,12 @@
     const rest = timed.filter(e => (e.end > e.start ? e.end > now : e.start >= now));
     const next = occ.find(e => !e.allDay && e.start > now);
     const later = occ.filter(e => !e.allDay && e.start >= dayEnd);
-    list.innerHTML = allDay.map(e => row(e, "")).join("") + rest.map(e => row(e, e === next ? "next-row" : "")).join("") +
-      later.map(e => row(e, e === next ? "next-row" : "")).join("") ||
+    const shown = allDay.concat(rest, later);
+    list.innerHTML = shown.map((e, i) => row(e, e === next ? "next-row" : "", i)).join("") ||
       `<div class="empty">${updated ? "No events in the next " + LOOK_AHEAD_DAYS + " days." : "No events loaded."}</div>`;
+    drawWeek(shown, today, now);
     $("date").className = "label" + (problem ? " down" : "");
-    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + clock(updated, SHOW_ZONE) : "";
+    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + dayLabel(updated) + " " + clock(updated, SHOW_ZONE) : "";
   }
 
   $("list").addEventListener("click", ev => {
@@ -335,6 +359,10 @@
     if (!url) return;
     try { new ActiveXObject("WScript.Shell").Run("rundll32 url.dll,FileProtocolHandler " + url, 1, false); } catch (e) { problem = e.message; draw(); }
   });
+  // Hovering a row or a mark highlights both.
+  const mark = (ev, on) => { const t = ev.target.closest && ev.target.closest("[data-i]"); if (t) document.querySelectorAll('[data-i="' + t.dataset.i + '"]').forEach(el => el.classList.toggle("hl", on)); };
+  document.addEventListener("pointerover", ev => mark(ev, true));
+  document.addEventListener("pointerout", ev => mark(ev, false));
   $("refresh").addEventListener("click", load);
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
