@@ -34,7 +34,7 @@
   /* Title 3 */
   #rate { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .warn { color: var(--warn); }
-  #refresh { width: 20px; height: 20px; flex: none; padding: 0; font: 13px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh { width: 16px; height: 16px; flex: none; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
@@ -44,7 +44,7 @@
   #five { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   main { flex: 1; min-height: 60px; position: relative; }
   #date { opacity: .8; white-space: nowrap; }
-  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; height: 16px; margin-top: -4px; white-space: nowrap; }
   #date.down { opacity: 1; color: var(--danger); }
   #total { position: absolute; left: 0; top: 0; }
   .area { position: absolute; left: 0; right: 0; top: 28px; bottom: 16px; }
@@ -166,7 +166,7 @@
     $("total").textContent = tokens(work) + " tokens this week";
     $("total").title = `Claude Code on this PC: ${t.messages} replies. Input, cache writes and output tokens; ${tokens(t.read)} cache reads not counted. Chats on claude.ai, other devices and cloud sessions are not counted.`;
     $("date").className = "label" + (problem ? " down" : "");
-    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : "Updated " + dateText(d.generatedAt) + " " + clock(d.generatedAt);
+    $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : "Updated " + (dateText(d.generatedAt) === dateText(Date.now() / 1000) ? "" : dateText(d.generatedAt) + " ") + clock(d.generatedAt);
   }
 
   // Runs every 30 seconds: the "resets in" texts.
