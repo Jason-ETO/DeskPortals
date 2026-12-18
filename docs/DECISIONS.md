@@ -83,7 +83,7 @@ Learned from PRs #1 to #59. Rules for every session:
 - Every frame shows hidden files and file extensions; no setting.
 - Minimize and expand are instant; "Animation speed" sets only the hover fade.
 - Theme: Settings > Options > Theme (Follow system, Light, Dark; default Follow system). It covers Settings, Frame Settings, About, the colour picker, native menus and the tray menu; frames themselves are not themed. Dark dialogs use own Windows 10 style templates (DarkLook.xaml); native menus use uxtheme's undocumented dark mode (Windows 10 1903+).
-- Settings and Frame Settings are standard Windows 10 dialogs (plain WPF controls). Frame Settings applies changes live and has no Revert. "Show edge" is a switch in the title-bar menu.
+- Settings has the Fluent look of the HTML frames (WPF UI controls in cards, light or dark; Jason, 2026-12-19) and lists every frame with its own Settings button. "Save current style as default style" copies the first frame's style into the defaults for new frames (all frames share one style); "Default frame style" opens the sample frame; there is no Reset. Frame Settings is still a standard Windows 10 dialog (plain WPF controls). Frame Settings applies changes live and has no Revert. "Show edge" is a switch in the title-bar menu.
 - About shows one licence line, "Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License.", with no link.
 
 ### Title bar
@@ -197,3 +197,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-17: the AI maths page folds each item's About under its headline; the expand arrow opens it.
 - 2026-12-18: example HTML frame pages for today's calendar (`examples/calendar-today.hta`) and Claude usage (`examples/claude-usage.hta`).
 - 2026-12-19: HTML frames: text selection and copy (Ctrl+C, right-click Copy). Claude usage helper keeps the live /usage reading when .claude.json cannot be read (reset time from the /usage text; retries the read) and records why /usage failed (`liveNote`, shown in the tooltip).
+- 2026-12-19: Settings window restyled like the HTML frames, one list of frames, "Save current style as default style", Reset default style removed; the title-bar chevron no longer turns for 20 seconds when a locked frame loads.

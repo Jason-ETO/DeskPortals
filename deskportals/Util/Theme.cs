@@ -86,6 +86,26 @@ namespace DeskPortals.Util
             merged.Add(new ThemesDictionary { Theme = IsDark ? ApplicationTheme.Dark : ApplicationTheme.Light });
         }
 
+        /// <summary>Themes a dialog with the WPF UI (Fluent) controls instead of the standard Windows look.</summary>
+        public static void ApplyFluentDialog(Window window)
+        {
+            ApplyFluent(window);
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                SetDarkTitleBar(hwnd, IsDark);
+            }
+            else
+            {
+                void OnSourceInitialized(object? sender, EventArgs e)
+                {
+                    window.SourceInitialized -= OnSourceInitialized;
+                    SetDarkTitleBar(new WindowInteropHelper(window).Handle, IsDark);
+                }
+                window.SourceInitialized += OnSourceInitialized;
+            }
+        }
+
         private static void ApplyAll()
         {
             SetNativeMenus(IsDark);
@@ -100,7 +120,11 @@ namespace DeskPortals.Util
             }
             foreach (Window window in Application.Current.Windows)
             {
-                if (window is SettingsWindow || window is FrameSettingsDialog)
+                if (window is SettingsWindow)
+                {
+                    ApplyFluentDialog(window);
+                }
+                else if (window is FrameSettingsDialog)
                 {
                     Apply(window);
                 }
