@@ -113,7 +113,7 @@ namespace DeskPortals.Util
         private static void ApplyTokens(FrameworkElement element)
         {
             bool dark = IsDark;
-            SolidColorBrush B(string hex) => new((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+            global::System.Windows.Media.SolidColorBrush B(string hex) => new((global::System.Windows.Media.Color)global::System.Windows.Media.ColorConverter.ConvertFromString(hex));
             var page = dark ? "#1F1F1F" : "#FAFAFA"; var card = dark ? "#292929" : "#FFFFFF";
             var hover = dark ? "#3D3D3D" : "#F5F5F5"; var pressed = dark ? "#1F1F1F" : "#E0E0E0";
             var fg1 = dark ? "#FFFFFF" : "#242424"; var fg2 = dark ? "#D6D6D6" : "#424242"; var fg3 = dark ? "#ADADAD" : "#616161";
