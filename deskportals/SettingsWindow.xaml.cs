@@ -9,11 +9,10 @@ namespace DeskPortals
         DeskPortalsWindow _dWindows;
         Instance _instance;
         MainWindow _window;
-        ContextMenu ManageFrameContextMenu;
         public SettingsWindow(InstanceController controller, MainWindow window)
         {
             InitializeComponent();
-            DeskPortals.Util.Theme.Apply(this);
+            DeskPortals.Util.Theme.ApplyFluentDialog(this);
 
             this.LocationChanged += Window_LocationChanged;
             this.MinHeight = 0;
@@ -24,44 +23,71 @@ namespace DeskPortals
             AllowControlCommandsSwitch.IsChecked = _controller.Config.Settings.AllowWriteCommands;
             ThemeComboBox.SelectedItem = ThemeComboBox.Items.Cast<ComboBoxItem>()
                 .FirstOrDefault(i => (string)i.Tag == _controller.Config.Settings.Theme) ?? ThemeComboBox.Items[0];
+            BuildFrameList();
+            Activated += (_, _) => BuildFrameList();
         }
 
-        private void ManageFrameButton_Click(object sender, RoutedEventArgs e)
+        // One row per frame: its name and a Settings button. Pointing at a row outlines that frame in green.
+        private void BuildFrameList()
         {
-            // Standard Windows look: the popup is outside the window's tree, so it gets the reset styles itself.
-            ManageFrameContextMenu = new ContextMenu { PlacementTarget = ManageFrameButton };
-            ManageFrameContextMenu.Resources.MergedDictionaries.Add(DeskPortals.Util.Theme.Look());
-            List<MenuItem> menuItems = new List<MenuItem>();
+            FrameList.Children.Clear();
             foreach (var frame in _controller._subWindows)
             {
-                MenuItem menuItem = new MenuItem { Header = frame.title.Text };
+                var name = new TextBlock { Text = frame.title.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                var kind = new TextBlock { Text = frame.Instance.IsHtml ? "Page" : "Folder", FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0) };
+                var open = new Button { Content = "Settings", Padding = new Thickness(12, 3, 12, 3) };
+                DockPanel.SetDock(open, Dock.Right);
+                DockPanel.SetDock(kind, Dock.Right);
+                var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2), Background = System.Windows.Media.Brushes.Transparent };
+                row.Children.Add(open);
+                row.Children.Add(kind);
+                row.Children.Add(name);
 
                 string originalBorderColor = frame.Instance.BorderColor;
                 bool originalBorderState = frame.Instance.BorderEnabled;
-
-                menuItem.Click += (_, _) =>
+                open.Click += (_, _) =>
                 {
                     var dialog = new FrameSettingsDialog(frame);
                     dialog.ShowDialog();
                     frame.LoadFiles(frame._currentFolderPath);
                 };
-                menuItem.MouseEnter += (_, _) =>
+                row.MouseEnter += (_, _) =>
                 {
+                    originalBorderColor = frame.Instance.BorderColor;
+                    originalBorderState = frame.Instance.BorderEnabled;
                     frame.Instance.BorderEnabled = true;
                     frame.Instance.BorderColor = "#7CFF00";
                 };
-                menuItem.MouseLeave += (_, _) =>
+                row.MouseLeave += (_, _) =>
                 {
                     frame.Instance.BorderEnabled = originalBorderState;
                     frame.Instance.BorderColor = originalBorderColor;
                 };
-                menuItems.Add(menuItem);
+                FrameList.Children.Add(row);
             }
-            foreach (var item in menuItems)
+            if (FrameList.Children.Count == 0)
             {
-                ManageFrameContextMenu.Items.Add(item);
+                FrameList.Children.Add(new TextBlock { Text = "No frames yet.", Opacity = 0.7 });
             }
-            ManageFrameContextMenu.IsOpen = true;
+        }
+
+        // All frames share one style, so the first frame's style becomes the default for new frames.
+        private void SaveStyleButton_Click(object sender, RoutedEventArgs e)
+        {
+            var source = _controller._subWindows.FirstOrDefault()?.Instance;
+            if (source == null)
+            {
+                StyleStatus.Text = "There is no frame to take the style from.";
+                return;
+            }
+            foreach (var target in typeof(FrameDefaults).GetProperties())
+            {
+                var value = typeof(Instance).GetProperty(target.Name)?.GetValue(source);
+                if (target.PropertyType == typeof(string)) value = value?.ToString();
+                target.SetValue(_controller.Config.Defaults, value);
+            }
+            _controller.SaveConfig();
+            StyleStatus.Text = "Saved. New frames start with this style.";
         }
 
         private void DefaultFrameStyleButton_Click(object sender, RoutedEventArgs e)
@@ -89,12 +115,6 @@ namespace DeskPortals
                 _dWindows.Top = this.Top;
             }
         }
-        private void ResetDefaultFrameStyleButton_Click(object sender, RoutedEventArgs e)
-        {
-            _controller.Config.Defaults = new FrameDefaults();
-            _controller.SaveConfig();
-        }
-
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             if (_dWindows != null)

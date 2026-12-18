@@ -9,43 +9,50 @@
         Icon="/ico.png"
         Width="460"
         SizeToContent="Height"
+        MaxHeight="640"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
-        Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
-        FontFamily="Segoe UI"
-        FontSize="12"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontSize="14"
         Closing="Window_Closing">
-    <!-- A standard Windows dialog (decision 2026-11-18), light or dark (Util/Theme.cs). -->
-    <StackPanel Margin="12">
-        <GroupBox Header="Frames" Padding="8,8,0,0">
-            <WrapPanel>
-                <Button x:Name="DefaultFrameStyleButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
-                <Button x:Name="ResetDefaultFrameStyleButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ResetDefaultStyle}" Click="ResetDefaultFrameStyleButton_Click"/>
-                <Button x:Name="ManageFrameButton" MinWidth="75" Padding="10,2" Margin="0,0,8,8" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_ManageFrameButton}" Click="ManageFrameButton_Click"/>
-            </WrapPanel>
-        </GroupBox>
+    <!-- Fluent look like the HTML frames (decision 2026-12-19): WPF UI control styles, cards, light or dark (Util/Theme.cs). -->
+    <StackPanel Margin="16">
+        <TextBlock Text="Frames" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+            <StackPanel>
+                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="FrameList"/>
+                </ScrollViewer>
+                <WrapPanel Margin="0,10,0,0">
+                    <Button x:Name="SaveStyleButton" Padding="12,4" Margin="0,0,8,0" Content="Save current style as default style" Click="SaveStyleButton_Click"/>
+                    <Button x:Name="DefaultFrameStyleButton" Padding="12,4" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
+                </WrapPanel>
+                <TextBlock x:Name="StyleStatus" FontSize="12" Opacity="0.7" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
 
-        <GroupBox Header="Options" Padding="8" Margin="0,8,0,0">
+        <TextBlock Text="Options" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,8"/>
+        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
             <StackPanel>
                 <CheckBox x:Name="AllowControlCommandsSwitch" Click="AllowControlCommandsSwitch_Click">
                     <TextBlock Text="{x:Static prop:Lang.DeskPortalsFrameSettings_AllowControlCommands}" TextWrapping="Wrap"/>
                 </CheckBox>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <Label Content="Theme:" Padding="0" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="ThemeComboBox" Width="140" SelectionChanged="ThemeComboBox_SelectionChanged">
+                    <TextBlock Text="Theme" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <ComboBox x:Name="ThemeComboBox" Width="160" SelectionChanged="ThemeComboBox_SelectionChanged">
                         <ComboBoxItem Content="Follow system" Tag="System"/>
                         <ComboBoxItem Content="Light" Tag="Light"/>
                         <ComboBoxItem Content="Dark" Tag="Dark"/>
                     </ComboBox>
                 </StackPanel>
             </StackPanel>
-        </GroupBox>
+        </Border>
 
-
-        <DockPanel Margin="0,12,0,0" LastChildFill="False">
-            <Button x:Name="AboutButton" DockPanel.Dock="Left" MinWidth="75" Padding="10,2" Content="About..." Click="AboutButton_Click"/>
-            <Button DockPanel.Dock="Right" MinWidth="75" Padding="10,2" Content="Close" IsCancel="True" IsDefault="True" Click="CloseButton_Click"/>
+        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+            <Button x:Name="AboutButton" DockPanel.Dock="Left" MinWidth="80" Padding="12,4" Content="About..." Click="AboutButton_Click"/>
+            <Button DockPanel.Dock="Right" MinWidth="80" Padding="12,4" Content="Close" IsCancel="True" IsDefault="True" Click="CloseButton_Click"/>
         </DockPanel>
     </StackPanel>
 </Window>

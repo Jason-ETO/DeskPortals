@@ -557,8 +557,9 @@ try {
                     Check (-not (Has $items { $_.Name -eq 'DragWin' })) 'Settings: DragWin tile gone'
                     Check (-not (Has $items { $_.Name -eq 'Everything QS' })) 'Settings: Everything Quick Search tile gone'
                     Check (-not (Has $items { $_.Name -like 'Made with*' })) 'Settings: "Made with" gone'
-                    Check (Has $items { $_.Id -eq 'ManageFrameButton' }) 'Settings: Manage frame still there'
-                    foreach ($id in 'ReloadAllFramesButton', 'DoubleClickToHideSwitch') {
+                    Check (Has $items { $_.Id -eq 'SaveStyleButton' }) 'Settings: Save current style as default still there'
+                    Check (Has $items { $_.Id -eq 'DefaultFrameStyleButton' }) 'Settings: Default frame style still there'
+                    foreach ($id in 'ManageFrameButton', 'ResetDefaultFrameStyleButton', 'ReloadAllFramesButton', 'DoubleClickToHideSwitch') {
                         Check (-not (Has $items { $_.Id -eq $id })) "Settings: $id gone"
                     }
                 }
