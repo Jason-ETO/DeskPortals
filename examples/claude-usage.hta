@@ -156,9 +156,8 @@
       return Object.assign({ date: key, tokens: 0, messages: 0, label: dateText(sec) }, byDate[key] || {});
     });
     const peak = Math.max(1, ...slots.map(x => x.tokens));
-    // grid on round steps of the tallest day: a quarter, a half and the top
-    const nice = (() => { const e = Math.pow(10, Math.floor(Math.log10(peak))), f = peak / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; })();
-    const top = nice, steps = [top / 2, top];
+    // the top of the axis is the tallest day, with a line at half of it
+    const top = peak, steps = [top / 2, top];
     $("area").innerHTML = steps.map(v => `<div class="grid" style="bottom:${v / top * 100}%"><span class="grid-label">${tokens(v)}</span></div>`).join("") + '<div class="axis"></div>' +
       `<div class="days">${slots.map(x => `<div class="day" data-tip="${esc(x.label + ": " + tokens(x.tokens) + " tokens, " + x.messages + " replies")}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
     $("xl").innerHTML = slots.map(x => `<span class="${x.date === todayKey ? "today" : ""}">${x.label}</span>`).join("");
