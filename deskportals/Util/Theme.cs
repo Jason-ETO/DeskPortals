@@ -131,6 +131,18 @@ namespace DeskPortals.Util
             r["ControlFillColorTertiaryBrush"] = B(pressed);
             r["ControlStrokeColorDefaultBrush"] = B(strokeControl);
             r["AccentFillColorDefaultBrush"] = B(brand);
+            // The dialogs that still name SystemColors (Frame Settings) get the same colours.
+            r[SystemColors.ControlBrushKey] = B(page);
+            r[SystemColors.ControlTextBrushKey] = B(fg1);
+            r[SystemColors.WindowBrushKey] = B(card);
+            r[SystemColors.WindowTextBrushKey] = B(fg1);
+            r[SystemColors.ControlDarkBrushKey] = B(strokeControl);
+            r[SystemColors.ControlLightBrushKey] = B(hover);
+            r[SystemColors.GrayTextBrushKey] = B(fg3);
+            r[SystemColors.HighlightBrushKey] = B(brand);
+            r[SystemColors.HighlightTextBrushKey] = B("#FFFFFF");
+            r[SystemColors.MenuHighlightBrushKey] = B(brand);
+            r[SystemColors.HighlightColorKey] = (global::System.Windows.Media.Color)global::System.Windows.Media.ColorConverter.ConvertFromString(brand);
         }
 
         private static void ApplyAll()
@@ -147,13 +159,9 @@ namespace DeskPortals.Util
             }
             foreach (Window window in Application.Current.Windows)
             {
-                if (window is SettingsWindow)
+                if (window is SettingsWindow || window is FrameSettingsDialog)
                 {
                     ApplyFluentDialog(window);
-                }
-                else if (window is FrameSettingsDialog)
-                {
-                    Apply(window);
                 }
                 else if (window is AboutWindow)
                 {
