@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local secrets and data for the example pages (examples/calendar-today.hta, examples/claude-usage.hta)
+examples/*.secret.*
+.local/
