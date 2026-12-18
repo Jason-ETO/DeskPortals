@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame template</title>
+<!-- Start for new HTML frame pages. Rules: docs/HTML-FRAMES-STYLE.md. Copy, rename, replace the sample content. -->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-page: #fafafa; --bg-card: #ffffff; --bg-hover: #f5f5f5; --bg-pressed: #e0e0e0; --bg-selected: #ebebeb;
+    --fg1: #242424; --fg2: #424242; --fg3: #616161; --stroke: #e0e0e0; --stroke-control: #d1d1d1;
+    --brand-fg: #0f6cbd; --danger: #c50f1f;
+    --shadow16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1f1f1f; --bg-card: #292929; --bg-hover: #3d3d3d; --bg-pressed: #1f1f1f; --bg-selected: #383838;
+      --fg1: #ffffff; --fg2: #d6d6d6; --fg3: #adadad; --stroke: #3d3d3d; --stroke-control: #666666;
+      --brand-fg: #479ef5; --danger: #dc626d;
+      --shadow16: 0 0 2px rgba(0, 0, 0, .24), 0 8px 16px rgba(0, 0, 0, .28);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  /* Caption 1 */
+  .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
+  header { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .quote { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: baseline; gap: 4px; }
+  /* Title 3 */
+  #headline { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  button { font: 12px/16px "Segoe UI", system-ui, sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  button:hover { background: var(--bg-hover); color: var(--fg1); }
+  button:active { background: var(--bg-pressed); }
+  button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  .segmented { display: flex; gap: 2px; }
+  .segmented button { min-width: 40px; height: 24px; padding: 0 8px; }
+  .segmented button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
+  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
+  #refresh.bad { color: var(--danger); }
+  main { flex: 1; min-height: 40px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .row + .row { border-top: 1px solid var(--stroke); }
+  .row:hover { background: var(--bg-hover); }
+  .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .when b { display: block; font-weight: 600; color: var(--fg1); }
+  .what { flex: 1; min-width: 0; }
+  .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+  /* Tooltip: mark any element with data-btip */
+  #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="quote"><span id="headline">42</span> <span class="label">sample unit</span></div>
+    <div class="segmented" role="group" aria-label="Range">
+      <button type="button" data-range="a" aria-pressed="true">A</button>
+      <button type="button" data-range="b" aria-pressed="false">B</button>
+    </div>
+    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
+  </header>
+  <main id="list"></main>
+  <div id="btip"></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let problem = "", updated = 0;
+
+  function load() {
+    // Fetch your data here (an .hta page can read files and make requests; see docs/DECISIONS.md), then call draw().
+    updated = Date.now();
+    problem = "";
+    draw();
+  }
+
+  function draw() {
+    $("list").innerHTML = ["First", "Second"].map(t => `<div class="row" data-btip="${esc(t + "\nFull text of the row")}"><div class="when"><b>19 Dec</b>09:00-10:00</div><div class="what"><b>${esc(t)}</b><span>Secondary line that may wrap</span></div></div>`).join("");
+    // Update time in the refresh tooltip, never on the page.
+    const stamp = new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    $("refresh").dataset.btip = (problem ? "Update failed (" + problem + ")" : "Updated " + stamp) + "\nClick to refresh";
+    $("refresh").classList.toggle("bad", !!problem);
+  }
+
+  document.addEventListener("pointerover", e => {
+    const t = e.target.closest && e.target.closest("[data-btip]"), tip = $("btip");
+    if (!t) { tip.style.display = "none"; return; }
+    tip.textContent = t.dataset.btip;
+    tip.style.display = "block";
+    const r = t.getBoundingClientRect(), above = r.top - tip.offsetHeight - 6;
+    tip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    tip.style.left = Math.max(4, Math.min(innerWidth - tip.offsetWidth - 4, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px";
+  });
+  document.addEventListener("pointerleave", () => { $("btip").style.display = "none"; });
+  document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-range]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  $("refresh").addEventListener("click", load);
+  load();
+  setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>

@@ -31,7 +31,7 @@ namespace DeskPortals
         public FrameSettingsDialog(DeskPortalsWindow frame)
         {
             InitializeComponent();
-            DeskPortals.Util.Theme.Apply(this);
+            DeskPortals.Util.Theme.ApplyFluentDialog(this);
             // DataContext = this;
             _frame = frame;
             _instance = frame.Instance;

@@ -14,9 +14,9 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
-        FontFamily="Segoe UI"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
         FontSize="12">
-    <!-- A standard Windows dialog (decision 2026-11-18), light or dark (Util/Theme.cs). Changes apply live. -->
+    <!-- Fluent look like the HTML frames (decision 2026-12-19): WPF UI controls, the frames' colour set, light or dark (Util/Theme.cs). Changes apply live. -->
     <Window.Title>
         <MultiBinding StringFormat="{}{0} - {1}">
             <Binding Source="{x:Static prop:Lang.FrameSettings_TitleBarText}"/>

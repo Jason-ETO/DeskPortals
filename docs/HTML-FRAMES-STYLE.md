@@ -1,0 +1,40 @@
+# HTML frame style (Fluent 2)
+
+Rules Jason settled on 2026-12-19 for every HTML frame page. New pages start from `examples/frame-template.html`.
+The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and `examples/calendar-today.hta`.
+
+## Colours and type
+
+- Light and dark follow Windows (`prefers-color-scheme`; the app also sets the page's scheme from its Theme setting). No `max-width`.
+- Use only these tokens, copied from the template, and no other colours:
+  - Light: bg-page #fafafa, bg-card #ffffff, bg-hover #f5f5f5, bg-pressed #e0e0e0, bg-selected #ebebeb, fg1 #242424, fg2 #424242, fg3 #616161, stroke #e0e0e0, stroke-control #d1d1d1, brand-fg #0f6cbd, danger #c50f1f.
+  - Dark: bg-page #1f1f1f, bg-card #292929, bg-hover #3d3d3d, bg-pressed #1f1f1f, bg-selected #383838, fg1 #ffffff, fg2 #d6d6d6, fg3 #adadad, stroke #3d3d3d, stroke-control #666666, brand-fg #479ef5, danger #dc626d.
+  - Add success or warn only when the page uses it (usage: warn).
+- Body: Segoe UI Variable Text 14/20, padding 6px 8px 8px, a column with gap 6px. Caption (`.label`): 12/16 in fg3. Headline number: Segoe UI Variable Display 600 24/32. Chart tick labels: 11px.
+
+## Layout
+
+- Header row: headline on the left; controls on the right. Controls are 24 px high: a segmented switch (buttons min 40 px wide, selected = bg-selected, stroke-control border, weight 600) and 24 px icon buttons. The refresh button is always the last item at the top right.
+- No update text, no footer. The update time is in the refresh button's tooltip ("Updated 02:43", with the date only when it is not today, then "Click to refresh"). A failed update turns the button red and puts the error in the tooltip.
+- No card outlines, no coloured edges and no gaps between frames. Frames sit flush in the right column (x 960, 360 wide, 260 high each: AUD to CNY, Claude usage, calendar). A gap under 8 px is snapped shut by the app anyway.
+- Frames are told apart by the title bar. Its colour follows the theme (dark #292929 or light #EBEBEB at 90%); the app switches it when it is one of those two colours.
+- No scrolling. Fit the content in the frame; hide rows that do not fit whole; drop detail text before shrinking type.
+- Dates, not weekday names ("19 Dec"). Times in this PC's time zone, with no zone labels.
+- Frame title (title bar text) is set in the frame's settings, not by the page ("AUD to CNY", "Claude usage").
+
+## Tooltips and text
+
+- One Fluent tooltip card for everything (`#btip`: bg-card, radius 4, shadow16, 12/16, max 300 px, wraps). Mark an element with `data-btip="..."`. No native `title` tooltips.
+- Chart tooltips use the same look, placed by the chart.
+- Text can be selected and copied (Ctrl+C is handled by the frame).
+
+## Parts
+
+- Chart: grid lines in stroke, axis in stroke-control, labels in fg3, bars in brand-fg with radius 2 2 0 0, and the top of the axis is the highest value shown.
+- List rows (two lines): date and time on the left in a 72 px column with a divider, then the title (600) over a 12 px fg3 line that may wrap; a 24 px icon button at the right for the row's action. Hover = bg-hover. The next item's date uses brand-fg.
+- Time bar: a 16 px track in bg-card with stroke border, day dividers, marks in brand-fg; hovering a mark and its row highlights both.
+
+## Files and secrets
+
+- A secret goes in a git-ignored `examples/*.secret.*` file; helper output goes in `.local/`, never in `examples/` (a change there reloads the frame).
+- `.hta` pages get the ActiveX bridge (`docs/DECISIONS.md`, HTML frames).

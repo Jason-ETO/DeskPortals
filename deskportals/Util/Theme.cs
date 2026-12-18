@@ -25,6 +25,8 @@ namespace DeskPortals.Util
         /// <summary>The WPF UI tray menu, themed together with the dialogs.</summary>
         public static FrameworkElement? TrayMenu { get; set; }
 
+        public static string Mode => _mode;
+
         public static bool IsDark => _mode == Dark || (_mode == System && SystemUsesDarkApps());
 
         public static void Set(string? mode)
@@ -90,6 +92,7 @@ namespace DeskPortals.Util
         public static void ApplyFluentDialog(Window window)
         {
             ApplyFluent(window);
+            ApplyTokens(window);
             var hwnd = new WindowInteropHelper(window).Handle;
             if (hwnd != IntPtr.Zero)
             {
@@ -106,6 +109,42 @@ namespace DeskPortals.Util
             }
         }
 
+        // The colour set of the HTML frames (docs/HTML-FRAMES-STYLE.md), so Settings looks like them.
+        private static void ApplyTokens(FrameworkElement element)
+        {
+            bool dark = IsDark;
+            global::System.Windows.Media.SolidColorBrush B(string hex) => new((global::System.Windows.Media.Color)global::System.Windows.Media.ColorConverter.ConvertFromString(hex));
+            var page = dark ? "#1F1F1F" : "#FAFAFA"; var card = dark ? "#292929" : "#FFFFFF";
+            var hover = dark ? "#3D3D3D" : "#F5F5F5"; var pressed = dark ? "#1F1F1F" : "#E0E0E0";
+            var fg1 = dark ? "#FFFFFF" : "#242424"; var fg2 = dark ? "#D6D6D6" : "#424242"; var fg3 = dark ? "#ADADAD" : "#616161";
+            var stroke = dark ? "#3D3D3D" : "#E0E0E0"; var strokeControl = dark ? "#666666" : "#D1D1D1";
+            var brand = dark ? "#479EF5" : "#0F6CBD";
+            var r = element.Resources;
+            r["ApplicationBackgroundBrush"] = B(page);
+            r["CardBackgroundFillColorDefaultBrush"] = B(card);
+            r["CardStrokeColorDefaultBrush"] = B(stroke);
+            r["TextFillColorPrimaryBrush"] = B(fg1);
+            r["TextFillColorSecondaryBrush"] = B(fg2);
+            r["TextFillColorTertiaryBrush"] = B(fg3);
+            r["ControlFillColorDefaultBrush"] = B(card);
+            r["ControlFillColorSecondaryBrush"] = B(hover);
+            r["ControlFillColorTertiaryBrush"] = B(pressed);
+            r["ControlStrokeColorDefaultBrush"] = B(strokeControl);
+            r["AccentFillColorDefaultBrush"] = B(brand);
+            // The dialogs that still name SystemColors (Frame Settings) get the same colours.
+            r[global::System.Windows.SystemColors.ControlBrushKey] = B(page);
+            r[global::System.Windows.SystemColors.ControlTextBrushKey] = B(fg1);
+            r[global::System.Windows.SystemColors.WindowBrushKey] = B(card);
+            r[global::System.Windows.SystemColors.WindowTextBrushKey] = B(fg1);
+            r[global::System.Windows.SystemColors.ControlDarkBrushKey] = B(strokeControl);
+            r[global::System.Windows.SystemColors.ControlLightBrushKey] = B(hover);
+            r[global::System.Windows.SystemColors.GrayTextBrushKey] = B(fg3);
+            r[global::System.Windows.SystemColors.HighlightBrushKey] = B(brand);
+            r[global::System.Windows.SystemColors.HighlightTextBrushKey] = B("#FFFFFF");
+            r[global::System.Windows.SystemColors.MenuHighlightBrushKey] = B(brand);
+            r[global::System.Windows.SystemColors.HighlightColorKey] = (global::System.Windows.Media.Color)global::System.Windows.Media.ColorConverter.ConvertFromString(brand);
+        }
+
         private static void ApplyAll()
         {
             SetNativeMenus(IsDark);
@@ -120,13 +159,9 @@ namespace DeskPortals.Util
             }
             foreach (Window window in Application.Current.Windows)
             {
-                if (window is SettingsWindow)
+                if (window is SettingsWindow || window is FrameSettingsDialog)
                 {
                     ApplyFluentDialog(window);
-                }
-                else if (window is FrameSettingsDialog)
-                {
-                    Apply(window);
                 }
                 else if (window is AboutWindow)
                 {
