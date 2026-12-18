@@ -36,7 +36,7 @@
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   main { flex: 1; min-height: 40px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 8px; box-shadow: var(--shadow); }
-  section { padding: 8px 12px; }
+  section { padding: 6px 12px; }
   section + section { border-top: 1px solid var(--stroke); }
   .line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .line b { font-weight: 600; }
@@ -127,23 +127,21 @@
     let html = "";
     html += `<section><div class="line"><b>Plan limit used</b><span class="num ${plan ? "" : "missing"}">${plan ? plan.sevenDayPercent + "%" : "not available"}</span></div>`;
     if (plan) {
-      html += `<div class="bar plan ${now - plan.fetchedAt > 7200 ? "old" : ""}"><i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i></div><div class="label">Saved by Claude Code ${ago(plan.fetchedAt)} (${stamp(plan.fetchedAt)})${now - plan.fetchedAt > 7200 ? ", so it may be behind" : ""}</div>`;
+      html += `<div class="bar plan ${now - plan.fetchedAt > 7200 ? "old" : ""}"><i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i></div><div class="label">Saved by Claude Code ${ago(plan.fetchedAt)}</div>`;
     } else {
-      html += `<div class="label missing">Claude Code saves the weekly percentage only when it fetches /usage, so it cannot be read live here. ` +
-        (d.plan ? `Last saved ${ago(d.plan.fetchedAt)} (${stamp(d.plan.fetchedAt)}, ${d.plan.sevenDayPercent}%), an earlier week.` : "None saved.") + `</div>`;
+      html += `<div class="label missing" title="Claude Code saves the weekly percentage only when it fetches /usage, so it cannot be read live here.">` +
+        (d.plan ? `Last saved ${ago(d.plan.fetchedAt)} (${d.plan.sevenDayPercent}%)` : "None saved") + `</div>`;
     }
-    html += `</section><section><div class="line"><b>Week so far</b><span class="num">${Math.round(elapsed * 100)}% of the week</span></div><div class="bar"><i style="width:${elapsed * 100}%"></i></div></section>`;
+    html += `</section><section><div class="line"><b>Week so far</b><span class="num">${Math.round(elapsed * 100)}%</span></div><div class="bar"><i style="width:${elapsed * 100}%"></i></div></section>`;
     const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: SHOW_ZONE });
     // seven slots, one per Melbourne day of the week (days with no use stay empty)
     const byDate = {};
     d.days.forEach(x => { byDate[x.date] = x; });
     const slots = [0, 1, 2, 3, 4, 5, 6].map(i => { const key = new Date((d.weekStart + 7200 + i * 86400) * 1000).toLocaleDateString("en-CA", { timeZone: SHOW_ZONE }); return byDate[key] || { date: key, tokens: 0, messages: 0 }; });
     const peak = Math.max(1, ...slots.map(x => x.tokens));
-    html += `<section><div class="line"><b>Tokens this week</b><span class="num">${tokens(work)}</span></div>` +
-      `<div class="label">Claude Code on this PC: ${t.messages} replies. Input, cache writes and output; ${tokens(t.read)} cache reads not counted.</div>` +
+    html += `<section title="Claude Code on this PC: ${t.messages} replies. Input, cache writes and output; ${tokens(t.read)} cache reads not counted. Chats on claude.ai, other devices and cloud sessions are not counted."><div class="line"><b>Tokens this week</b><span class="num">${tokens(work)}</span></div>` +
       `<div class="days">${slots.map(x => `<div class="day ${x.date === todayKey ? "today" : ""}" title="${x.date}: ${tokens(x.tokens)} tokens, ${x.messages} replies"><i style="height:${Math.max(1, x.tokens / peak * 40)}px"></i><span>${new Date(x.date + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "narrow", timeZone: "UTC" })}</span></div>`).join("")}</div>` +
-      (d.families.length ? `<div class="label" style="margin-top:4px">${d.families.map(f => esc(f.name) + " " + Math.round(f.tokens / Math.max(1, work) * 100) + "%").join(" · ")}</div>` : "") + `</section>`;
-    html += `<section><div class="label">Not counted: chats on claude.ai, other devices and cloud sessions, which also use the same limit.</div></section>`;
+      `</section>`;
     $("body").innerHTML = html;
     $("foot").className = "label" + (problem ? " down" : "");
     $("foot").textContent = problem ? "⚠ Update failed (" + problem + ")" : "Melbourne time · updated " + at(d.generatedAt, { hour: "2-digit", minute: "2-digit" });
@@ -154,7 +152,8 @@
     if (!data || !data.resetAt) { if (data) { $("count").textContent = "--"; $("when").textContent = "Reset time unknown (no plan reading found)"; } return; }
     const left = data.resetAt * 1000 - Date.now();
     $("count").textContent = left > 0 ? span(left) : "now";
-    $("when").textContent = stamp(data.resetAt) + (data.plan && data.plan.sevenDayResetsAt === data.resetAt ? "" : " (worked out from the 7-day cycle)");
+    $("when").textContent = stamp(data.resetAt);
+    $("when").title = data.plan && data.plan.sevenDayResetsAt === data.resetAt ? "" : "Worked out from the 7-day cycle in Claude Code's saved plan reading";
     if (left < 0) load();
   }
 
