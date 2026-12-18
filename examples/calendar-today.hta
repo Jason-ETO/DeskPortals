@@ -41,9 +41,8 @@
   .when { flex: none; width: 84px; padding-right: 8px; border-right: 1px solid var(--stroke); color: var(--fg2); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .when b { display: block; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--fg1); }
   .what { flex: 1; min-width: 0; }
-  .what b, .what span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .what b { font-weight: 600; }
-  .what span { color: var(--fg3); font-size: 12px; line-height: 16px; }
+  .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
   .open { flex: none; width: 22px; height: 22px; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid var(--stroke); border-radius: 4px; cursor: pointer; }
   .open:hover { background: var(--bg-hover); color: var(--fg1); }
   .what a:hover { text-decoration: underline; color: var(--brand-fg); }
@@ -306,7 +305,8 @@
   function row(e, cls) {
     const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + " - " + clock(e.end, SHOW_ZONE);
     const more = (e.location || e.description).replace(/\s+/g, " ").trim();
-    return `<div class="row ${cls}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
+    const tip = [e.title, dayLabel(e.start) + " " + time, e.location, e.description].filter(Boolean).join("\n");
+    return `<div class="row ${cls}" title="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
       `<button type="button" class="open" data-url="${esc(eventUrl(e))}" title="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
   }
 
