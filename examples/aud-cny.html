@@ -48,8 +48,7 @@
   svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   svg text { fill: var(--fg3); font-size: 11px; paint-order: stroke; stroke: var(--bg-page); stroke-width: 3px; }
   #date { opacity: .8; }
-  .upd { position: absolute; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
-  .upd #date { position: static; }
+  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
   #refresh { width: 20px; height: 20px; flex: none; padding: 0; font: 13px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
@@ -86,7 +85,6 @@
   <main>
     <div id="plot">
       <svg id="chart" role="img" aria-label="AUD to CNY rate by date"></svg>
-      <div class="upd"><div id="date" class="label">Loading...</div><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
       <div id="tip"></div>
     </div>
     <div class="convert" id="converter" hidden>
@@ -94,6 +92,7 @@
       <label class="field">CNY<input id="cny" type="number" min="0"></label>
     </div>
   </main>
+  <div class="upd"><div id="date" class="label">Loading...</div><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
 <script>
   const $ = id => document.getElementById(id);
   let rows = [], shown = [], days = [3, 30].includes(Number(localStorage.getItem("aud-cny-days"))) ? Number(localStorage.getItem("aud-cny-days")) : 7, rate = 0, updated = "", scale = null;
