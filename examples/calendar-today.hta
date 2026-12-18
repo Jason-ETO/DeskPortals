@@ -27,10 +27,6 @@
   /* Caption 1 */
   .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
   /* Title 3 */
-  #refresh { width: 16px; height: 16px; flex: none; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-  #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
-  #refresh:active { background: var(--bg-pressed); }
-  #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   main { flex: 1; min-height: 40px; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .row + .row { border-top: 1px solid var(--stroke); }
@@ -40,7 +36,6 @@
   .segmented button:hover { background: var(--bg-hover); color: var(--fg1); }
   .segmented button:active { background: var(--bg-pressed); }
   .segmented button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
-  .upd { align-self: flex-end; display: flex; align-items: center; gap: 2px; height: 16px; margin-top: -4px; white-space: nowrap; }
   .track { position: relative; height: 16px; background: var(--bg-card) linear-gradient(to right, var(--stroke) 1px, transparent 1px) 0 0 / calc(100% / var(--n, 7)) 100%; border: 1px solid var(--stroke); border-radius: 4px; }
   .mk { position: absolute; top: 2px; bottom: 2px; min-width: 4px; border-radius: 2px; background: var(--brand-fg); }
   .mk.all { opacity: .35; }
@@ -65,16 +60,19 @@
   .empty code { color: var(--fg1); font: 12px/16px Consolas, monospace; user-select: all; word-break: break-all; }
   .empty ol { padding-left: 18px; margin: 6px 0; }
   .empty li { margin: 2px 0; }
-  #date { opacity: .8; white-space: nowrap; }
-  #date.down { opacity: 1; color: var(--danger); }
+  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #refresh.bad { color: var(--danger); }
+  #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
+  #refresh:active { background: var(--bg-pressed); }
+  #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
 </style>
 </head>
 <body>
-  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div></div>
+  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
   <div class="track" id="track"></div>
   <div class="days label" id="days"></div>
   <main id="list"></main>
-  <div class="upd"><span class="label" id="date"></span><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
+  <span id="date" hidden></span>
 <script>
   // ---- Settings ----
   // The calendar itself is set to London time; events are shown in this PC's own time zone.
@@ -386,6 +384,9 @@
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { view = b.dataset.view; localStorage.setItem("calendar-view", view); draw(); }));
   new ResizeObserver(fit).observe($("list"));
   $("refresh").addEventListener("click", load);
+  // The update time lives in the refresh button's tooltip (#date is only a hidden holder the page writes to).
+  new MutationObserver(() => { const d = $("date"); $("refresh").title = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
+    .observe($("date"), { childList: true, characterData: true, subtree: true, attributes: true });
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
   setInterval(() => { if (problem !== "no-secret") draw(); }, 60 * 1000);
