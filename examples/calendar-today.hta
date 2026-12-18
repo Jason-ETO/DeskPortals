@@ -26,12 +26,8 @@
   body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
   /* Caption 1 */
   .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
-  header { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .quote { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: baseline; gap: 4px; }
-  #name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; }
   /* Title 3 */
-  #count { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #count.now { color: var(--success); }
   #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
@@ -42,27 +38,23 @@
   .row:hover { background: var(--bg-hover); }
   .row.next-row .when { color: var(--brand-fg); font-weight: 600; }
   .row.done { opacity: .6; }
-  .when { flex: none; width: 96px; color: var(--fg2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .what { flex: 1; min-width: 0; }
-  .what b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .what .label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .in { flex: none; color: var(--fg3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .in.now { color: var(--success); font-weight: 600; }
+  .when { flex: none; width: 100px; color: var(--fg2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg3); }
+  .what a { color: var(--fg1); font-weight: 600; text-decoration: none; cursor: pointer; }
+  .what a:hover { text-decoration: underline; color: var(--brand-fg); }
   .empty { padding: 4px 2px; color: var(--fg3); }
   .empty code { color: var(--fg1); font: 12px/16px Consolas, monospace; user-select: all; word-break: break-all; }
   .empty ol { padding-left: 18px; margin: 6px 0; }
   .empty li { margin: 2px 0; }
-  .kick { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
   #date { opacity: .8; white-space: nowrap; }
   #date.down { opacity: 1; color: var(--danger); }
 </style>
 </head>
 <body>
   <header>
-    <div class="quote"><span id="count">--</span> <span class="label" id="name">Loading...</span></div>
+    <span class="label" id="date"></span>
     <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;</button>
   </header>
-  <div class="kick"><span class="label" id="kicker">Today</span><span class="label" id="date"></span></div>
   <main id="list"></main>
 <script>
   // ---- Settings ----
@@ -153,6 +145,7 @@
         case "UID": cur.uid = p.value; break;
         case "SUMMARY": cur.title = unescapeText(p.value); break;
         case "LOCATION": cur.location = unescapeText(p.value); break;
+        case "DESCRIPTION": cur.description = unescapeText(p.value); break;
         case "STATUS": cur.cancelled = p.value.toUpperCase() === "CANCELLED"; break;
         case "DTSTART": cur.start = parseTime(p); break;
         case "DTEND": cur.end = parseTime(p); break;
@@ -234,7 +227,7 @@
       starts.forEach(ms => {
         const end = ms + e.length;
         if (end < from || ms > to) return;
-        result.push({ start: ms, end, allDay, title: e.title || "(No title)", location: e.location || "" });
+        result.push({ start: ms, end, allDay, title: e.title || "(No title)", location: e.location || "", description: e.description || "", uid: e.uid || "" });
       });
     });
     return result.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -257,7 +250,7 @@
     return s + " s";
   }
 
-  let occ = [], updated = 0, problem = "";
+  let occ = [], updated = 0, problem = "", calEmail = "";
 
   function secretPath() {
     const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
@@ -290,6 +283,8 @@
       if (http.status !== 200) throw new Error("HTTP " + http.status);
       if (http.responseText.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not an iCal feed");
       const now = Date.now();
+      const m = /\/ical\/([^/]+)\//.exec(url);
+      calEmail = m ? decodeURIComponent(m[1]) : "";
       occ = expand(parseCalendar(http.responseText), melMidnight(melDay(now)) - 864e5, melMidnight(melDay(now) + LOOK_AHEAD_DAYS));
       updated = now;
       problem = "";
@@ -297,67 +292,47 @@
     draw();
   }
 
-  function row(e, cls, label, withDate) {
-    const time = e.allDay ? "All day" : withDate ? dayLabel(e.start) + " " + clock(e.start, SHOW_ZONE) : clock(e.start, SHOW_ZONE) + " - " + clock(e.end, SHOW_ZONE);
-    const tip = e.allDay ? e.title : "London " + clock(e.start, CALENDAR_ZONE) + " - " + clock(e.end, CALENDAR_ZONE) + "\n" + e.title;
-    return `<div class="row ${cls}" title="${esc(tip)}"><span class="when">${time}</span><span class="what"><b>${esc(e.title)}</b>` +
-      (e.location ? `<span class="label">${esc(e.location)}</span>` : "") + `</span>` +
-      (e.allDay ? "" : `<span class="in ${label === "Now" ? "now" : ""}" data-start="${e.start}" data-end="${e.end}"></span>`) + "</div>";
+  const eventUrl = e => {
+    const d = dayParts(melDay(e.start));
+    if (!/@google\.com$/.test(e.uid) || !calEmail) return "https://calendar.google.com/calendar/r/day/" + d.y + "/" + d.m + "/" + d.d;
+    return "https://calendar.google.com/calendar/event?eid=" + btoa(e.uid.replace(/@google\.com$/, "") + " " + calEmail).replace(/=+$/, "");
+  };
+
+  function row(e, cls, withDate) {
+    const time = e.allDay ? (withDate ? dayLabel(e.start) : "All day") : withDate ? dayLabel(e.start) + " " + clock(e.start, SHOW_ZONE) : clock(e.start, SHOW_ZONE) + " - " + clock(e.end, SHOW_ZONE);
+    const more = (e.description || e.location).replace(/\s+/g, " ").trim();
+    return `<div class="row ${cls}"><span class="when">${time}</span><span class="what"><a data-url="${esc(eventUrl(e))}" title="Open in Google Calendar">${esc(e.title)}</a>${more ? " " + esc(more) : ""}</span></div>`;
   }
 
   function draw() {
     const now = Date.now(), today = melDay(now), dayStart = melMidnight(today), dayEnd = melMidnight(today + 1);
     const list = $("list");
     if (problem === "no-secret") {
-      $("count").textContent = "Set up";
-      $("name").textContent = "Secret iCal address needed";
-      $("kicker").textContent = "";
-      $("date").textContent = "";
+      $("date").textContent = "Set up";
       list.innerHTML = `<div class="empty">Paste your calendar's secret address into this file, then save (the frame reloads):<br><code>${esc(secretPath())}</code><div class="label" style="margin-top:6px">Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format. Keep it private.</div></div>`;
       return;
     }
-    // today: all-day events on today's date, and timed events that have not finished (or, with no length, not started)
     const allDay = occ.filter(e => e.allDay && melDay(e.start) <= today && today < melDay(e.end) + (e.end === e.start ? 1 : 0));
     const timed = occ.filter(e => !e.allDay && e.start < dayEnd && (e.end > dayStart || e.start >= dayStart));
     const rest = timed.filter(e => (e.end > e.start ? e.end > now : e.start >= now));
     const next = occ.find(e => !e.allDay && e.start > now);
-    // with nothing left today, show what is coming up instead
-    const later = occ.filter(e => e.start >= dayEnd && (e.allDay ? false : true)).slice(0, 6);
-    const today_ = allDay.map(e => row(e, "", "")).join("") + rest.map(e => row(e, e === next ? "next-row" : "", e.start <= now ? "Now" : "")).join("");
-    $("list").innerHTML = today_ || (later.length ? later.map((e, i) => row(e, i === 0 ? "next-row" : "", "", true)).join("") : `<div class="empty">${updated ? "No events in the next " + LOOK_AHEAD_DAYS + " days." : "No events loaded."}</div>`);
-    $("kicker").textContent = today_ ? "Today \u00B7 " + dayLabel(now) : later.length ? "Nothing more today \u00B7 coming up" : "Today \u00B7 " + dayLabel(now);
+    const later = occ.filter(e => !e.allDay && e.start >= dayEnd);
+    list.innerHTML = allDay.map(e => row(e, "", false)).join("") + rest.map(e => row(e, e === next ? "next-row" : "", false)).join("") +
+      later.map(e => row(e, e === next ? "next-row" : "", true)).join("") ||
+      `<div class="empty">${updated ? "No events in the next " + LOOK_AHEAD_DAYS + " days." : "No events loaded."}</div>`;
     $("date").className = "label" + (problem ? " down" : "");
     $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + clock(updated, SHOW_ZONE) : "";
-    tick();
   }
 
-  // Runs every second: the countdown and each row's "in ..." text.
-  function tick() {
-    const now = Date.now(), next = occ.find(e => !e.allDay && e.start > now);
-    const current = occ.find(e => !e.allDay && e.start <= now && e.end > now);
-    $("count").className = "";
-    if (problem === "no-secret") return;
-    if (next) {
-      $("count").textContent = "in " + span(next.start - now);
-      $("name").textContent = (melDay(next.start) === melDay(now) ? "" : dayLabel(next.start) + " ") + clock(next.start, SHOW_ZONE) + "  " + next.title;
-    } else {
-      $("count").textContent = current ? "Now" : "--";
-      $("name").textContent = current ? current.title : (updated ? "No more events in the next " + LOOK_AHEAD_DAYS + " days" : "Loading...");
-    }
-    if (current && next && current.end <= next.start) $("count").title = "Now: " + current.title;
-    document.querySelectorAll(".in").forEach(el => {
-      const start = +el.dataset.start, end = +el.dataset.end;
-      el.textContent = start <= now ? "Now · ends " + clock(end, SHOW_ZONE) : start - now < 36e5 ? "in " + span(start - now) : "";
-      el.className = "in" + (start <= now ? " now" : "");
-    });
-    if (now > nextDay) { nextDay = melMidnight(melDay(now) + 1); draw(); }
-  }
-
-  let nextDay = melMidnight(melDay(Date.now()) + 1);
+  $("list").addEventListener("click", ev => {
+    const url = ev.target.dataset && ev.target.dataset.url;
+    if (!url) return;
+    try { new ActiveXObject("WScript.Shell").Run("rundll32 url.dll,FileProtocolHandler " + url, 1, false); } catch (e) { problem = e.message; draw(); }
+  });
   $("refresh").addEventListener("click", load);
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
-  setInterval(() => { if (problem !== "no-secret") tick(); }, 1000);
+  setInterval(() => { if (problem !== "no-secret") draw(); }, 60 * 1000);
 </script>
 </body>
 </html>
