@@ -35,7 +35,7 @@ namespace DeskPortals
             {
                 var name = new TextBlock { Text = frame.title.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
                 var kind = new TextBlock { Text = frame.Instance.IsHtml ? "Page" : "Folder", FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0) };
-                var open = new Button { Content = "Settings", Padding = new Thickness(12, 3, 12, 3) };
+                var open = new System.Windows.Controls.Button { Content = "Settings", Padding = new Thickness(12, 3, 12, 3) };
                 DockPanel.SetDock(open, Dock.Right);
                 DockPanel.SetDock(kind, Dock.Right);
                 var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2), Background = System.Windows.Media.Brushes.Transparent };
