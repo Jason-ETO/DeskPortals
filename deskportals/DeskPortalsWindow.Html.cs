@@ -74,7 +74,17 @@ namespace DeskPortals
                 htmlPanel.Children.Add(_webView);
                 await _webView.EnsureCoreWebView2Async(environment);
                 var page = _webView.CoreWebView2;
-                page.Settings.AreDefaultContextMenusEnabled = false;
+                page.Settings.AreDefaultContextMenusEnabled = true;
+                // Right-click offers only what copying needs (Copy, Copy link, Select all); on anything else no menu shows.
+                page.ContextMenuRequested += (_, e) =>
+                {
+                    var items = e.MenuItems;
+                    for (int i = items.Count - 1; i >= 0; i--)
+                    {
+                        if (items[i].Name is not ("copy" or "selectAll" or "copyLinkLocation")) items.RemoveAt(i);
+                    }
+                    if (items.Count == 0) e.Handled = true;
+                };
                 page.Settings.AreDevToolsEnabled = false;
                 page.Settings.IsStatusBarEnabled = false;
                 // Links and pop-ups open in the frame; a Ctrl+click on a web link (Chromium asks for a new tab) opens
