@@ -66,6 +66,7 @@
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
 </style>
 </head>
 <body>
@@ -78,8 +79,8 @@
       <button type="button" data-days="7">7D</button>
       <button type="button" data-days="30">30D</button>
     </div>
-    <button type="button" id="swap" title="Convert AUD / CNY" aria-label="Converter" aria-expanded="false">&#8644;</button>
-    <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
+    <button type="button" id="swap" data-btip="Convert AUD / CNY" aria-label="Converter" aria-expanded="false">&#8644;</button>
+    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
   <main>
     <div id="plot">
@@ -92,6 +93,7 @@
     </div>
   </main>
   <span id="date" hidden></span>
+  <div id="btip"></div>
 <script>
   const $ = id => document.getElementById(id);
   let rows = [], shown = [], days = [3, 30].includes(Number(localStorage.getItem("aud-cny-days"))) ? Number(localStorage.getItem("aud-cny-days")) : 7, rate = 0, updated = "", scale = null;
@@ -190,9 +192,9 @@
       draw();
       convert("aud");
       updated = "Updated " + dayMonth(last.t) + " " + clock(last.t);
-      $("date").textContent = updated.replace(dayMonth(Date.now()) + " ", ""); $("date").title = updated;
+      $("date").textContent = updated.replace(dayMonth(Date.now()) + " ", ""); 
       $("date").className = "label";
-      $("quote").title = "1 AUD in CNY. " + updated + " - Yahoo Finance, hourly";
+      $("quote").dataset.btip = "1 AUD in CNY. " + updated + " - Yahoo Finance, hourly";
     } catch (error) {
       $("date").textContent = "⚠ Update failed (" + error.message + ")" + (updated ? ". " + updated : "");
       $("date").className = "label down";
@@ -216,7 +218,19 @@
   }
   $("refresh").addEventListener("click", load);
   // The update time lives in the refresh button's tooltip (#date is only a hidden holder the page writes to).
-  new MutationObserver(() => { const d = $("date"); $("refresh").title = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
+  // Fluent tooltip for buttons and rows (data-btip), like the chart tooltips.
+  const btip = $("btip");
+  document.addEventListener("pointerover", e => {
+    const t = e.target.closest && e.target.closest("[data-btip]");
+    if (!t) { btip.style.display = "none"; return; }
+    btip.textContent = t.dataset.btip;
+    btip.style.display = "block";
+    const r = t.getBoundingClientRect(), above = r.top - btip.offsetHeight - 6;
+    btip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    btip.style.left = Math.max(4, Math.min(innerWidth - btip.offsetWidth - 4, r.left + r.width / 2 - btip.offsetWidth / 2)) + "px";
+  });
+  document.addEventListener("pointerleave", () => { btip.style.display = "none"; });
+  new MutationObserver(() => { const d = $("date"); $("refresh").dataset.btip = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
     .observe($("date"), { childList: true, characterData: true, subtree: true, attributes: true });
   $("swap").addEventListener("click", () => showConverter($("converter").hidden));
   document.addEventListener("keydown", e => { if (e.key === "Escape") showConverter(false); });

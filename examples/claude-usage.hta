@@ -59,12 +59,13 @@
   #refresh:hover { background: var(--bg-hover); color: var(--fg1); }
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
 </style>
 </head>
 <body>
   <header>
     <div class="quote" id="quote"><span id="rate">--</span> <span class="label" id="used"></span> <span class="label" id="reset"></span></div>
-    <button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
+    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
   <div class="meter" id="meter"></div>
   <div class="label" id="five"></div>
@@ -75,6 +76,7 @@
   </main>
   <div id="tip"></div>
   <span id="date" hidden></span>
+  <div id="btip"></div>
 <script>
   const REFRESH_MINUTES = 5, WEEK = 7 * 864e5;
   const $ = id => document.getElementById(id);
@@ -138,9 +140,9 @@
     $("used").textContent = plan ? "used" : "";
     $("reset").textContent = d.resetAt ? (plan ? "\u00B7 " : "") + resetText(d.resetAt) : "";
     $("reset").dataset.at = d.resetAt || "";
-    $("quote").title = plan ? "Weekly limit, all models. From Claude Code /usage, " + ago(plan.fetchedAt)
+    $("quote").dataset.btip = plan ? "Weekly limit, all models. From Claude Code /usage, " + ago(plan.fetchedAt)
       : "Usage is not available: Claude Code could not be asked for /usage" + (d.liveNote ? " (" + d.liveNote + ")" : "") + (d.plan ? " (its saved reading, " + d.plan.sevenDayPercent + "%, is from " + ago(d.plan.fetchedAt) + ")" : "");
-    $("meter").innerHTML = (plan ? `<i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i>` : "") + `<u style="left:${elapsed}%" title="Time elapsed in the week"></u>`;
+    $("meter").innerHTML = (plan ? `<i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i>` : "") + `<u style="left:${elapsed}%" data-btip="Time elapsed in the week"></u>`;
     const five = plan && plan.fiveHourPercent !== null && plan.fiveHourResetsAt > now ? plan : null;
     $("five").textContent = five ? "5-hour limit: " + five.fiveHourPercent + "% used \u00B7 " + resetText(five.fiveHourResetsAt) : (plan ? "" : "Weekly percentage not available");
     $("five").className = "label" + (plan ? "" : " warn");
@@ -162,7 +164,7 @@
       `<div class="days">${slots.map(x => `<div class="day" data-tip="${esc(x.label + ": " + tokens(x.tokens) + " tokens, " + x.messages + " replies")}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
     $("xl").innerHTML = slots.map(x => `<span class="${x.date === todayKey ? "today" : ""}">${x.label}</span>`).join("");
     $("total").textContent = tokens(work) + " tokens this week";
-    $("total").title = `Claude Code on this PC: ${t.messages} replies. Input, cache writes and output tokens; ${tokens(t.read)} cache reads not counted. Chats on claude.ai, other devices and cloud sessions are not counted.`;
+    $("total").dataset.btip = `Claude Code on this PC: ${t.messages} replies. Input, cache writes and output tokens; ${tokens(t.read)} cache reads not counted. Chats on claude.ai, other devices and cloud sessions are not counted.`;
     $("date").className = "label" + (problem ? " down" : "");
     $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : "Updated " + (dateText(d.generatedAt) === dateText(Date.now() / 1000) ? "" : dateText(d.generatedAt) + " ") + clock(d.generatedAt);
   }
@@ -189,7 +191,19 @@
   document.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
   $("refresh").addEventListener("click", load);
   // The update time lives in the refresh button's tooltip (#date is only a hidden holder the page writes to).
-  new MutationObserver(() => { const d = $("date"); $("refresh").title = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
+  // Fluent tooltip for buttons and rows (data-btip), like the chart tooltips.
+  const btip = $("btip");
+  document.addEventListener("pointerover", e => {
+    const t = e.target.closest && e.target.closest("[data-btip]");
+    if (!t) { btip.style.display = "none"; return; }
+    btip.textContent = t.dataset.btip;
+    btip.style.display = "block";
+    const r = t.getBoundingClientRect(), above = r.top - btip.offsetHeight - 6;
+    btip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    btip.style.left = Math.max(4, Math.min(innerWidth - btip.offsetWidth - 4, r.left + r.width / 2 - btip.offsetWidth / 2)) + "px";
+  });
+  document.addEventListener("pointerleave", () => { btip.style.display = "none"; });
+  new MutationObserver(() => { const d = $("date"); $("refresh").dataset.btip = d.textContent + "\nClick to refresh"; $("refresh").classList.toggle("bad", d.classList.contains("down")); })
     .observe($("date"), { childList: true, characterData: true, subtree: true, attributes: true });
   load();
   setInterval(load, REFRESH_MINUTES * 60 * 1000);
