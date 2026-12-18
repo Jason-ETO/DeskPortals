@@ -34,7 +34,7 @@
   main { flex: 1; min-height: 40px; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .row + .row { border-top: 1px solid var(--stroke); }
-  .barrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .barrow { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
   .segmented { display: flex; gap: 2px; }
   .segmented button { min-width: 40px; height: 24px; padding: 0 8px; font: 12px/16px "Segoe UI", system-ui, sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   .segmented button:hover { background: var(--bg-hover); color: var(--fg1); }
@@ -52,8 +52,8 @@
   .row:hover, .row.hl { background: var(--bg-hover); }
   .row.next-row .when b { color: var(--brand-fg); }
   .row.done { opacity: .6; }
-  .when { flex: none; width: 84px; padding-right: 8px; border-right: 1px solid var(--stroke); color: var(--fg2); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .when b { display: block; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--fg1); }
+  .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .when b { display: block; font-weight: 600; color: var(--fg1); }
   .what { flex: 1; min-width: 0; }
   .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
@@ -69,9 +69,9 @@
 </style>
 </head>
 <body>
+  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div></div>
   <div class="track" id="track"></div>
   <div class="days label" id="days"></div>
-  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div></div>
   <main id="list"></main>
   <div class="upd"><span class="label" id="date"></span><button type="button" id="refresh" title="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
 <script>
@@ -317,7 +317,7 @@
   };
 
   function row(e, cls, i) {
-    const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + " - " + clock(e.end, SHOW_ZONE);
+    const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + "-" + clock(e.end, SHOW_ZONE);
     const more = (e.location || e.description).replace(/\s+/g, " ").trim();
     const tip = [e.title, dayLabel(e.start) + " " + time, e.location, e.description].filter(Boolean).join("\n");
     return `<div class="row ${cls}" data-i="${i}" title="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
