@@ -10,7 +10,7 @@
         Icon="/ico.png"
         ResizeMode="CanResize"
         Height="920"
-        Width="1190"
+        Width="1260"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
@@ -24,6 +24,14 @@
         </MultiBinding>
     </Window.Title>
     <DockPanel>
+        <Border x:Name="TargetsCard" DockPanel.Dock="Top" CornerRadius="8" BorderThickness="1" Padding="16,10,16,10" Margin="12,12,12,0"
+                Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <StackPanel>
+                <TextBlock Text="Edit several frames at once" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
+                <TextBlock x:Name="TargetsHint" Text="Tick the frames that should follow this frame. They take its style now and on every change here. Position, size, title text and folder stay as they are." Margin="0,2,0,8" Opacity="0.7" TextWrapping="Wrap"/>
+                <WrapPanel x:Name="TargetPanel"/>
+            </StackPanel>
+        </Border>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12,12,12,4">
             <Button x:Name="ChangeStyleDropDownButton" Content="{x:Static prop:Lang.FrameSettings_ChangeStyle}" MinWidth="75" Padding="10,2" Margin="0,0,8,0" Click="ChangeStyleDropDownButton_Click"/>
             <Button x:Name="ChangeFolderButton" Content="{x:Static prop:Lang.FrameSettings_ChangeFolder}" MinWidth="75" Padding="10,2" Click="ChangeFolderButton_Click"/>
@@ -31,31 +39,28 @@
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12">
             <Button x:Name="CloseButton" Content="Close" MinWidth="75" Padding="10,2" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
         </StackPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto">
-            <Grid Margin="0,0,0,0">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" Margin="0,0,0,0">
+            <Grid Margin="12,4,12,12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260"/>
-                    <ColumnDefinition Width="30"/>
-                    <ColumnDefinition Width="260"/>
-                    <ColumnDefinition Width="30"/>
-                    <ColumnDefinition Width="260"/>
-                    <ColumnDefinition Width="30"/>
-                    <ColumnDefinition Width="260"/>
+                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="280"/>
                 </Grid.ColumnDefinitions>
                 <Popup x:Name="uiFlyout" StaysOpen="False" Placement="MousePoint">
                     <Border Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" BorderThickness="1" Padding="13">
                         <StackPanel x:Name="ColorCard"/>
                     </Border>
                 </Popup>
-                <StackPanel Orientation="Vertical" Margin="20,10,10,0" Grid.Column="0">
-                    <Label Content="{x:Static prop:Lang.FrameSettings_CategoryMiscellaneous}" Margin="0,0,0,17" Height="50"  FontWeight="Bold" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" VerticalAlignment="Bottom" >
-                        <Label.Foreground>
-                            <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
-                        </Label.Foreground>
-                    </Label>
+                <Border Grid.Column="0" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryMiscellaneous}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
 
 
-                    <Border CornerRadius="2" BorderThickness="1" Padding="10,10,10,0" Margin="-10,-12,-10,10"  BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
+                    <Border CornerRadius="4" BorderThickness="1" Padding="10,10,10,0" Margin="-10,-12,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                         <StackPanel>
 
                             <StackPanel Orientation="Horizontal" >
@@ -119,7 +124,7 @@
 
                     <!--<Separator VerticalAlignment="Center" Margin="-5,-5,-5,5"/>-->
 
-                    <Border CornerRadius="2" BorderThickness="1" Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
+                    <Border CornerRadius="4" BorderThickness="1" Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="FilesBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="FilesBackgroundColorButton_Click"/>
@@ -194,11 +199,13 @@
 
 
                 </StackPanel>
+                </Border>
 
-                <Separator HorizontalAlignment="Center"  Grid.Column="1" Margin="0,20,0,20"/>
+                <Border Grid.Column="1"/>
 
-                <StackPanel  Orientation="Vertical" Margin="10,10,10,0" Grid.Column="2">
-                    <Label Content="{x:Static prop:Lang.FrameSettings_CategoryTitleBar}" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Margin="0,0,0,20" Height="50"  FontWeight="Bold" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" VerticalAlignment="Bottom" />
+                <Border Grid.Column="2" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryTitleBar}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
 
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="TitleBarColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleBarColorButton_Click"/>
@@ -229,7 +236,7 @@
 
 
 
-                    <Border CornerRadius="2" BorderThickness="1"  Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
+                    <Border CornerRadius="4" BorderThickness="1"  Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                         <StackPanel>
 
 
@@ -313,14 +320,12 @@
                         <ComboBoxItem Content="Right"/>
                     </ComboBox>
                 </StackPanel>
-                <Separator HorizontalAlignment="Center"  Grid.Column="3" Margin="0,20,0,20"/>
+                </Border>
+                <Border Grid.Column="3"/>
 
-                <StackPanel Orientation="Vertical" Margin="10,10,10,0" Grid.Column="4">
-                    <Label Content="{x:Static prop:Lang.FrameSettings_CategoryFileItems}" Margin="0,0,0,20" Height="50"  FontWeight="Bold" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" VerticalAlignment="Bottom" >
-                        <Label.Foreground>
-                            <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
-                        </Label.Foreground>
-                    </Label>
+                <Border Grid.Column="4" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryFileItems}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="ListViewFontColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ListViewFontColorButton_Click"/>
                         <Label Content="{x:Static prop:Lang.FrameSettings_TextColor}" Height="30"/>
@@ -362,15 +367,13 @@
                     <Slider x:Name="IconSizeSlider" Width="200" TickPlacement="TopLeft" TickFrequency="1" Minimum="1" Maximum="64" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
 
                 </StackPanel>
-                <Separator HorizontalAlignment="Center"  Grid.Column="5" Margin="0,20,0,20"/>
-                <StackPanel Orientation="Vertical" Margin="10,10,10,0" Grid.Column="6">
-                    <Label Content="{x:Static prop:Lang.FrameSettings_CategoryWindow}" Margin="0,0,0,20" Height="50"  FontWeight="Bold" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" VerticalAlignment="Bottom" >
-                        <Label.Foreground>
-                            <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
-                        </Label.Foreground>
-                    </Label>
+                </Border>
+                <Border Grid.Column="5"/>
+                <Border Grid.Column="6" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryWindow}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
 
-                    <Border CornerRadius="2" BorderThickness="1" Padding="10,10,10,0" Margin="-10,-12,-10,10"  BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
+                    <Border CornerRadius="4" BorderThickness="1" Padding="10,10,10,0" Margin="-10,-12,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                        
                         <StackPanel>
 
@@ -385,7 +388,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border CornerRadius="2" BorderThickness="1"  Padding="10,10,10,0" Margin="-10,10,-10,10"   BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
+                    <Border CornerRadius="4" BorderThickness="1"  Padding="10,10,10,0" Margin="-10,10,-10,10"   BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
 
                         <StackPanel>
 
@@ -409,6 +412,7 @@
 
 
                 </StackPanel>
+                </Border>
             </Grid>
 
         </ScrollViewer>
