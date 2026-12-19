@@ -28,6 +28,13 @@ namespace DeskPortals
         private bool _initDone = false;
         public ObservableCollection<string> FontList;
 
+        // Edit several frames at once: the ticked frames take this frame's style now and on every change.
+        private readonly List<DeskPortalsWindow> _targets = new();
+        private bool _targetsBusy;
+        private static readonly string[] SyncedProps = typeof(DeskPortals.Core.Config.FrameDefaults).GetProperties()
+            .Select(p => p.Name).Where(n => n != "SortBy" && n != "FolderOrder")
+            .Concat(new[] { "ShowShortcutArrow", "CheckFolderSize" }).ToArray();
+
         public FrameSettingsDialog(DeskPortalsWindow frame)
         {
             InitializeComponent();
@@ -99,6 +106,7 @@ namespace DeskPortals
 
                     double scrollViewerMargin = titleBarHeight + 5;
                     _frame.scrollViewer.Margin = new Thickness(0, scrollViewerMargin, 0, 0);
+                    SyncTargets();
                 }
             };
 
@@ -117,6 +125,7 @@ namespace DeskPortals
                 {
                     _frame.title.FontFamily = new System.Windows.Media.FontFamily(TitleTextAutoSuggestionBox.Text);
                     _instance.TitleFontFamily = TitleTextAutoSuggestionBox.Text;
+                    SyncTargets();
                 }
                 else
                 {
@@ -131,13 +140,101 @@ namespace DeskPortals
                 {
                     _frame.Resources["ItemFont"] = new System.Windows.Media.FontFamily(ItemTextAutoSuggestionBox.Text);
                     _instance.ItemFontFamily = ItemTextAutoSuggestionBox.Text;
+                    SyncTargets();
                 }
                 else
                 {
                     _frame.Resources["ItemFont"] = new System.Windows.Media.FontFamily(ItemTextAutoSuggestionBox.Text);
                 }
             }));
+            BuildTargets();
             _initDone = true;
+        }
+
+        private void BuildTargets()
+        {
+            var others = MainWindow._controller._subWindows.Where(w => w != _frame).ToList();
+            if (_instance.SettingDefault || others.Count == 0)
+            {
+                TargetsCard.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var all = new System.Windows.Controls.CheckBox { Content = "All other frames", Margin = new Thickness(0, 0, 18, 4), FontWeight = FontWeights.SemiBold };
+            var boxes = new List<System.Windows.Controls.CheckBox>();
+            TargetPanel.Children.Add(all);
+            foreach (var w in others)
+            {
+                var name = string.IsNullOrEmpty(w.Instance.TitleText) ? w.Instance.Name : w.Instance.TitleText;
+                var box = new System.Windows.Controls.CheckBox { Content = name, Tag = w, Margin = new Thickness(0, 0, 18, 4) };
+                RoutedEventHandler changed = (_, _) =>
+                {
+                    if (_targetsBusy) return;
+                    _targets.Clear();
+                    _targets.AddRange(boxes.Where(b => b.IsChecked == true).Select(b => (DeskPortalsWindow)b.Tag));
+                    _targetsBusy = true;
+                    all.IsChecked = _targets.Count == boxes.Count ? true : (bool?)false;
+                    _targetsBusy = false;
+                    SyncTargets();
+                };
+                box.Checked += changed;
+                box.Unchecked += changed;
+                boxes.Add(box);
+                TargetPanel.Children.Add(box);
+            }
+            RoutedEventHandler allChanged = (_, _) =>
+            {
+                if (_targetsBusy) return;
+                bool on = all.IsChecked == true;
+                _targetsBusy = true;
+                foreach (var b in boxes) b.IsChecked = on;
+                _targetsBusy = false;
+                _targets.Clear();
+                if (on) _targets.AddRange(boxes.Select(b => (DeskPortalsWindow)b.Tag));
+                SyncTargets();
+            };
+            all.Checked += allChanged;
+            all.Unchecked += allChanged;
+        }
+
+        private void SyncTargets()
+        {
+            if (!_initDone || _targets.Count == 0) return;
+            foreach (var w in _targets)
+            {
+                try
+                {
+                    foreach (var name in SyncedProps)
+                    {
+                        var pi = typeof(Instance).GetProperty(name);
+                        if (pi == null || !pi.CanWrite) continue;
+                        pi.SetValue(w.Instance, pi.GetValue(_instance));
+                    }
+                    ApplyLook(w);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine("SyncTargets: " + ex.Message);
+                }
+            }
+        }
+
+        // The same live updates the dialog does for its own frame.
+        private static void ApplyLook(DeskPortalsWindow w)
+        {
+            var i = w.Instance;
+            SolidColorBrush Paint(string c) => new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(c));
+            w.titleBar.Background = Paint(i.TitleBarColor);
+            w.title.Foreground = Paint(i.TitleTextColor);
+            w.title.FontSize = i.TitleFontSize;
+            w.title.TextWrapping = TextWrapping.Wrap;
+            double barHeight = Math.Max(30, i.TitleFontSize * 1.5);
+            w.titleBar.Height = barHeight;
+            w.scrollViewer.Margin = new Thickness(0, barHeight + 5, 0, 0);
+            try { if (!string.IsNullOrEmpty(i.TitleFontFamily)) w.title.FontFamily = new System.Windows.Media.FontFamily(i.TitleFontFamily); } catch { }
+            try { if (!string.IsNullOrEmpty(i.ItemFontFamily)) w.Resources["ItemFont"] = new System.Windows.Media.FontFamily(i.ItemFontFamily); } catch { }
+            w.WindowBackground.Background = Paint(i.ListViewBackgroundColor);
+            w.UpdateTitle();
+            w.AnimateWindowOpacity(i.IdleOpacity, i.AnimationSpeed);
         }
 
         private void Slider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -233,6 +330,7 @@ namespace DeskPortals
                 ActiveBorderColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) ? _instance.ActiveBorderColor : "#FFFFFF"));
                 ActiveBackgroundColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) ? _instance.ActiveBackgroundColor : "#FFFFFF"));
                 ActiveTitleTextColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveTitleTextColorTextBox.Text, ActiveTitleTextColorTextBox) ? _instance.ActiveTitleTextColor : "#FFFFFF"));
+                SyncTargets();
             }
         }
 
@@ -311,22 +409,27 @@ namespace DeskPortals
         private void ShowDisplayNameCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             _instance.ShowDisplayName = ShowDisplayNameCheckBox.IsChecked ?? true;
+            SyncTargets();
         }
         private void ShowShortcutArrowCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             _instance.ShowShortcutArrow = true;
+            SyncTargets();
         }
         private void ShowShortcutArrowCheckBox_Unchecked(object sender, RoutedEventArgs e)
         {
             _instance.ShowShortcutArrow = false;
+            SyncTargets();
         }
         private void CheckFolderSizeCheckBox_Checkked(object sender, RoutedEventArgs e)
         {
             _instance.CheckFolderSize = true;
+            SyncTargets();
         }
         private void CheckFolderSizeCheckBox_Uncheckked(object sender, RoutedEventArgs e)
         {
             _instance.CheckFolderSize = false;
+            SyncTargets();
         }
         private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
         {
