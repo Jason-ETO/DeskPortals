@@ -1,53 +1,81 @@
 # DeskPortals
 
-DeskPortals puts frames on the Windows desktop. Each frame shows a folder or a web page. It is a fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug. Plans and decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+DeskPortals puts folders and web pages in movable, resizable frames on the Windows desktop. It is a private fork of [DeskFrame](https://github.com/PinchToDebug/DeskFrame) by PinchToDebug.
+
+## Install and start
+
+1. Download `deskportals.exe` and `deskportals-cli.exe` from the [latest prerelease](https://github.com/Jason-ETO/deskportals/releases/tag/latest).
+2. Run `deskportals.exe` without administrator privileges so you can drag files from Explorer.
+3. Drag a folder into the frame, or choose **Add HTML frame** from the system tray menu and enter a file or URL.
+
+From a checkout, you can also install the latest build with `powershell -ExecutionPolicy Bypass -File tools\get-latest.ps1`.
 
 ## Features
 
-- Folder frames that act like an Explorer folder window: the same keys, menus, drops and views.
-- HTML frames that show a local `.html` or `.hta` file or a web page.
-- Frames remember their monitor and their position for each display setup.
-- A command-line tool that reads and controls the running app.
+### Folder frames
 
-## Quick start
+Double-click a folder to open it in the frame. Press Alt+Up to go up a level, type to filter items, or press F2 to rename a selection. Right-click an item for its Explorer menu. Double-click the title bar to open the folder in Explorer.
 
-1. Download `deskportals.exe` and `deskportals-cli.exe` from the [`latest` prerelease](https://github.com/Jason-ETO/deskportals/releases/tag/latest). CI replaces it after each green build of `master`.
-2. Run `deskportals.exe`. Do not run it as administrator: that breaks drag-drop from Explorer.
-3. Drag a folder into the frame.
+### HTML frames
 
-For a web page instead of a folder, pick **Add HTML frame** in the tray menu and enter a file or URL. HTML frames use the Microsoft Edge WebView2 Runtime, which comes with Windows 10 and 11.
+Open a local `.html` or `.hta` file or an HTTP or HTTPS page. HTML frames require the Microsoft Edge WebView2 Runtime. You can click, scroll and copy text, but you cannot type into a page. Ctrl+click a web link to open it in your default browser.
 
-## Using frames
+Right-click the title bar to refresh the page or change its source. Local pages reload when files in their folder change. Only open trusted `.hta` files because they can read local files and run commands.
 
-- A folder frame works like Explorer: double-click a folder to open it, Backspace or Alt+Up to go back, F2 to rename, Ctrl+Z to undo. Right-click shows Explorer's menu.
-- Type while a frame has the keyboard to filter its items.
-- Right-click the title bar for the frame's options. Double-click it to open the folder in Explorer.
-- Settings > Options > Theme sets the dialogs and menus to light, dark or the Windows setting.
+### Snapping
 
-## Settings and control
+When you move or resize a frame, its edges snap within 8 pixels of nearby visible frames or a monitor's work area. When resizing, only the edges you drag snap.
 
-`config.json` holds the settings and `state.json` shows the live frames, monitors and recent errors. Both are next to `deskportals.exe`, or in `%APPDATA%\deskportals` when that folder is read-only (for example under Program Files).
+### Arrange frames
 
-`deskportals-cli.exe` reads and controls the running app:
+Open **Settings > Arrange frames** to see all frames across your monitors. Drag a frame to move it, drag its bottom-right corner to resize it, or enter X, Y, width and height in screen pixels. Changes take effect immediately.
 
-```
+Align one frame to its screen's work area. Ctrl+click several frames to align them with each other, space them evenly or match the size of the first frame selected.
+
+![Arrange frames window showing test frames](docs/images/arrange-frames.png)
+
+### Monitors
+
+DeskPortals remembers frame positions and sizes for each display setup. If you disconnect a monitor, its frames move to the primary monitor and return when you reconnect it. Moving a frame by hand while its monitor is disconnected reassigns it. To choose a monitor, right-click the title bar and select **Preferred screen**.
+
+### Command line
+
+Use `deskportals-cli.exe` while DeskPortals is running. Run `state` to list frames, monitors and recent errors. For commands that change frames, enable **Allow control commands** in Settings.
+
+```text
 deskportals-cli state [--json]
 deskportals-cli frame move <frame> <x> <y> [--monitor primary|<index>|<id>]
 deskportals-cli frame resize <frame> <width> <height>
 deskportals-cli frame lock|unlock|minimize|restore <frame>
 deskportals-cli reload
+deskportals-cli quit
 ```
 
-`<frame>` is a frame id or name. Commands that change frames need "Allow control commands" in Settings.
+Use a frame ID or unique name for `<frame>`. Positions and sizes use device-independent pixels. With `--monitor`, coordinates are relative to that monitor's work area.
 
-## Monitors
+## Example pages
 
-A frame remembers its monitor. When that monitor is unplugged, the frame moves to the primary monitor and goes back when the monitor returns. To move a frame to another monitor, right-click its title bar and use "Preferred screen".
+Choose **Add HTML frame** and browse to a page in [examples/](examples/). Keep companion files beside the page.
 
-## Build
+- [ai-math-github.html](examples/ai-math-github.html) - Recent AI maths papers, projects and Lean repositories, read from GitHub. Keep [ai-math-github.config.js](examples/ai-math-github.config.js) alongside it to configure sources.
+- [aud-cny.html](examples/aud-cny.html) - Hourly AUD to CNY exchange rates from Yahoo Finance.
+- [calendar-today.hta](examples/calendar-today.hta) - Events of the next 7 days from a Google Calendar, in this PC's time zone. Save your private Google Calendar iCal URL on one line in `calendar-today.secret.txt`.
+- [claude-usage.hta](examples/claude-usage.hta) - Local Claude Code token use and weekly limit. Keep `claude-usage.ps1` beside it and sign in to Claude Code.
+- [codex-usage.hta](examples/codex-usage.hta) - Local Codex token use and plan limits. Keep `codex-usage.ps1` beside it and sign in to the Codex CLI.
+- [frame-template.html](examples/frame-template.html) - Copy this starter page and replace the sample content.
+- [weather.html](examples/weather.html) - Melbourne weather from Open-Meteo. No API key required.
 
-- `powershell -ExecutionPolicy Bypass -File tools\get-latest.ps1` copies the `latest` build into `%LOCALAPPDATA%\Programs\deskportals` (`-Dest` for another folder).
-- `powershell -ExecutionPolicy Bypass -File tools\build-local.ps1` builds the current branch with the .NET 8 SDK. The script's header shows how to install the SDK.
+## Build from source
+
+On Windows, install the .NET 8 SDK and run this command from the repository root.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build-local.ps1
+```
+
+Quit any running copy, then start `artifacts\local\deskportals.exe`. The script builds the desktop app only.
+
+See [docs/DECISIONS.md](docs/DECISIONS.md) for design and build decisions.
 
 ## License and credits
 
