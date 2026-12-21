@@ -141,13 +141,13 @@
     // a window that has reset since the reading says nothing about the new one
     const week = data.week && data.week.resetsAt > now ? data.week : null;
     const five = data.five && data.five.resetsAt > now ? data.five : null;
-    $("rate").textContent = week ? week.percent + "%" : "--";
+    $("rate").textContent = week ? week.percent.toFixed(1) + "%" : "--";
     $("used").textContent = week ? "used" : "";
     $("reset").textContent = week ? "\u00B7 " + resetText(week.resetsAt) : "";
     $("quote").dataset.btip = "Codex weekly limit" + (data.planType ? " (" + data.planType + " plan)" : "");
     const elapsed = week ? Math.min(100, Math.max(0, (1 - (week.resetsAt - now) / WEEK) * 100)) : 0;
     $("meter").innerHTML = week ? `<i style="width:${Math.min(100, week.percent)}%"></i><u style="left:${elapsed}%" data-btip="Time elapsed in the week"></u>` : "";
-    $("five").textContent = five ? "5-hour limit: " + five.percent + "% used \u00B7 " + resetText(five.resetsAt) : (week ? "" : "Weekly percentage not available");
+    $("five").textContent = five ? "5-hour limit: " + five.percent.toFixed(1) + "% used \u00B7 " + resetText(five.resetsAt) : (week ? "" : "Weekly percentage not available");
     $("five").className = "label" + (week ? "" : " warn");
   }
 
