@@ -153,7 +153,7 @@
     // the highest and lowest points carry their value
     [[temps.indexOf(high), -7], [temps.indexOf(low), 14]].forEach(([i, dy]) => {
       svg += `<circle cx="${x(i)}" cy="${y(temps[i])}" r="3" fill="url(#heat)"/>` +
-        text(Math.max(left + 10, Math.min(right - 10, x(i))), y(temps[i]) + dy, "middle", deg(temps[i]), "peak");
+        text(Math.max(left + 38, Math.min(right - 10, x(i))), y(temps[i]) + dy, "middle", deg(temps[i]), "peak");
     });
     $("strip").innerHTML = `<svg id="chart" role="img" aria-label="Temperature over the next 24 hours">${svg}<g id="hover"></g></svg>`;
   }
