@@ -71,6 +71,8 @@ namespace DeskPortals
             }
         }
 
+        private void ArrangeButton_Click(object sender, RoutedEventArgs e) => LayoutWindow.Open(_controller);
+
         // All frames share one style, so the first frame's style becomes the default for new frames.
         private void SaveStyleButton_Click(object sender, RoutedEventArgs e)
         {

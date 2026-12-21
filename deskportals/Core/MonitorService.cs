@@ -109,6 +109,25 @@ public class MonitorService
         }
     }
 
+    /// <summary>
+    /// The layout window: gives the frame this rectangle (physical pixels) and, as after a move by hand, assigns it
+    /// to the monitor it is now on. A minimized frame keeps its expanded height.
+    /// </summary>
+    public void SetRect(DeskPortalsWindow window, Edges rect)
+    {
+        // Size and position are DIPs: physical pixels divided by the window's DPI scale (see Place).
+        double scale = Interop.GetDpiForWindow(new WindowInteropHelper(window).Handle) / 96.0;
+        double height = window.Instance.Minimized ? window.Instance.Height : (rect.Bottom - rect.Top) / scale;
+        window.ResizeTo((rect.Right - rect.Left) / scale, height, recordPosition: false);
+        window.MoveTo(rect.Left / scale, rect.Top / scale);
+        // A frame docked to the bottom moves once more, later, after a resize: put it back and record it then.
+        window.Dispatcher.BeginInvoke(() =>
+        {
+            window.MoveTo(rect.Left / scale, rect.Top / scale);
+            AssignFromPosition(window);
+        }, DispatcherPriority.Background);
+    }
+
     /// <summary>CLI move with --monitor: the frame belongs to that monitor at the given offset (DIPs of that monitor).</summary>
     public void AssignTo(DeskPortalsWindow window, MonitorInfo monitor, double offsetX, double offsetY)
     {

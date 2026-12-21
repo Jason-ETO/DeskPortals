@@ -159,7 +159,7 @@ namespace DeskPortals.Util
             }
             foreach (Window window in Application.Current.Windows)
             {
-                if (window is SettingsWindow || window is FrameSettingsDialog)
+                if (window is SettingsWindow || window is FrameSettingsDialog || window is LayoutWindow)
                 {
                     ApplyFluentDialog(window);
                 }
