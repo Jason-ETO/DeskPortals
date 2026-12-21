@@ -1,0 +1,91 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务看板</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 8px; background: #f3f3f3; color: #242424; font: 13px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+h1 { font-size: 15px; margin: 0; }
+#info { color: #616161; font-size: 11px; }
+article { background: white; border: 1px solid #e0e0e0; border-radius: 6px; padding: 7px; margin-bottom: 5px; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: #595959; font-size: 12px; }
+.meta strong { color: #222; }
+.description { margin: 4px 0; overflow-wrap: anywhere; }
+.meter { height: 5px; overflow: hidden; border-radius: 3px; background: #e7e7e7; }
+.meter i { display: block; height: 100%; background: #777; }
+.done i { width: 100%; }
+.running i { width: 35%; animation: move 1.6s ease-in-out infinite alternate; }
+.waiting i { width: 100%; background: repeating-linear-gradient(135deg,#aaa 0 4px,#eee 4px 8px); }
+.failed i { width: 100%; background: repeating-linear-gradient(90deg,#555 0 3px,#eee 3px 6px); }
+.queued i { width: 0; }
+@keyframes move { from { transform: translateX(-100%); } to { transform: translateX(285%); } }
+@media (prefers-reduced-motion: reduce) { .running i { width: 100%; animation: none; background: repeating-linear-gradient(135deg,#777 0 4px,#ddd 4px 8px); } }
+</style>
+</head>
+<body>
+<header><h1>任务看板</h1><span id="info" role="status">正在读取...</span></header>
+<main id="list"></main>
+<script>
+const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
+const script = dir + "\\task-board.ps1";
+const out = dir.replace(/\\[^\\]*$/, "") + "\\.local\\task-board.json";
+const info = document.getElementById("info"), list = document.getElementById("list");
+const styles = {"完成":"done","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued"};
+let data = null, started = 0, problem = "";
+function elapsed(task) {
+    const start = Date.parse(task.started);
+    const end = task.finished ? Date.parse(task.finished) : task.status === "进行中" ? Date.now() : NaN;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return "-";
+    const sec = Math.max(0, Math.floor((end - start) / 1000));
+    const hours = Math.floor(sec / 3600), minutes = Math.floor(sec % 3600 / 60);
+    return (hours ? hours + "时 " : "") + minutes + "分 " + sec % 60 + "秒";
+}
+function element(tag, value, cls) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    if (cls) node.className = cls;
+    return node;
+}
+function draw() {
+    if (!data) { info.textContent = problem || "正在读取..."; return; }
+    info.textContent = problem || data.problem || data.tasks.length + " 单";
+    const fragment = document.createDocumentFragment();
+    for (const task of data.tasks) {
+        const row = element("article", "");
+        const meta = element("div", "", "meta");
+        meta.append(element("strong", task.id), element("span", task.status),
+            element("span", task.executor || "-"), element("span", elapsed(task)));
+        const meter = element("div", "", "meter " + (styles[task.status] || "queued"));
+        meter.setAttribute("aria-label", "进度状态：" + task.status);
+        meter.append(element("i", ""));
+        row.append(meta, element("div", task.description || "-", "description"), meter);
+        fragment.append(row);
+    }
+    list.replaceChildren(fragment);
+}
+function tick() {
+    try {
+        const fso = new ActiveXObject("Scripting.FileSystemObject");
+        if (fso.FileExists(out)) {
+            const file = fso.OpenTextFile(out, 1);
+            let fresh;
+            try { fresh = JSON.parse(file.ReadAll()); } finally { file.Close(); }
+            if (!data || fresh.generatedAt > data.generatedAt) data = fresh;
+            if (started && fresh.generatedAt >= started) { started = 0; problem = ""; }
+        }
+        if (started && Date.now() - started > 30000) { started = 0; problem = "读取超时"; }
+        if (!started && (!data || Date.now() - data.generatedAt >= 5000)) {
+            started = Date.now();
+            new ActiveXObject("WScript.Shell").Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '" -Out "' + out + '"', 0, false);
+        }
+    } catch (_) { problem = "无法刷新，请在 DeskPortals HTML 框内打开"; }
+    draw();
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
