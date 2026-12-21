@@ -58,11 +58,17 @@
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
+  /* Small frames: drop the chart, then the meter; narrow: short texts and day numbers only. The weekly %, its reset
+     time and the 5-hour % always stay. */
+  .xl i { font-style: normal; }
+  @media (max-width: 299px) { .long, .xl .mon { display: none; } .days, .xl { gap: 2px; } }
+  @media (max-height: 169px) { main { display: none; } }
+  @media (max-height: 89px) { body { padding-top: 2px; padding-bottom: 2px; gap: 2px; } .meter { display: none; } }
 </style>
 </head>
 <body>
   <header>
-    <div class="quote" id="quote"><span id="rate">--</span> <span class="label" id="used"></span> <span class="label" id="reset"></span></div>
+    <div class="quote" id="quote"><span id="rate">--</span> <span class="label long" id="used"></span> <span class="label" id="reset"></span></div>
     <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
   <div class="meter" id="meter"></div>
@@ -84,7 +90,8 @@
     const total = Math.max(0, Math.round(ms / 1000)), d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60);
     return d ? d + " d " + h + " h" : h ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
   }
-  const resetText = sec => "resets in " + span(sec * 1000 - Date.now());
+  // .long parts are hidden in a narrow frame
+  const resetText = sec => '<span class="long">resets in </span>' + span(sec * 1000 - Date.now());
 
   // This page's folder, then the helper script and its output file (in .local, which git ignores; not in this folder,
   // because the frame reloads when a file here changes).
@@ -143,11 +150,11 @@
     const five = data.five && data.five.resetsAt > now ? data.five : null;
     $("rate").textContent = week ? week.percent + "%" : "--";
     $("used").textContent = week ? "used" : "";
-    $("reset").textContent = week ? "\u00B7 " + resetText(week.resetsAt) : "";
+    $("reset").innerHTML = week ? '<span class="long">\u00B7 </span>' + resetText(week.resetsAt) : "";
     $("quote").dataset.btip = "Codex weekly limit" + (data.planType ? " (" + data.planType + " plan)" : "");
     const elapsed = week ? Math.min(100, Math.max(0, (1 - (week.resetsAt - now) / WEEK) * 100)) : 0;
     $("meter").innerHTML = week ? `<i style="width:${Math.min(100, week.percent)}%"></i><u style="left:${elapsed}%" data-btip="Time elapsed in the week"></u>` : "";
-    $("five").textContent = five ? "5-hour limit: " + five.percent + "% used \u00B7 " + resetText(five.resetsAt) : (week ? "" : "Weekly percentage not available");
+    $("five").innerHTML = five ? `5-hour<span class="long"> limit</span>: ${+five.percent}%<span class="long"> used</span> \u00B7 ${resetText(five.resetsAt)}` : (week ? "" : "Weekly percentage not available");
     $("five").className = "label" + (week ? "" : " warn");
   }
 
@@ -171,7 +178,7 @@
     const top = Math.max(1, ...slots.map(x => x.tokens));
     $("area").innerHTML = (sum ? [top / 2, top].map(v => `<div class="grid" style="bottom:${v / top * 100}%"><span class="grid-label">${tokens(Math.round(v))}</span></div>`).join("") : "") + '<div class="axis"></div>' +
       `<div class="days">${slots.map(x => `<div class="day${x.reset ? " reset" : ""}" data-btip="${esc(x.label + ": " + tokens(x.tokens) + " tokens" + (x.reset ? "\nWeekly reset at " + clock(data.week.resetsAt) : ""))}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
-    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}">${x.label}</span>`).join("");
+    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}">${x.label.split(" ")[0]}<i class="mon"> ${x.label.split(" ")[1]}</i></span>`).join("");
     $("total").textContent = tokens(sum) + " tokens in 7 days";
     $("total").dataset.btip = "Codex on this PC: input and output tokens; cached input not counted. Cloud tasks and other devices are not counted.";
   }
