@@ -125,6 +125,8 @@ jobs:
             exit 0
           fi
           gh pr merge "$pr" --merge --match-head-commit "$GITHUB_SHA"
+          git push --force-with-lease="refs/heads/$GITHUB_REF_NAME:$GITHUB_SHA" origin ":refs/heads/$GITHUB_REF_NAME" ||
+            echo "::warning::Could not delete remote branch $GITHUB_REF_NAME"
           echo "sha=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)" >> "$GITHUB_OUTPUT"
 
       # Builds are shared as files on one 'latest' prerelease, not as artifacts: artifact storage is
