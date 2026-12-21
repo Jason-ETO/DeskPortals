@@ -45,6 +45,9 @@
   .days { position: absolute; inset: 0; display: flex; gap: 6px; padding-left: 0; }
   .day { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
   .day:hover { background: var(--bg-hover); opacity: .9; }
+  /* the weekly limit resets on this day: bars left of the line belong to the week before */
+  .day.reset { position: relative; }
+  .day.reset::before { content: ""; position: absolute; left: -4px; top: 0; bottom: 0; border-left: 1px dashed var(--fg3); }
   .day i { display: block; width: 100%; max-width: 36px; min-height: 1px; background: var(--brand-fg); border-radius: 2px 2px 0 0; }
   .xl { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; gap: 6px; }
   .xl span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
@@ -159,13 +162,15 @@
     const slots = [6, 5, 4, 3, 2, 1, 0].map(back => {
       const day = new Date();
       day.setDate(day.getDate() - back);
-      return { tokens: byDate[day.toLocaleDateString("en-CA")] || 0, label: dateText(day / 1000), today: !back };
+      // the limit resets on the same weekday every week
+      const reset = !!(data.week && data.week.resetsAt) && day.getDay() === new Date(data.week.resetsAt * 1000).getDay();
+      return { tokens: byDate[day.toLocaleDateString("en-CA")] || 0, label: dateText(day / 1000), today: !back, reset: reset };
     });
     const sum = slots.reduce((n, x) => n + x.tokens, 0);
     // the top of the axis is the tallest day, with a line at half of it
     const top = Math.max(1, ...slots.map(x => x.tokens));
     $("area").innerHTML = (sum ? [top / 2, top].map(v => `<div class="grid" style="bottom:${v / top * 100}%"><span class="grid-label">${tokens(Math.round(v))}</span></div>`).join("") : "") + '<div class="axis"></div>' +
-      `<div class="days">${slots.map(x => `<div class="day" data-btip="${esc(x.label + ": " + tokens(x.tokens) + " tokens")}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
+      `<div class="days">${slots.map(x => `<div class="day${x.reset ? " reset" : ""}" data-btip="${esc(x.label + ": " + tokens(x.tokens) + " tokens" + (x.reset ? "\nWeekly reset at " + clock(data.week.resetsAt) : ""))}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
     $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}">${x.label}</span>`).join("");
     $("total").textContent = tokens(sum) + " tokens in 7 days";
     $("total").dataset.btip = "Codex on this PC: input and output tokens; cached input not counted. Cloud tasks and other devices are not counted.";
