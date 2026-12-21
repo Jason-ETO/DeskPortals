@@ -66,6 +66,28 @@
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
+  /* Small frames: keep the next start time and title ahead of other events. */
+  @media (max-width: 339px), (max-height: 223px) {
+    main { display: flex; flex-direction: column; min-height: 0; }
+    .row { flex: none; }
+    .row.next-row { order: -1; border-top: 0; }
+    .what span { display: none; }
+    .empty { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 28px; }
+    .empty code, .empty .label { display: none; }
+  }
+  @media (max-width: 319px), (max-height: 129px) { .track, .days, .segmented { display: none; } }
+  @media (max-width: 249px) {
+    .open, .when .end { display: none; }
+    .when { width: 50px; }
+    .row { gap: 4px; }
+  }
+  @media (max-height: 89px) {
+    body { padding-block: 2px; gap: 2px; }
+    .row { padding-block: 2px; }
+  }
+  @media (max-width: 339px), (max-height: 223px) {
+    #btip { max-width: min(300px, 100vw - 8px); overflow-wrap: anywhere; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  }
 </style>
 </head>
 <body>
@@ -321,7 +343,8 @@
     const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + "-" + clock(e.end, SHOW_ZONE);
     const more = (e.location || e.description).replace(/\s+/g, " ").trim();
     const tip = [e.title, dayLabel(e.start) + " " + time, e.location, e.description].filter(Boolean).join("\n");
-    return `<div class="row ${cls}" data-i="${i}" data-btip="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${time}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
+    const range = e.allDay ? time : time.replace(/(-.*)$/, '<span class="end">$1</span>');
+    return `<div class="row ${cls}" data-i="${i}" data-btip="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${range}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
       `<button type="button" class="open" data-url="${esc(eventUrl(e))}" data-btip="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
   }
 
@@ -348,7 +371,7 @@
   function fit() {
     const list = $("list"), limit = list.getBoundingClientRect().bottom;
     list.querySelectorAll(".row").forEach(r => { r.hidden = false; });
-    list.querySelectorAll(".row").forEach(r => { r.hidden = r.getBoundingClientRect().bottom > limit + 1; });
+    list.querySelectorAll(".row").forEach(r => { r.hidden = r.getBoundingClientRect().bottom > limit; });
   }
 
   function draw() {
@@ -393,9 +416,9 @@
     const t = e.target.closest && e.target.closest("[data-btip]");
     if (!t) { btip.style.display = "none"; return; }
     btip.textContent = t.dataset.btip;
-    btip.style.display = "block";
+    btip.style.display = "-webkit-box";
     const r = t.getBoundingClientRect(), above = r.top - btip.offsetHeight - 6;
-    btip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    btip.style.top = Math.min(above >= 2 ? above : r.bottom + 6, innerHeight - btip.offsetHeight - 2) + "px";
     btip.style.left = Math.max(4, Math.min(innerWidth - btip.offsetWidth - 4, r.left + r.width / 2 - btip.offsetWidth / 2)) + "px";
   });
   document.addEventListener("pointerleave", () => { btip.style.display = "none"; });

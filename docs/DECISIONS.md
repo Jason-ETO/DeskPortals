@@ -210,3 +210,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-21: the usage pages fit small frames: narrow ones shorten the texts, short ones drop the chart, then the meter.
 - 2026-12-21: example HTML frame page for Melbourne weather (`examples/weather.html`): Open-Meteo, no key; icons instead of words: now, today's rain chance (rain icon), and a temperature chart coloured cool to warm with a 24h or 7-day toggle; no wind.
 - 2026-12-21: Settings > Arrange frames (layout preview, X/Y/W/H, PowerPoint-style alignment).
+- 2026-12-21: AUD to CNY, calendar, AI maths and the frame template adapt to small frames (down to 160x72 page size), done by Codex and reviewed.
