@@ -1,0 +1,31 @@
+<Window x:Class="DeskPortals.LayoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Arrange frames"
+        Icon="/ico.png"
+        Width="720"
+        SizeToContent="Height"
+        MaxHeight="800"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontSize="13">
+    <!-- Every frame's size and place on one page, with PowerPoint-style alignment. Changes apply at once. -->
+    <StackPanel Margin="16">
+        <Border HorizontalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <Canvas x:Name="Preview" ClipToBounds="True" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        </Border>
+        <TextBlock FontSize="12" Opacity="0.7" Margin="0,6,0,8" TextWrapping="Wrap"
+                   Text="Drag a frame to move it, drag its corner to resize. Ctrl+click selects several. One frame aligns to the screen, several to each other; matching takes the first one selected."/>
+        <WrapPanel x:Name="Buttons"/>
+        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+            <StackPanel x:Name="Rows"/>
+        </ScrollViewer>
+        <DockPanel Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right" MinWidth="80" Padding="12,4" Content="Close" IsCancel="True" Click="CloseButton_Click"/>
+            <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"/>
+        </DockPanel>
+    </StackPanel>
+</Window>
