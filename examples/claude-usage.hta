@@ -42,14 +42,14 @@
   .grid-label, .xl span { font-size: 11px; line-height: 12px; fill: var(--fg3); color: var(--fg3); }
   .grid-label { position: absolute; left: 3px; bottom: 2px; }
   .axis { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--stroke-control); }
-  .days { position: absolute; inset: 0; display: flex; gap: 6px; padding-left: 0; }
+  .days { position: absolute; inset: 0; display: flex; gap: 5px; padding-left: 0; }
   .day { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
   .day:hover { background: var(--bg-hover); opacity: .9; }
   /* the weekly limit resets on this day: bars left of the line belong to the week before */
   .day.reset { position: relative; }
-  .day.reset::before { content: ""; position: absolute; left: -4px; top: 0; bottom: 0; border-left: 1px dashed var(--fg3); }
+  .day.reset::before { content: ""; position: absolute; left: -3px; top: 0; bottom: 0; border-left: 1px dashed var(--fg3); }
   .day i { display: block; width: 100%; max-width: 36px; min-height: 1px; background: var(--brand-fg); border-radius: 2px 2px 0 0; }
-  .xl { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; gap: 6px; }
+  .xl { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; gap: 5px; }
   .xl span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
   .xl .today { color: var(--fg1); font-weight: 600; }
   /* Tooltip */
@@ -63,7 +63,7 @@
   /* Small frames: drop the chart, then the meter; narrow: short texts and day numbers only. The weekly %, its reset
      time and the 5-hour % always stay. */
   .xl i { font-style: normal; }
-  @media (max-width: 299px) { .long, .xl .mon { display: none; } .days, .xl { gap: 2px; } }
+  @media (max-width: 299px) { .long, .xl .mon { display: none; } .days, .xl { gap: 3px; } .day.reset::before { left: -2px; } }
   @media (max-height: 169px) { main { display: none; } }
   @media (max-height: 89px) { body { padding-top: 2px; padding-bottom: 2px; gap: 2px; } .meter { display: none; } }
 </style>

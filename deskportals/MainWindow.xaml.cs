@@ -103,8 +103,12 @@ namespace DeskPortals
             _controller.Config.Settings.StartOnLogin = (bool)AutorunToggle.IsChecked!;
             _controller.SaveConfig();
         }
-        private void ExitApp(object sender, RoutedEventArgs e)
+        private void ExitApp(object sender, RoutedEventArgs e) => Quit();
+
+        // Takes the tray icon away first: a process that just ends leaves a dead icon until the mouse passes over it.
+        public void Quit()
         {
+            TrayIcon.Unregister();
             Application.Current.Shutdown();
         }
 

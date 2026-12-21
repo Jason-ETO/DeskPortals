@@ -6,6 +6,13 @@ namespace DeskPortals.Core.Tests;
 public class ErrorLogTests
 {
     [Fact]
+    public void Quit_Parses_AndNeedsNoWriteSetting()
+    {
+        Assert.Equal(Commands.Quit, CliParser.Parse(new[] { "quit" }).Request!.Command);
+        Assert.False(Commands.IsWrite(Commands.Quit));
+    }
+
+    [Fact]
     public void KeepsOnlyTheMostRecentEntries_OldestFirst()
     {
         var log = new ErrorLog(capacity: 3);

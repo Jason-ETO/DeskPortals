@@ -13,13 +13,14 @@ public static class Commands
     public const string Minimize = "frame.minimize";
     public const string Restore = "frame.restore";
     public const string Reload = "reload";
+    public const string Quit = "quit";
 
-    private static readonly HashSet<string> All = new() { State, Move, Resize, Lock, Unlock, Minimize, Restore, Reload };
+    private static readonly HashSet<string> All = new() { State, Move, Resize, Lock, Unlock, Minimize, Restore, Reload, Quit };
 
     public static bool IsKnown(string command) => All.Contains(command);
 
     /// <summary>Commands that change frames; they need the write-commands setting.</summary>
-    public static bool IsWrite(string command) => command != State;
+    public static bool IsWrite(string command) => command != State && command != Quit;
 }
 
 /// <summary>One request per pipe connection, sent as a single JSON line.</summary>
