@@ -17,7 +17,7 @@ The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and
 
 - Header row: headline on the left; controls on the right. Controls are 24 px high: a segmented switch (buttons min 40 px wide, selected = bg-selected, stroke-control border, weight 600) and 24 px icon buttons. The refresh button is always the last item at the top right.
 - No update text, no footer. The update time is in the refresh button's tooltip ("Updated 02:43", with the date only when it is not today, then "Click to refresh"). A failed update turns the button red and puts the error in the tooltip.
-- No card outlines, no coloured edges and no gaps between frames. Frames sit flush in the right column (x 960, 360 wide, 260 high each: AUD to CNY, Claude usage, calendar). A gap under 8 px is snapped shut by the app anyway.
+- No card outlines, no coloured edges and no gaps between frames. Frames sit flush in two columns, each frame 360 x 260: x 600 has Claude usage and Codex usage; x 960 has Melbourne weather, AUD to CNY and calendar, top to bottom (Jason, 2026-12-21). A gap under 8 px is snapped shut by the app anyway.
 - Frames are told apart by the title bar. Its colour follows the theme (dark #292929 or light #EBEBEB at 90%); the app switches it when it is one of those two colours.
 - No scrolling. Fit the content in the frame; hide rows that do not fit whole; drop detail text before shrinking type.
 - Dates, not weekday names ("19 Dec"). Times in this PC's time zone, with no zone labels.
