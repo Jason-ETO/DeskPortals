@@ -33,7 +33,7 @@ const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/
 const script = dir + "\\task-board.ps1";
 const out = dir.replace(/\\[^\\]*$/, "") + "\\.local\\task-board.json";
 const info = document.getElementById("info"), list = document.getElementById("list");
-const styles = {"完成":"done","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued"};
+const styles = {"完成":"done","部分完成":"done","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued"};
 let data = null, started = 0, problem = "";
 function elapsed(task) {
     const start = Date.parse(task.started);

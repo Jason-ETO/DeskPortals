@@ -16,7 +16,7 @@ $tasks = @()
 try {
     $tasks = @(Get-ChildItem -LiteralPath $Root -Directory | Where-Object {
         $_.Name -match '^T-\d+$' -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
-    } | Sort-Object Name -Descending | ForEach-Object {
+    } | ForEach-Object {
         $task = Read-StatusFile $_.FullName '任务.json'
         if ($null -ne $task) {
             $result = Read-StatusFile $_.FullName '结果.json'
@@ -44,7 +44,32 @@ try {
         }
     })
 } catch { $problem = '无法读取任务目录' }
-if ($unreadable) { $problem = "有 $unreadable 个状态文件暂时无法读取" }
+$byId = @{}
+foreach ($task in $tasks) { $byId[$task.id] = $task }
+try {
+    $archive = Join-Path ([IO.DirectoryInfo]$Root).Parent.FullName '记录.jsonl'
+    if (Test-Path -LiteralPath $archive -PathType Leaf) {
+        foreach ($line in [IO.File]::ReadLines($archive)) {
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            try { $record = $line | ConvertFrom-Json }
+            catch { $unreadable++; continue }
+            if ($record.task_id -notmatch '^T-\d+$' -or $record.status -notmatch '^(success|partial)$') {
+                $unreadable++
+                continue
+            }
+            $byId[$record.task_id] = [pscustomobject]@{
+                id = $record.task_id
+                description = ([string]$record.description -split '[\r\n。！？]', 2)[0]
+                status = if ($record.status -eq 'partial') { '部分完成' } else { '完成' }
+                executor = $record.executor
+                started = $record.started_at
+                finished = $record.finished_at
+            }
+        }
+    }
+} catch { $problem += ' 无法读取归档记录' }
+$tasks = @($byId.Values | Sort-Object id -Descending)
+if ($unreadable) { $problem += "有 $unreadable 个状态文件或归档条目暂时无法读取" }
 $data = @{ generatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); problem = $problem; tasks = $tasks }
 $folder = Split-Path -Parent $Out
 [IO.Directory]::CreateDirectory($folder) | Out-Null
