@@ -7,8 +7,9 @@ The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and
 
 - Light and dark follow Windows (`prefers-color-scheme`; the app also sets the page's scheme from its Theme setting). No `max-width`.
 - Use only these tokens, copied from the template, and no other colours:
-  - Light: bg-page #fafafa, bg-card #ffffff, bg-hover #f5f5f5, bg-pressed #e0e0e0, bg-selected #ebebeb, fg1 #242424, fg2 #424242, fg3 #616161, stroke #e0e0e0, stroke-control #d1d1d1, brand-fg #0f6cbd, danger #c50f1f.
-  - Dark: bg-page #1f1f1f, bg-card #292929, bg-hover #3d3d3d, bg-pressed #1f1f1f, bg-selected #383838, fg1 #ffffff, fg2 #d6d6d6, fg3 #adadad, stroke #3d3d3d, stroke-control #666666, brand-fg #479ef5, danger #dc626d.
+  - Light: bg-page #fafafa, bg-card #ffffff, bg-hover #f5f5f5, bg-pressed #e0e0e0, bg-selected #ebebeb, fg1 #242424, fg2 #424242, fg3 #616161, stroke #e0e0e0, stroke-control #d1d1d1, brand-fg #424242, danger #c50f1f.
+  - Dark: bg-page #1f1f1f, bg-card #292929, bg-hover #3d3d3d, bg-pressed #1f1f1f, bg-selected #383838, fg1 #ffffff, fg2 #d6d6d6, fg3 #adadad, stroke #3d3d3d, stroke-control #666666, brand-fg #d6d6d6, danger #dc626d.
+  - brand-fg is the accent: grey or near white, except on the two usage pages, which take their product's colour for bars and the headline (Jason, 2026-12-21): Claude usage light #b4532f, dark #d97757; Codex usage light #0b7a5e, dark #10a37f.
   - Add success or warn only when the page uses it (usage: warn).
 - Body: Segoe UI Variable Text 14/20, padding 6px 8px 8px, a column with gap 6px. Caption (`.label`): 12/16 in fg3. Headline number: Segoe UI Variable Display 600 24/32. Chart tick labels: 11px.
 

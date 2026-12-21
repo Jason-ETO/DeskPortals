@@ -204,3 +204,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-19: Frame Settings restructured into cards; multi-frame editing added.
 - 2026-12-21: example HTML frame page for Codex usage (`examples/codex-usage.hta`).
 - 2026-12-21: a slow drag no longer sticks to a snapped edge; dragging the bottom edge of a bottom-docked frame no longer moves its top.
+- 2026-12-21: the Claude and Codex usage pages use their own colours; every other HTML page's accent is grey or white. The Codex helper reads the saved CODEX_HOME when the app's environment is older.

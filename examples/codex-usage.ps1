@@ -5,6 +5,9 @@
 # $env:CODEX_HOME, else ~\.codex). Codex's own daily counts (account/usage/read) lag behind, so they are not used.
 param([Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = 'Stop'
+# DeskPortals keeps the environment it was started with: without this, a CODEX_HOME set afterwards is missing and Codex
+# looks in ~\.codex, where it is not signed in
+if (-not $env:CODEX_HOME) { $env:CODEX_HOME = [Environment]::GetEnvironmentVariable('CODEX_HOME', 'User') }
 $limits = $null; $problem = $null; $server = $null
 try {
     $codex = (Get-Command codex.cmd, codex.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
