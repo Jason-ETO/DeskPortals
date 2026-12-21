@@ -146,21 +146,22 @@
     $("five").dataset.at = five ? five.fiveHourResetsAt : "";
     $("five").dataset.pct = five ? five.fiveHourPercent : "";
 
-    // seven slots, one per day of the week (days with no use stay empty)
+    // the last seven days, ending today (days with no use stay empty)
     const byDate = {};
     d.days.forEach(x => { byDate[x.date] = x; });
-    const todayKey = new Date().toLocaleDateString("en-CA");
-    const slots = [0, 1, 2, 3, 4, 5, 6].map(i => {
-      const sec = d.weekStart + 7200 + i * 86400, key = new Date(sec * 1000).toLocaleDateString("en-CA");
-      return Object.assign({ date: key, tokens: 0, messages: 0, label: dateText(sec) }, byDate[key] || {});
+    const slots = [6, 5, 4, 3, 2, 1, 0].map(back => {
+      const day = new Date();
+      day.setDate(day.getDate() - back);
+      const key = day.toLocaleDateString("en-CA");
+      return Object.assign({ date: key, tokens: 0, messages: 0, label: dateText(day / 1000), today: !back }, byDate[key] || {});
     });
     const peak = Math.max(1, ...slots.map(x => x.tokens));
     // the top of the axis is the tallest day, with a line at half of it
     const top = peak, steps = [top / 2, top];
     $("area").innerHTML = steps.map(v => `<div class="grid" style="bottom:${v / top * 100}%"><span class="grid-label">${tokens(v)}</span></div>`).join("") + '<div class="axis"></div>' +
       `<div class="days">${slots.map(x => `<div class="day" data-tip="${esc(x.label + ": " + tokens(x.tokens) + " tokens, " + x.messages + " replies")}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
-    $("xl").innerHTML = slots.map(x => `<span class="${x.date === todayKey ? "today" : ""}">${x.label}</span>`).join("");
-    $("total").textContent = tokens(work) + " tokens this week";
+    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}">${x.label}</span>`).join("");
+    $("total").textContent = tokens(work) + " tokens in 7 days";
     $("total").dataset.btip = `Claude Code on this PC: ${t.messages} replies. Input, cache writes and output tokens; ${tokens(t.read)} cache reads not counted. Chats on claude.ai, other devices and cloud sessions are not counted.`;
     $("date").className = "label" + (problem ? " down" : "");
     $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : "Updated " + (dateText(d.generatedAt) === dateText(Date.now() / 1000) ? "" : dateText(d.generatedAt) + " ") + clock(d.generatedAt);

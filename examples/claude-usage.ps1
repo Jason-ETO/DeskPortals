@@ -1,4 +1,4 @@
-# Helper for claude-usage.hta: adds up this week's Claude Code token use from the local transcripts and writes a small
+# Helper for claude-usage.hta: adds up the last 7 days' Claude Code token use from the local transcripts and writes a small
 # JSON file for the page to read. A page cannot list folders or read big files itself, so the page starts this script.
 #   powershell -NoProfile -File claude-usage.ps1 -Out <file.json>
 # Runs "claude -p /usage" first (refreshes the saved plan limits), then reads <Claude config folder>\.claude.json and
@@ -80,7 +80,7 @@ if ($live -and $resetAt) {
 }
 $weekStart = if ($resetAt) { $resetAt.AddDays(-7) } else { $now.AddDays(-7) }
 
-# 2. Tokens in the transcripts since the week began. A reply is written more than once while it streams, so keep one entry
+# 2. Tokens in the transcripts of the last 7 days, today included (not the limit's week, which starts at its reset). A reply is written more than once while it streams, so keep one entry
 #    per message id (the one with the most output).
 $rx = @{
     id = [regex]'"message":\{"model":"([^"]*)","id":"([^"]+)"'
@@ -90,18 +90,19 @@ $rx = @{
     read = [regex]'"cache_read_input_tokens":(\d+)'
     output = [regex]'"output_tokens":(\d+)'
 }
+$since = [DateTimeOffset][DateTime]::Today.AddDays(-6)
 $messages = @{}
 $files = 0
 $root = Join-Path $cfg 'projects'
 if (Test-Path -LiteralPath $root) {
-    foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -Filter *.jsonl -File | Where-Object { $_.LastWriteTimeUtc -ge $weekStart.UtcDateTime }) {
+    foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -Filter *.jsonl -File | Where-Object { $_.LastWriteTimeUtc -ge $since.UtcDateTime }) {
         $files++
         foreach ($line in [IO.File]::ReadLines($file.FullName)) {
             if (-not $line.Contains('"type":"assistant"') -or -not $line.Contains('"usage":{')) { continue }
             $m = $rx.id.Match($line); $t = $rx.time.Match($line)
             if (-not $m.Success -or -not $t.Success -or $m.Groups[1].Value -eq '<synthetic>') { continue }
             $time = [DateTimeOffset]::Parse($t.Groups[1].Value)
-            if ($time -lt $weekStart) { continue }
+            if ($time -lt $since) { continue }
             $tail = $line.Substring($line.IndexOf('"usage":{'))
             if ($tail.Length -gt 700) { $tail = $tail.Substring(0, 700) }
             $entry = @{
