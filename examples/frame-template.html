@@ -77,6 +77,22 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let problem = "", updated = 0;
 
+  /* .hta pages only (rename the copy to .hta): run a helper script, then read its JSON file. Pattern from claude-usage.hta.
+  const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
+  const script = dir + "\\my-frame.ps1", out = dir.replace(/\\[^\\]*$/, "") + "\\.local\\my-frame.json"; // output in .local, never examples/
+  function readOut() {
+    try {
+      const fso = new ActiveXObject("Scripting.FileSystemObject");
+      if (!fso.FileExists(out)) return null;
+      const file = fso.OpenTextFile(out, 1), text = file.ReadAll();
+      file.Close();
+      return JSON.parse(text);
+    } catch (e) { return null; }
+  }
+  // In load(): if (typeof ActiveXObject === "undefined") throw new Error("this page needs the .hta bridge");
+  // new ActiveXObject("WScript.Shell").Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '" -Out "' + out + '"', 0, false);
+  // then poll readOut() once a second until generatedAt is newer than the start; give up after 60 tries (problem = "...").
+  */
   function load() {
     // Fetch your data here (an .hta page can read files and make requests; see docs/DECISIONS.md), then call draw().
     updated = Date.now();

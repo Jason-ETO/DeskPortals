@@ -1,6 +1,6 @@
 # HTML frame style (Fluent 2)
 
-Rules Jason settled on 2026-12-19 for every HTML frame page. New pages start from `examples/frame-template.html`.
+Rules Jason settled on 2026-12-19 for every HTML frame page. Every new page must be copied from `examples/frame-template.html` (Claude and Codex alike), not written from scratch. The template holds the tokens, header with headline, range switch and refresh button, the `#btip` tooltip card, the fit-without-scrolling media queries and the `.hta` helper pattern.
 The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and `examples/calendar-today.hta`.
 
 ## Colours and type
@@ -40,3 +40,4 @@ The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and
 
 - A secret goes in a git-ignored `examples/*.secret.*` file; helper output goes in `.local/`, never in `examples/` (a change there reloads the frame).
 - `.hta` pages get the ActiveX bridge (`docs/DECISIONS.md`, HTML frames).
+- Data from a helper: the page starts a hidden PowerShell script with `WScript.Shell.Run`, which writes JSON to `.local/`. The page then reads it with `Scripting.FileSystemObject`, polling once a second until `generatedAt` is newer than the start (give up after 60 tries). The commented block in the template shows the code.

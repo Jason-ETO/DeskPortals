@@ -19,6 +19,7 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - Execute tasks without asking for confirmation; keep going until a decision belongs to Jason.
 - Present every decision to Jason in the question widget (AskUserQuestion: up to 4 independent questions per call, recommended option first), not as plain text.
 - Small issues with no decision involved: fix them directly.
+- Every new HTML frame page must be copied from `examples/frame-template.html` and follow `docs/HTML-FRAMES-STYLE.md`. This holds for Claude and Codex alike.
 - After each step, analyse briefly what could be improved: at most a few lines in the summary, and no extra PRs for anything that needs Jason's decision.
 - Once Jason has decided, continue executing right away; do not wait for a further go-ahead.
 - Report as a short chat summary (5-10 lines). HTML pages only when Jason asks for one.
