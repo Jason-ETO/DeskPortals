@@ -50,6 +50,15 @@
   .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
   /* Tooltip: mark any element with data-btip */
   #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
+  /* Small frames: keep only whole rows (40px without the secondary line). */
+  @media (max-width: 249px) { .quote .label { display: none; } }
+  @media (max-width: 189px) { .segmented { display: none; } }
+  @media (max-width: 299px), (max-height: 140px) { .what span { display: none; } }
+  @media (max-height: 132px) { .row + .row { display: none; } }
+  @media (max-height: 91px) { main { display: none; } }
+  @media (max-width: 339px), (max-height: 223px) {
+    #btip { max-width: min(300px, 100vw - 8px); overflow-wrap: anywhere; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  }
 </style>
 </head>
 <body>
@@ -87,9 +96,9 @@
     const t = e.target.closest && e.target.closest("[data-btip]"), tip = $("btip");
     if (!t) { tip.style.display = "none"; return; }
     tip.textContent = t.dataset.btip;
-    tip.style.display = "block";
+    tip.style.display = "-webkit-box";
     const r = t.getBoundingClientRect(), above = r.top - tip.offsetHeight - 6;
-    tip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    tip.style.top = Math.min(above >= 2 ? above : r.bottom + 6, innerHeight - tip.offsetHeight - 2) + "px";
     tip.style.left = Math.max(4, Math.min(innerWidth - tip.offsetWidth - 4, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px";
   });
   document.addEventListener("pointerleave", () => { $("btip").style.display = "none"; });

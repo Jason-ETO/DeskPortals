@@ -65,6 +65,18 @@
   #refresh:active { background: var(--bg-pressed); }
   #refresh:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
+  /* Small frames: drop the chart controls, then stack the change below the rate. */
+  @media (max-width: 339px), (max-height: 129px) { .segmented { display: none; } }
+  @media (max-width: 239px), (max-height: 129px) { #swap, .convert { display: none; } }
+  @media (max-width: 209px) { .quote .label:not(#change) { display: none; } }
+  @media (max-width: 179px) {
+    header { align-items: flex-start; }
+    .quote { flex-direction: column; gap: 0; }
+  }
+  @media (max-height: 129px), (max-width: 179px) { main { display: none; } }
+  @media (max-width: 339px), (max-height: 223px) {
+    #btip { max-width: min(300px, 100vw - 8px); overflow-wrap: anywhere; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  }
 </style>
 </head>
 <body>
@@ -120,6 +132,7 @@
     $("change").className = "label " + (diff >= 0 ? "up" : "down");
 
     const width = $("plot").clientWidth, height = $("plot").clientHeight;
+    if (!width || !height) return;
     const left = 2, right = width - 2, top = 10, bottom = height - 16;
     // fit the y range to the data (at least 0.001 tall, so it holds a tick)
     const highest = Math.max(...values), lowest = Math.min(...values);
@@ -222,9 +235,9 @@
     const t = e.target.closest && e.target.closest("[data-btip]");
     if (!t) { btip.style.display = "none"; return; }
     btip.textContent = t.dataset.btip;
-    btip.style.display = "block";
+    btip.style.display = "-webkit-box";
     const r = t.getBoundingClientRect(), above = r.top - btip.offsetHeight - 6;
-    btip.style.top = (above >= 2 ? above : r.bottom + 6) + "px";
+    btip.style.top = Math.min(above >= 2 ? above : r.bottom + 6, innerHeight - btip.offsetHeight - 2) + "px";
     btip.style.left = Math.max(4, Math.min(innerWidth - btip.offsetWidth - 4, r.left + r.width / 2 - btip.offsetWidth / 2)) + "px";
   });
   document.addEventListener("pointerleave", () => { btip.style.display = "none"; });
