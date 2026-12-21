@@ -35,6 +35,9 @@
   button:hover { background: var(--bg-hover); color: var(--fg1); }
   button:active { background: var(--bg-pressed); }
   button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  .segmented { display: flex; gap: 2px; }
+  .segmented button { font: 12px/16px "Segoe UI", system-ui, sans-serif; min-width: 40px; height: 24px; padding: 0 8px; }
+  .segmented button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
   #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
   #refresh.bad { color: var(--danger); }
   main { flex: 1; min-height: 60px; position: relative; margin-top: -6px; }
@@ -55,6 +58,10 @@
 <body>
   <header>
     <div class="quote"><span id="sky"></span><span id="headline">--</span><span id="rain" class="label" data-btip="Chance of rain today"></span></div>
+    <div class="segmented" role="group" aria-label="Chart range">
+      <button type="button" data-range="24h">24h</button>
+      <button type="button" data-range="7D">7D</button>
+    </div>
     <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
   <main><div id="strip" style="position: relative; height: 100%"></div><div id="tip"></div></main>
@@ -62,9 +69,9 @@
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const URL_ = "https://api.open-meteo.com/v1/forecast?latitude=-37.8136&longitude=144.9631&timezone=Australia%2FMelbourne&timeformat=unixtime&forecast_days=2" +
+  const URL_ = "https://api.open-meteo.com/v1/forecast?latitude=-37.8136&longitude=144.9631&timezone=Australia%2FMelbourne&timeformat=unixtime&forecast_days=7" +
     "&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day" +
-    "&daily=precipitation_probability_max";
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code";
   const clock = sec => new Date(sec * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dateText = sec => new Date(sec * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const deg = v => Math.round(v) + "\u00B0";
@@ -106,41 +113,62 @@
   // Line colour follows the temperature itself, cool to warm: [degrees, colour]
   const HEAT = [[5, "#3b82f6"], [13, "#14b8a6"], [19, "#84cc16"], [25, "#f59e0b"], [31, "#f97316"], [37, "#ef4444"]];
 
-  // Temperature over the next 24 hours
+  let weekly = false;
+  try { weekly = localStorage.getItem("weather-range") === "7D"; } catch {}
+  const ranges = document.querySelectorAll("[data-range]");
+  const markRange = () => ranges.forEach(b => b.setAttribute("aria-pressed", b.dataset.range === (weekly ? "7D" : "24h")));
+  ranges.forEach(button => button.addEventListener("click", () => {
+    weekly = button.dataset.range === "7D";
+    try { localStorage.setItem("weather-range", button.dataset.range); } catch {}
+    markRange();
+    draw();
+  }));
+  markRange();
+
   let scale = null;
   const line = (cls, x1, y1, x2, y2) => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   const text = (x, y, anchor, value, cls) => `<text class="${cls || ""}" x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
 
   function drawChart() {
-    const h = data.hourly, first = h.time.findIndex(t => t * 1000 > Date.now());
+    const d = data.daily, h = data.hourly, first = weekly ? 0 : h.time.findIndex(t => t * 1000 > Date.now());
     const width = $("strip").clientWidth, height = $("strip").clientHeight;
     scale = null;
     $("tip").style.display = "none";
     if (first < 0 || width < 60 || height < 40) { $("strip").innerHTML = ""; return; }
-    const times = h.time.slice(first, first + 24), temps = h.temperature_2m.slice(first, first + times.length);
-    const low = Math.min(...temps), high = Math.max(...temps);
-    const midnight = times.findIndex(t => new Date(t * 1000).getHours() === 0);
+    // Anchor Melbourne midnight near midday before formatting in the PC's time zone.
+    const times = weekly ? d.time.map(t => t + 12 * 3600) : h.time.slice(first, first + 24);
+    const temps = weekly ? d.temperature_2m_max : h.temperature_2m.slice(first, first + times.length);
+    const lows = weekly ? d.temperature_2m_min : temps;
+    const low = Math.min(...lows), high = Math.max(...temps);
+    const midnight = weekly ? -1 : times.findIndex(t => new Date(t * 1000).getHours() === 0);
     // Keep the date above the peak and tick labels.
-    const left = 2, right = width - 2, top = midnight > 0 ? 34 : 18, bottom = height - 16;
+    const left = weekly ? 28 : 2, right = width - 2, top = midnight > 0 ? 34 : 18, bottom = height - 16;
     // room under the lowest point for its value
     const min = low - Math.max(1, (high - low) * 0.2), max = Math.max(high, min + 1);
-    const x = i => left + i / (times.length - 1 || 1) * (right - left);
+    const step = (right - left) / (weekly ? times.length : times.length - 1 || 1);
+    const x = i => left + (weekly ? i + 0.5 : i) * step;
     const y = v => bottom - (v - min) / (max - min) * (bottom - top);
-    scale = { x, y, left, right, top, bottom, width, times, temps };
+    scale = { x, y, step, lows, left, right, top, bottom, width, times, temps };
 
     const from = HEAT[0][0], span = HEAT[HEAT.length - 1][0] - from;
     const stops = HEAT.map(([v, colour]) => `<stop offset="${(v - from) / span}" stop-color="${colour}"/>`).join("");
-    const points = temps.map((v, i) => x(i) + "," + y(v)).join(" ");
+    const points = values => values.map((v, i) => x(i) + "," + y(v));
+    const upper = points(temps).join(" "), lower = weekly ? points(lows) : [];
     let svg = `<defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(from)}" y2="${y(from + span)}">${stops}</linearGradient></defs>`;
     let labels = "";
     // y ticks on round degrees, about one per 30 px
     const unit = [1, 2, 5, 10, 20].find(u => (max - min) / u <= Math.max(2, (bottom - top) / 30)) || 20;
     for (let v = Math.ceil(min / unit) * unit; v <= max; v += unit) {
       svg += line("grid", left, y(v), right, y(v));
-      labels += text(left + 3, y(v) - 3, "start", v + "\u00B0");
+      labels += text(weekly ? left - 4 : left + 3, y(v) - 3, weekly ? "end" : "start", v + "\u00B0");
     }
     times.forEach((t, i) => {
-      if (i % 6 === 0) svg += line("axis", x(i), bottom, x(i), bottom + 3) + text(x(i), bottom + 13, i ? "middle" : "start", clock(t));
+      if (weekly) {
+        if (i) svg += line("cross", x(i - 0.5), top, x(i - 0.5), bottom);
+        const date = dateText(t);
+        const label = step >= 50 || !i || date.startsWith("1 ") ? date : date.split(" ")[0];
+        svg += line("axis", x(i), bottom, x(i), bottom + 3) + text(x(i), bottom + 13, "middle", label);
+      } else if (i % 6 === 0) svg += line("axis", x(i), bottom, x(i), bottom + 3) + text(x(i), bottom + 13, i ? "middle" : "start", clock(t));
     });
     if (midnight > 0) {
       const px = x(midnight);
@@ -148,30 +176,38 @@
         text(Math.max(left + 26, Math.min(right - 26, px)), 12, "middle", dateText(times[midnight]));
     }
     svg += line("axis", left, top, left, bottom) + line("axis", left, bottom, right, bottom);
-    svg += `<polygon points="${left},${bottom} ${points} ${x(times.length - 1)},${bottom}" fill="url(#heat)" fill-opacity=".15"/>` +
-      `<polyline points="${points}" fill="none" stroke="url(#heat)" stroke-width="2" stroke-linejoin="round"/>` + labels;
+    const area = weekly ? upper + " " + lower.slice().reverse().join(" ") : `${left},${bottom} ${upper} ${x(times.length - 1)},${bottom}`;
+    const curve = path => `<polyline points="${path}" fill="none" stroke="url(#heat)" stroke-width="2" stroke-linejoin="round"/>`;
+    svg += `<polygon points="${area}" fill="url(#heat)" fill-opacity=".15"/>` + curve(upper) + (weekly ? curve(lower.join(" ")) : "") + labels;
     // the highest and lowest points carry their value
-    [[temps.indexOf(high), -7], [temps.indexOf(low), 14]].forEach(([i, dy]) => {
-      svg += `<circle cx="${x(i)}" cy="${y(temps[i])}" r="3" fill="url(#heat)"/>` +
-        text(Math.max(left + 38, Math.min(right - 10, x(i))), y(temps[i]) + dy, "middle", deg(temps[i]), "peak");
+    [[temps.indexOf(high), high, -7], [lows.indexOf(low), low, 14]].forEach(([i, value, dy]) => {
+      const px = weekly ? x(i) : Math.max(left + 38, Math.min(right - 10, x(i)));
+      svg += `<circle cx="${x(i)}" cy="${y(value)}" r="3" fill="url(#heat)"/>` +
+        text(px, y(value) + dy, "middle", deg(value), "peak");
     });
-    $("strip").innerHTML = `<svg id="chart" role="img" aria-label="Temperature over the next 24 hours">${svg}<g id="hover"></g></svg>`;
+    $("strip").innerHTML = `<svg id="chart" role="img" aria-label="Temperature over the next ${weekly ? "7 days" : "24 hours"}">${svg}<g id="hover"></g></svg>`;
   }
 
-  // Cross lines snap to the hour nearest the pointer; the tooltip follows.
+  // Cross lines snap to the hour or day nearest the pointer; the tooltip follows.
   function hover(event) {
     if (!scale) return;
-    const { x, y, left, right, top, bottom, width, times, temps } = scale;
+    const { x, y, step, lows, left, right, top, bottom, width, times, temps } = scale;
     const at = event.clientX - $("strip").getBoundingClientRect().left;
-    const i = Math.max(0, Math.min(times.length - 1, Math.round((at - left) / (right - left) * (times.length - 1))));
+    const i = Math.max(0, Math.min(times.length - 1, Math.round((at - x(0)) / step)));
     const px = x(i), py = y(temps[i]);
     $("hover").innerHTML = line("cross", px, top, px, bottom) + line("cross", left, py, right, py) +
       `<circle class="dot" cx="${px}" cy="${py}" r="5" fill="url(#heat)"/>`;
     const tip = $("tip");
-    tip.textContent = dateText(times[i]) + " " + clock(times[i]) + ": " + deg(temps[i]);
+    if (weekly) {
+      const d = data.daily, ly = y(lows[i]);
+      $("hover").innerHTML += line("cross", left, ly, right, ly) +
+        `<circle class="dot" cx="${px}" cy="${ly}" r="5" fill="url(#heat)"/>`;
+      tip.innerHTML = esc(dateText(times[i]) + " " + sky(d.weather_code[i], 1).text) +
+        "<br>High " + deg(temps[i]) + "  Low " + deg(lows[i]) + "<br>Rain " + esc(d.precipitation_probability_max[i]) + "%";
+    } else tip.textContent = dateText(times[i]) + " " + clock(times[i]) + ": " + deg(temps[i]);
     tip.style.display = "block";
     tip.style.left = (px + 8 + tip.offsetWidth > width ? px - 8 - tip.offsetWidth : px + 8) + "px";
-    tip.style.top = (py - 28 < 0 ? py + 8 : py - 28) + "px";
+    tip.style.top = (weekly ? Math.max(0, Math.min(bottom - tip.offsetHeight, py - 28)) : py - 28 < 0 ? py + 8 : py - 28) + "px";
   }
   $("strip").addEventListener("pointermove", hover);
   $("strip").addEventListener("pointerleave", () => {
