@@ -119,7 +119,9 @@
     if (first < 0 || width < 60 || height < 40) { $("strip").innerHTML = ""; return; }
     const times = h.time.slice(first, first + 24), temps = h.temperature_2m.slice(first, first + times.length);
     const low = Math.min(...temps), high = Math.max(...temps);
-    const left = 2, right = width - 2, top = 18, bottom = height - 16;
+    const midnight = times.findIndex(t => new Date(t * 1000).getHours() === 0);
+    // Keep the date above the peak and tick labels.
+    const left = 2, right = width - 2, top = midnight > 0 ? 34 : 18, bottom = height - 16;
     // room under the lowest point for its value
     const min = low - Math.max(1, (high - low) * 0.2), max = Math.max(high, min + 1);
     const x = i => left + i / (times.length - 1 || 1) * (right - left);
@@ -140,6 +142,11 @@
     times.forEach((t, i) => {
       if (i % 6 === 0) svg += line("axis", x(i), bottom, x(i), bottom + 3) + text(x(i), bottom + 13, i ? "middle" : "start", clock(t));
     });
+    if (midnight > 0) {
+      const px = x(midnight);
+      svg += line("cross", px, 16, px, bottom) +
+        text(Math.max(left + 26, Math.min(right - 26, px)), 12, "middle", dateText(times[midnight]));
+    }
     svg += line("axis", left, top, left, bottom) + line("axis", left, bottom, right, bottom);
     svg += `<polygon points="${left},${bottom} ${points} ${x(times.length - 1)},${bottom}" fill="url(#heat)" fill-opacity=".15"/>` +
       `<polyline points="${points}" fill="none" stroke="url(#heat)" stroke-width="2" stroke-linejoin="round"/>` + labels;
