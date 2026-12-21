@@ -31,6 +31,8 @@
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .row + .row { border-top: 1px solid var(--stroke); }
   .barrow { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  #noEvents { flex: 1; min-width: 0; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #noEvents:empty { display: none; }
   .segmented { display: flex; gap: 2px; }
   .segmented button { min-width: 40px; height: 24px; padding: 0 8px; font: 12px/16px "Segoe UI", system-ui, sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   .segmented button:hover { background: var(--bg-hover); color: var(--fg1); }
@@ -91,7 +93,7 @@
 </style>
 </head>
 <body>
-  <div class="barrow"><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
+  <div class="barrow"><span id="noEvents"></span><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
   <div class="track" id="track"></div>
   <div class="days label" id="days"></div>
   <main id="list"></main>
@@ -377,6 +379,7 @@
   function draw() {
     const now = Date.now(), today = melDay(now), dayStart = melMidnight(today), dayEnd = melMidnight(today + 1);
     const list = $("list");
+    $("noEvents").textContent = "";
     if (problem === "no-secret") {
       $("date").textContent = "Set up";
       $("track").innerHTML = ""; $("days").innerHTML = "";
@@ -389,8 +392,9 @@
     const next = occ.find(e => !e.allDay && e.start > now);
     const later = occ.filter(e => !e.allDay && e.start >= dayEnd);
     const shown = allDay.concat(rest, later);
+    if (updated && !shown.length) $("noEvents").textContent = "No events in the next " + LOOK_AHEAD_DAYS + " days.";
     list.innerHTML = shown.map((e, i) => row(e, e === next ? "next-row" : "", i)).join("") ||
-      `<div class="empty">${updated ? "No events in the next " + LOOK_AHEAD_DAYS + " days." : "No events loaded."}</div>`;
+      (updated ? "" : `<div class="empty">No events loaded.</div>`);
     drawWeek(shown, today, now);
     fit();
     $("date").className = "label" + (problem ? " down" : "");
