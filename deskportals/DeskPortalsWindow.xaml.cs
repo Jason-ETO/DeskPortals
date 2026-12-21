@@ -94,6 +94,7 @@ namespace DeskPortals
         private bool _grabbedOnLeft;
         private int _snapDistance = 8;
         private bool _inSizeMove = false; // between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE: a move or resize by hand
+        private System.Drawing.Point _grab; // where a move by hand holds the frame: cursor minus its top-left corner
         int _oriPosX, _oriPosY;
         private bool _isBlack = true;
         private bool _checkForChages = false;
@@ -321,6 +322,10 @@ namespace DeskPortals
                 _isLeftButtonDown = true;
                 _bringForwardForMove = true;
                 _grabbedOnLeft = Mouse.GetPosition(this).X < this.Width / 2;
+                // taken here: WM_ENTERSIZEMOVE comes only after the mouse has already moved
+                Interop.GetWindowRect(hWnd, out Interop.RECT start);
+                var cursor = System.Windows.Forms.Cursor.Position;
+                _grab = new System.Drawing.Point(cursor.X - start.Left, cursor.Y - start.Top);
             }
             if (msg == 0x0231) // WM_ENTERSIZEMOVE
             {
@@ -335,6 +340,8 @@ namespace DeskPortals
             if (msg == 0x0232) // WM_EXITSIZEMOVE: a move or resize by the user ended
             {
                 _inSizeMove = false;
+                _isLeftButtonDown = false; // the move or resize loop swallows the button-up message
+                UpdateEdgeState();      // a resize by hand can dock the frame to the bottom or take it off
                 SyncSizeFromWindow();   // before AssignFromPosition, which records the location profile
                 MainWindow._controller.Monitors.AssignFromPosition(this);
                 if (WonRight != null) MainWindow._controller.Monitors.AssignFromPosition(WonRight);
@@ -403,7 +410,11 @@ namespace DeskPortals
                 }
             }
 
-            if (msg == 0x0005 && _isOnBottom) // WM_SIZE
+            if (msg == 0x0005 && _inSizeMove) // WM_SIZE: a resize by hand keeps the top edge, also when docked
+            {
+                _previousHeight = (lParam.ToInt32() >> 16) & 0xFFFF;
+            }
+            if (msg == 0x0005 && _isOnBottom && !_inSizeMove) // WM_SIZE
             {
                 double newHeight = (lParam.ToInt32() >> 16) & 0xFFFF;
                 if (_previousHeight != -1 && _previousHeight != newHeight)
@@ -522,6 +533,14 @@ namespace DeskPortals
             }
 
             var frame = new Core.Monitors.Edges(rect.Left - origin.X, rect.Top - origin.Y, rect.Right - origin.X, rect.Bottom - origin.Y);
+            if (sizingEdge == 0)
+            {
+                // Windows moves the last rect by the mouse's step, so a snapped one would hold a slowly dragged frame
+                // on the edge for good: snap the place the cursor asks for instead.
+                var cursor = System.Windows.Forms.Cursor.Position;
+                int left = cursor.X - _grab.X, top = cursor.Y - _grab.Y;
+                frame = new Core.Monitors.Edges(left, top, left + frame.Right - frame.Left, top + frame.Bottom - frame.Top);
+            }
             var snapped = sizingEdge == 0
                 ? Core.Monitors.Snapping.Move(frame, targets, _snapDistance)
                 : Core.Monitors.Snapping.Resize(frame,
@@ -1201,6 +1220,7 @@ namespace DeskPortals
                 {
                     _dragMovingWinddow = true;
                     this.DragMove();
+                    _dragMovingWinddow = false; // DragMove returns at the button-up, which never reaches the window
                 }
                 return;
             }
