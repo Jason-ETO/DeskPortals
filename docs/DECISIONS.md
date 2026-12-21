@@ -207,3 +207,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-21: the Claude and Codex usage pages use their own colours; every other HTML page's accent is grey or white. The Codex helper reads the saved CODEX_HOME when the app's environment is older.
 - 2026-12-21: both usage charts mark the weekly reset day with a dashed line before its bar; the calendar page looks 7 days ahead, as its week bar shows.
 - 2026-12-21: example HTML frame page for Melbourne weather (`examples/weather.html`): Open-Meteo, no key; icons instead of words: now, today's rain chance (rain icon), and a 24-hour temperature line coloured cool to warm; no wind.
+- 2026-12-21: the usage pages fit small frames: narrow ones shorten the texts, short ones drop the chart, then the meter.
