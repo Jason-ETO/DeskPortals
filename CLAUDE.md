@@ -23,7 +23,7 @@ Do not commit to `master` directly; changes reach it by pull request. `DPI-scali
 - Once Jason has decided, continue executing right away; do not wait for a further go-ahead.
 - Report as a short chat summary (5-10 lines). HTML pages only when Jason asks for one.
 - Push the branch and stop: the workflow opens the pull request, merges it when the checks pass, and releases and installs it (`docs/DECISIONS.md`, Build). Push only finished work to `feature/`, `fix/`, `ci/` and `docs/` branches; use `wip/` otherwise.
-- GitHub deletes the remote head branch after a merge (repository setting `Automatically delete head branches`).
+- The workflow deletes the remote head branch after a merge.
   Local copies remain. After the merge, run `git fetch --prune`, then `git branch -d <branch>` (never `-D`).
 
 ## Token budget (Jason's decisions, 2026-11-05)
