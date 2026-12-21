@@ -59,7 +59,10 @@ function Stop-Running {
     $p = Get-Running
     if ($p) {
         Write-Host 'Stopping deskportals...'
-        $p | Stop-Process -Force
+        # Ask it to quit, so it removes its tray icon; kill what is left (an older build does not know "quit").
+        try { & $cli quit 2>$null | Out-Null } catch { }
+        if ($LASTEXITCODE -eq 0) { $p | ForEach-Object { $_.WaitForExit(10000) | Out-Null } }
+        $p | Where-Object { -not $_.HasExited } | Stop-Process -Force
         $p | ForEach-Object { $_.WaitForExit(10000) | Out-Null }
     }
 }

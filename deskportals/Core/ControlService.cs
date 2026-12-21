@@ -151,6 +151,14 @@ public class ControlService
     {
         if (!Commands.IsKnown(r.Command)) return ControlResponse.Failure($"Unknown command: {r.Command}");
         if (r.Command == Commands.State) return ControlResponse.Success(BuildState(running: true));
+        // Not behind the setting: any process of this user can end the app anyway, and only this way does the tray icon go.
+        if (r.Command == Commands.Quit)
+        {
+            var app = System.Windows.Application.Current;
+            // After the reply has been sent.
+            app.Dispatcher.BeginInvoke(() => app.Windows.OfType<MainWindow>().First().Quit(), System.Windows.Threading.DispatcherPriority.Background);
+            return ControlResponse.Success();
+        }
         if (!_controller.Config.Settings.AllowWriteCommands)
         {
             return ControlResponse.Failure("Write commands are off. Turn on \"Allow control commands\" in DeskPortals Settings.");

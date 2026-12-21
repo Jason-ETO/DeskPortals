@@ -24,9 +24,10 @@ public static class CliParser
           frame lock|unlock <frame>             Lock or unlock a frame
           frame minimize|restore <frame>        Minimize or restore a frame
           reload                                Reload all frames
+          quit                                  Close DeskPortals (removes its tray icon)
 
         <frame> is a frame id or a frame name. Commands other than "state"
-        need "Allow control commands" in deskportals Settings.
+        and "quit" need "Allow control commands" in deskportals Settings.
         --json prints JSON instead of text.
         """;
 
@@ -62,6 +63,8 @@ public static class CliParser
                 return Ok(new ControlRequest { Command = Commands.State }, json);
             case "reload" when a.Length == 1:
                 return Ok(new ControlRequest { Command = Commands.Reload }, json);
+            case "quit" when a.Length == 1:
+                return Ok(new ControlRequest { Command = Commands.Quit }, json);
             case "frame" when a.Length >= 3:
                 return ParseFrame(a, json, monitor);
             default:
