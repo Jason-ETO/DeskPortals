@@ -28,16 +28,25 @@
   button:hover { background: var(--bg-hover); color: var(--fg1); }
   button:active { background: var(--bg-pressed); }
   button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
-  #refresh { position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
+  header { display: flex; justify-content: flex-end; gap: 6px; }
+  .segmented { display: flex; gap: 2px; }
+  .segmented button { min-width: 40px; height: 24px; padding: 0 8px; }
+  button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
+  #track { position: relative; height: 14px; background: var(--bg-selected); border-radius: 4px; }
+  #scale { display: flex; text-align: center; }
+  #scale span { flex: 1; }
+  .mk { position: absolute; width: 6px; height: 100%; background: var(--fg3); border-radius: 3px; }
+  .mk.hl { background: var(--fg1); outline: 2px solid var(--stroke-control); z-index: 1; }
+  #refresh { width: 24px; height: 24px; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
   #refresh.bad { color: var(--danger); }
-  main { flex: 1; min-height: 0; padding-right: 28px; overflow: hidden; }
+  main { flex: 1; min-height: 0; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .row { cursor: pointer; }
   .row.expanded .when { display: none; }
   .row.expanded { align-items: flex-start; background: var(--bg-hover); }
   .expanded .desc { max-height: var(--available); white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; text-overflow: clip; color: var(--fg1); }
   .row + .row { border-top: 1px solid var(--stroke); }
-  .row:hover { background: var(--bg-hover); }
+  .row:hover, .row.hl { background: var(--bg-selected); }
   .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
   .when b { display: block; font-weight: 600; color: var(--fg1); }
   .what { flex: 1; min-width: 0; }
@@ -53,7 +62,11 @@
 </style>
 </head>
 <body>
-  <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
+  <header>
+    <div class="segmented" role="group" aria-label="时间范围"><button data-view="day">今天</button><button data-view="week">本周</button></div>
+    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
+  </header>
+  <div><div id="track"></div><div id="scale" class="label"></div></div>
   <main id="list"></main>
   <div id="btip"></div>
 <script>
@@ -84,6 +97,47 @@
     fit();
   });
 
+  let view = "day", lastMinute = -1;
+  function timeline() {
+    const now = Date.now(), start = new Date(now), week = view === "week";
+    lastMinute = Math.floor(now / 60000);
+    start.setHours(0, 0, 0, 0);
+    if (week) start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+    const boundary = i => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const end = boundary(week ? 7 : 1);
+    $("scale").innerHTML = Array.from({ length: week ? 7 : 8 }, (_, i) =>
+      `<span>${week ? when(boundary(i)) : String(i * 3).padStart(2, "0")}</span>`).join("");
+    document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+    const marks = [];
+    $("list").querySelectorAll(".row").forEach(row => {
+      if (row.style.display === "none") return;
+      const i = row.dataset.i, task = tasks[i];
+      const time = task.status === "进行中" ? now : Date.parse(task.finished);
+      if (time >= start && time < end) marks.push({ i, time });
+    });
+    // Keep adjacent completions individually reachable.
+    const width = $("track").clientWidth;
+    let next = 0;
+    $("track").innerHTML = marks.sort((a, b) => a.time - b.time).map(({ i, time }, j) => {
+      const x = Math.min(width - (marks.length - j) * 7, Math.max(next, width * (time - start) / (end - start) - 3));
+      next = x + 7;
+      return `<div class="mk" data-i="${i}" data-btip="${esc(tasks[i].id)} ${week ? when(time) + " " : ""}${clock(time)}" style="left:${x}px"></div>`;
+    }).join("");
+    document.querySelectorAll(".row.hl").forEach(row => row.classList.remove("hl"));
+    const hovered = document.querySelector(".row:hover, .mk:hover");
+    if (hovered) highlight(hovered, true);
+  }
+  function highlight(target, on) {
+    const item = target.closest(".row, .mk");
+    if (item) document.querySelectorAll(`.row[data-i="${item.dataset.i}"], .mk[data-i="${item.dataset.i}"]`).forEach(el => el.classList.toggle("hl", on));
+  }
+  document.addEventListener("pointerover", ev => highlight(ev.target, true));
+  document.addEventListener("pointerout", ev => highlight(ev.target, false));
+  document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+    view = b.dataset.view;
+    timeline();
+  }));
+
   function fit() {
     const list = $("list"), bounds = list.getBoundingClientRect();
     const rows = list.querySelectorAll(".row");
@@ -106,6 +160,7 @@
     rows.forEach(row => {
       if (row !== active && row.getBoundingClientRect().bottom > bounds.bottom) row.style.display = "none";
     });
+    timeline();
   }
   function stamp() {
     const at = data ? data.generatedAt : 0;
@@ -123,7 +178,7 @@
         tasks = data.tasks.slice().sort((a, b) => (Date.parse(b.started) || 0) - (Date.parse(a.started) || 0));
         $("list").innerHTML = tasks.map((task, i) => {
           const start = Date.parse(task.started), desc = task.description || "-";
-          return `<div class="row" data-key="${esc(task.id)}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
+          return `<div class="row" data-i="${i}" data-key="${esc(task.id)}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
             `<div class="what"><div class="top"><b>${esc(task.id)}</b><span class="label ${styles[task.status] || "queued"}">${esc(task.status)}</span>` +
             `<span class="label">${esc(task.executor || "-")}</span><span class="label el" data-i="${i}">${esc(elapsed(task))}</span></div>` +
             `<span class="desc">${esc(desc)}</span></div></div>`;
@@ -132,6 +187,7 @@
       }
       document.querySelectorAll(".el").forEach(node => { node.textContent = elapsed(tasks[+node.dataset.i]); });
     }
+    if (lastMinute !== Math.floor(Date.now() / 60000)) timeline();
     stamp();
     if (data && data.problem && !problem) $("refresh").dataset.btip = data.problem + "\nClick to refresh";
   }
