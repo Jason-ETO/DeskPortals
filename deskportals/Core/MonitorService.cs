@@ -153,8 +153,11 @@ public class MonitorService
         var rect = GetRect(window);
         var monitor = rect == null ? null : Placement.MonitorAt(rect, monitors);
         if (rect == null || monitor == null) return;
-        var (offsetX, offsetY) = Placement.ToOffset(rect.X, rect.Y, monitor);
         var instance = window.Instance;
+        // Same monitor and the stored offset already gives this position: keep it (no rounding drift).
+        var (offsetX, offsetY) = instance.MonitorAssignment?.Id == monitor.Id
+            ? Placement.ToOffset(rect.X, rect.Y, monitor, instance.OffsetX, instance.OffsetY)
+            : Placement.ToOffset(rect.X, rect.Y, monitor);
         instance.MonitorAssignment = MonitorRef.From(monitor);
         instance.OffsetX = offsetX;
         instance.OffsetY = offsetY;
@@ -164,8 +167,8 @@ public class MonitorService
     }
 
     /// <summary>
-    /// Lines up the frames after placing them: edges a few pixels from a work-area edge or another frame move onto it (Snapping.Align, same distance as snapping by hand). A frame that moves gets its new offset,
-    /// so the next placement keeps it. Parked, minimized and hidden frames stay put; the first two still count as lines.
+    /// Lines up the frames after placing them: edges a few pixels from a work-area edge or another frame move onto it (Snapping.Align, same distance as snapping by hand). The stored offset and size are not changed, so
+    /// a display change never rewrites the config. Parked, minimized and hidden frames stay put; the first two still count as lines.
     /// </summary>
     private void AlignFrames(List<MonitorInfo> monitors)
     {
@@ -185,9 +188,15 @@ public class MonitorService
             if (after == before) continue;
             // Size and position are DIPs: physical pixels divided by the window's DPI scale (see Place).
             double scale = Interop.GetDpiForWindow(new WindowInteropHelper(window).Handle) / 96.0;
+            // The aligned rectangle is only shown: the stored size and offset stay as they were. Writing it back
+            // turned a 1 px rounding gap at 125% into a stored change (offset 0 to 1, height 260 to 259) that a
+            // return to 100% kept.
+            var instance = window.Instance;
+            double storedWidth = instance.Width, storedHeight = instance.Height;
             window.ResizeTo((after.Right - after.Left) / scale, (after.Bottom - after.Top) / scale, recordPosition: false);
             window.MoveTo(after.Left / scale, after.Top / scale);
-            Assign(window, monitors);
+            instance.Width = storedWidth;
+            instance.Height = storedHeight;
         }
     }
 

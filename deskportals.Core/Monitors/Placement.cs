@@ -22,9 +22,31 @@ public static class Placement
         return ((int)Math.Round(x), (int)Math.Round(y));
     }
 
+    /// <summary>
+    /// A frame's size in physical pixels: its size in DIPs times the window's DPI scale, shown at most as large as
+    /// the work area. The stored size itself is not changed.
+    /// </summary>
+    public static (int Width, int Height) SizeToPhysical(double width, double height, double scale, int workAreaWidth, int workAreaHeight) =>
+        ((int)Math.Round(Math.Min(width * scale, workAreaWidth)), (int)Math.Round(Math.Min(height * scale, workAreaHeight)));
+
     /// <summary>Offset of a physical top-left from the monitor's work area, in the monitor's DIPs.</summary>
     public static (double X, double Y) ToOffset(int physicalX, int physicalY, MonitorInfo monitor) =>
         ((physicalX - monitor.WorkArea.X) / monitor.Scale, (physicalY - monitor.WorkArea.Y) / monitor.Scale);
+
+    /// <summary>
+    /// A DIP value for a physical pixel value. When the stored DIP value already maps to that pixel (rounded), the
+    /// stored value is returned unchanged: converting back would add rounding error (260 DIPs is 325 px at 125%,
+    /// but 261 DIPs is 326 px, which is 260.8 DIPs back), and repeated scale changes would add up.
+    /// </summary>
+    public static double KeepOrConvert(double stored, int physical, double scale) =>
+        Math.Round(stored * scale) == physical ? stored : physical / scale;
+
+    /// <summary>
+    /// Offset of a physical top-left from the monitor's work area. A stored offset on the same monitor that already
+    /// maps to this position is kept as it is (see <see cref="KeepOrConvert"/>).
+    /// </summary>
+    public static (double X, double Y) ToOffset(int physicalX, int physicalY, MonitorInfo monitor, double storedX, double storedY) =>
+        (KeepOrConvert(storedX, physicalX - monitor.WorkArea.X, monitor.Scale), KeepOrConvert(storedY, physicalY - monitor.WorkArea.Y, monitor.Scale));
 
     /// <summary>The monitor under the centre of a physical rectangle, or the nearest monitor when the centre is on none.</summary>
     public static MonitorInfo? MonitorAt(RectState frame, IReadOnlyList<MonitorInfo> monitors)

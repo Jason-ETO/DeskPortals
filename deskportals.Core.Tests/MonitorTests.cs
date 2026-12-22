@@ -110,10 +110,70 @@ public class PlacementTests
     }
 
     [Fact]
+    public void SizeToPhysical_ScalesDipsAt125Percent()
+    {
+        // The AIDC frame on the laptop alone at 125%: 460 DIPs wide is 575 px, not 460 px.
+        Assert.Equal((575, 500), Placement.SizeToPhysical(460, 400, 1.25, 1920, 1030));
+    }
+
+    [Fact]
+    public void SizeToPhysical_ShowsAtMostTheWorkArea()
+    {
+        Assert.Equal((575, 1030), Placement.SizeToPhysical(460, 1044, 1.25, 1920, 1030));
+    }
+
+    [Fact]
     public void ToOffset_IsInverseOfToPhysical()
     {
         var (x, y) = Placement.ToPhysical(100, 200, 300, 300, Scaled);
         Assert.Equal((100.0, 200.0), Placement.ToOffset(x, y, Scaled));
+    }
+
+    [Theory]
+    [InlineData(260)]
+    [InlineData(261)]
+    [InlineData(520)]
+    [InlineData(333.3)]
+    public void KeepOrConvert_SizeSurvivesScaleChangesUnchanged(double dips)
+    {
+        double stored = dips;
+        for (int i = 0; i < 10; i++)
+        {
+            stored = Placement.KeepOrConvert(stored, (int)Math.Round(stored * 1.25), 1.25);
+            stored = Placement.KeepOrConvert(stored, (int)Math.Round(stored * 1.0), 1.0);
+        }
+        Assert.Equal(dips, stored);
+    }
+
+    [Fact]
+    public void OffsetAndSize_SurviveAnyNumberOfScaleChangesWhenNothingMovesByHand()
+    {
+        double offsetY = 520, height = 260;
+        foreach (double scale in new[] { 1.25, 1.0, 1.25, 1.0, 1.25, 1.0 })
+        {
+            var monitor = Mon.Make("GSM", 1, 0, Mon.R(0, 0, 1920, 1080), dpi: (int)Math.Round(96 * scale));
+            int heightPx = Placement.SizeToPhysical(100, height, scale, 1920, 1080).Height;
+            var (x, y) = Placement.ToPhysical(0, offsetY, 100, heightPx, monitor);
+            (_, offsetY) = Placement.ToOffset(x, y, monitor, 0, offsetY);
+            height = Placement.KeepOrConvert(height, heightPx, scale);
+        }
+        Assert.Equal(520, offsetY);
+        Assert.Equal(260, height);
+    }
+
+    [Fact]
+    public void KeepOrConvert_UsesThePixelWhenItMovedByHand()
+    {
+        Assert.Equal(300 / 1.25, Placement.KeepOrConvert(260, 300, 1.25));
+    }
+
+    [Fact]
+    public void ToOffset_KeepsAStoredOffsetThatAlreadyMapsToThePosition()
+    {
+        var monitor = Mon.Make("GSM", 1, 0, Mon.R(0, 0, 1920, 1080), dpi: 120);
+        var (x, y) = Placement.ToPhysical(10.3, 0, 300, 300, monitor);
+        Assert.Equal((10.3, 0.0), Placement.ToOffset(x, y, monitor, 10.3, 0));
+        Assert.NotEqual(10.3, Placement.ToOffset(x, y, monitor).X);
     }
 
     [Fact]
