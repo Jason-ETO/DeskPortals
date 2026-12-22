@@ -3135,8 +3135,6 @@ namespace DeskPortals
             showFolder.Visibility = details ? Visibility.Hidden : Visibility.Visible;
             FileWrapPanel.ItemTemplate = (DataTemplate)FindResource(list ? "FileItemListTemplate" : "FileItemTemplate");
             FileWrapPanel.ItemsPanel = list ? (ItemsPanelTemplate)FindResource(Grouped ? "GroupedListItemsPanel" : "ListItemsPanel") : _iconsPanel;
-            // Grouped List items flow across, so they all take the widest one's width to form columns.
-            System.Windows.Controls.Grid.SetIsSharedSizeScope(FileWrapPanel, list && Grouped);
             // List fills columns top to bottom, so it scrolls sideways like Explorer's; grouped it scrolls down.
             bool sideways = list && !Grouped;
             scrollViewer.VerticalScrollBarVisibility = sideways ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
