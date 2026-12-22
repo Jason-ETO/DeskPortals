@@ -24,17 +24,18 @@
   html, body { height: 100%; }
   body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
   .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
-  header { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .quote { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: baseline; gap: 4px; }
-  #headline { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   button { font: 12px/16px "Segoe UI", system-ui, sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   button:hover { background: var(--bg-hover); color: var(--fg1); }
   button:active { background: var(--bg-pressed); }
   button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
-  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
+  #refresh { position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
   #refresh.bad { color: var(--danger); }
-  main { flex: 1; min-height: 40px; overflow: hidden; }
+  main { flex: 1; min-height: 0; padding-right: 28px; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .row { cursor: pointer; }
+  .row.expanded .when { display: none; }
+  .row.expanded { align-items: flex-start; background: var(--bg-hover); }
+  .expanded .desc { max-height: var(--available); white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; text-overflow: clip; color: var(--fg1); }
   .row + .row { border-top: 1px solid var(--stroke); }
   .row:hover { background: var(--bg-hover); }
   .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
@@ -49,14 +50,10 @@
   .failed { color: var(--danger); font-weight: 600; }
   .queued, .done { color: var(--fg3); }
   #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
-  @media (max-height: 91px) { main { display: none; } }
 </style>
 </head>
 <body>
-  <header>
-    <div class="quote"><span id="headline">--</span> <span class="label">单</span></div>
-    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
-  </header>
+  <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   <main id="list"></main>
   <div id="btip"></div>
 <script>
@@ -78,14 +75,37 @@
     const hours = Math.floor(sec / 3600), minutes = Math.floor(sec % 3600 / 60);
     return (hours ? hours + "时 " : "") + minutes + "分 " + sec % 60 + "秒";
   }
-  // Hide the rows that do not fit whole (the list is newest first, so the oldest go first).
+  let expandedKey = null;
+  $("list").addEventListener("click", ev => {
+    if (ev.target.closest("button")) return;
+    const row = ev.target.closest(".row");
+    if (!row) return;
+    expandedKey = expandedKey === row.dataset.key ? null : row.dataset.key;
+    fit();
+  });
+
   function fit() {
-    const main = $("list"), rows = main.children;
-    let full = true;
-    for (let i = 0; i < rows.length; i++) rows[i].style.display = "";
-    for (let i = 0; i < rows.length; i++) {
-      if (!full || rows[i].offsetTop + rows[i].offsetHeight > main.clientHeight) { full = false; rows[i].style.display = "none"; }
+    const list = $("list"), bounds = list.getBoundingClientRect();
+    const rows = list.querySelectorAll(".row");
+    rows.forEach(row => {
+      row.style.display = "";
+      row.classList.toggle("expanded", row.dataset.key === expandedKey);
+    });
+    const active = list.querySelector(".expanded");
+    if (active) {
+      const detail = active.querySelector(".desc");
+      const style = getComputedStyle(active);
+      const space = bounds.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.borderTopWidth);
+      detail.style.setProperty("--available", Math.max(0, space - active.querySelector(".top").offsetHeight) + "px");
+      // Remove preceding rows only until the expanded row fits.
+      for (let i = 0; i < rows.length && active.getBoundingClientRect().bottom > bounds.bottom; i++) {
+        const row = rows[i];
+        if (row.getBoundingClientRect().top < active.getBoundingClientRect().top) row.style.display = "none";
+      }
     }
+    rows.forEach(row => {
+      if (row !== active && row.getBoundingClientRect().bottom > bounds.bottom) row.style.display = "none";
+    });
   }
   function stamp() {
     const at = data ? data.generatedAt : 0;
@@ -103,8 +123,7 @@
         tasks = data.tasks.slice().sort((a, b) => (Date.parse(b.started) || 0) - (Date.parse(a.started) || 0));
         $("list").innerHTML = tasks.map((task, i) => {
           const start = Date.parse(task.started), desc = task.description || "-";
-          const tip = task.id + "\n" + task.status + " · " + (task.executor || "-") + "\n" + desc;
-          return `<div class="row" data-btip="${esc(tip)}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
+          return `<div class="row" data-key="${esc(task.id)}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
             `<div class="what"><div class="top"><b>${esc(task.id)}</b><span class="label ${styles[task.status] || "queued"}">${esc(task.status)}</span>` +
             `<span class="label">${esc(task.executor || "-")}</span><span class="label el" data-i="${i}">${esc(elapsed(task))}</span></div>` +
             `<span class="desc">${esc(desc)}</span></div></div>`;
@@ -113,7 +132,6 @@
       }
       document.querySelectorAll(".el").forEach(node => { node.textContent = elapsed(tasks[+node.dataset.i]); });
     }
-    $("headline").textContent = data ? data.tasks.length : "--";
     stamp();
     if (data && data.problem && !problem) $("refresh").dataset.btip = data.problem + "\nClick to refresh";
   }
