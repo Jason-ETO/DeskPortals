@@ -232,9 +232,12 @@
       if (sig !== shown) {
         shown = sig;
         // newest activity first (a merged record keeps its first start)
-        // queued tasks on top, then newest first
-        const age = t => t.status === "排队" ? Number.MAX_SAFE_INTEGER : Date.parse(t.finished || t.started) || 0;
-        tasks = data.tasks.slice().sort((a, b) => age(b) - age(a));
+        // queued tasks on top, then newest first; a sheet without times sits next to its neighbours by number
+        const num = t => Number(t.id.replace(/\D/g, "")) || 0, sortAt = new Map();
+        let last = 0;
+        data.tasks.slice().sort((a, b) => num(a) - num(b)).forEach(t => { const time = Date.parse(t.finished || t.started) || 0; last = time || last; sortAt.set(t, last); });
+        const age = t => t.status === "排队" ? Number.MAX_SAFE_INTEGER : sortAt.get(t);
+        tasks = data.tasks.slice().sort((a, b) => age(b) - age(a) || num(b) - num(a));
         const scroll = list.scrollTop;
         list.innerHTML = tasks.map((task, i) => {
           const start = Date.parse(task.finished || task.started);
