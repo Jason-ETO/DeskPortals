@@ -74,6 +74,7 @@
   .cross { stroke: var(--fg3); stroke-dasharray: 4 3; }
   .dot { stroke: var(--bg-page); stroke-width: 2; }
   #tip { position: absolute; display: none; pointer-events: none; white-space: nowrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; }
+  #rain { display: inline-flex; gap: 6px; }
   .rain { font-style: normal; font-family: "Segoe UI Symbol", sans-serif; }
   .empty { text-align: center; padding-top: 40px; }
   /* Tooltip: mark any element with data-btip */
@@ -96,7 +97,7 @@
 </head>
 <body>
   <header>
-    <div class="quote"><span id="sky"></span><span id="headline">--</span><span id="rain" class="label" data-btip="Chance of rain today"></span></div>
+    <div class="quote"><span id="sky"></span><span id="headline">--</span><span id="rain" class="label"></span></div>
     <div class="segmented" role="group" aria-label="Chart range">
       <button type="button" data-range="24h">24h</button>
       <button type="button" data-range="7D">7d</button>
@@ -112,7 +113,7 @@
 <script>
   const $ = id => document.getElementById(id);
   const URL_ = "https://api.open-meteo.com/v1/forecast?latitude=-37.8136&longitude=144.9631&timezone=Australia%2FMelbourne&timeformat=unixtime&forecast_days=8" +
-    "&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m" +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m" +
     "&daily=precipitation_probability_max";
   const clock = sec => new Date(sec * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const dateText = sec => { const d = new Date(sec * 1000); return (d.getMonth() + 1) + "." + d.getDate(); };
@@ -149,7 +150,8 @@
     const now = sky(c.weather_code, c.is_day);
     $("sky").textContent = now.icon;
     $("sky").dataset.btip = now.text + ", feels like " + deg(c.apparent_temperature) + "\nWeather data by Open-Meteo.com";
-    $("rain").innerHTML = `<i class="rain">\uD83C\uDF27\uFE0E</i> ${d.precipitation_probability_max[0]}%`;
+    $("rain").innerHTML = `<span data-btip="Chance of rain today"><i class="rain">\uD83C\uDF27\uFE0E</i> ${d.precipitation_probability_max[0]}%</span> ` +
+      `<span data-btip="Relative humidity now"><i class="rain">\uD83D\uDCA7\uFE0E</i> ${Math.round(c.relative_humidity_2m)}%</span>`;
     drawChart();
   }
 
