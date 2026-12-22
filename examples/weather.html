@@ -38,8 +38,33 @@
   .segmented { display: flex; gap: 2px; }
   .segmented button { font: 12px/16px "Segoe UI", system-ui, sans-serif; min-width: 40px; height: 24px; padding: 0 8px; }
   .segmented button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
-  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
+  #refresh, #view { width: 24px; height: 24px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; }
+  #refresh svg, #view svg { position: static; width: 14px; height: 14px; flex: none; }
   #refresh.bad { color: var(--danger); }
+  /* Rain and cloud map view */
+  #radar { display: none; position: absolute; inset: 0; padding-top: 6px; flex-direction: column; gap: 4px; }
+  .maps #radar { display: flex; }
+  .maps #strip, .maps #tip, .maps .segmented { display: none; }
+  #map { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 4px; background: var(--bg-card); }
+  #map .layer { position: absolute; inset: 0; }
+  #map .rad { opacity: 0; filter: url(#purple); }
+  #map img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; }
+  #fc { position: absolute; inset: 0; display: none; }
+  #map { --base: brightness(.85) saturate(1.4) contrast(1.15); }
+  @media (prefers-color-scheme: dark) { #map { --base: brightness(.8) saturate(1.7) contrast(1.2); } }
+  #map .base { filter: var(--base); }
+  #legend { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 20px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px 0; background: var(--bg-card); opacity: .85; border-radius: 2px; }
+  #legend i { display: block; width: 8px; height: 48px; border-radius: 4px; background: linear-gradient(0deg, #9ad0ff, #2f6fe0, #5b3fd0, #9b1fc4); }
+  #legend i.cloud { width: 10px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .6); border: 1px solid var(--stroke-control); }
+  .home { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--fg1); border: 2px solid var(--bg-page); box-sizing: content-box; }
+  #credit { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 0 3px; font-size: 10px; line-height: 12px; color: var(--fg2); background: var(--bg-card); opacity: .85; }
+  #scrubwrap { position: relative; flex: none; }
+  #scrub { display: block; width: 100%; height: 16px; margin: 0; background: transparent; accent-color: var(--brand-fg); }
+  #ticks { position: relative; height: 12px; font-size: 11px; line-height: 12px; }
+  #ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  #ticks span:first-child { transform: translateX(-8px); }
+  #whenrow { position: relative; height: 18px; }
+  #when { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; padding: 0 5px; border-radius: 3px; background: var(--bg-card); color: var(--fg1); }
   main { flex: 1; min-height: 60px; position: relative; margin-top: -6px; }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   svg text { fill: var(--fg3); font-size: 11px; paint-order: stroke; stroke: var(--bg-page); stroke-width: 3px; }
@@ -74,11 +99,15 @@
     <div class="quote"><span id="sky"></span><span id="headline">--</span><span id="rain" class="label" data-btip="Chance of rain today"></span></div>
     <div class="segmented" role="group" aria-label="Chart range">
       <button type="button" data-range="24h">24h</button>
-      <button type="button" data-range="7D">7D</button>
+      <button type="button" data-range="7D">7d</button>
     </div>
-    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
+    <button type="button" id="view" aria-label="Rain map"></button>
+    <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.5-3.5"/><path d="M13 2.5v3h-3"/></svg></button>
   </header>
-  <main><div id="strip" style="position: relative; height: 100%"></div><div id="tip"></div></main>
+  <main><div id="strip" style="position: relative; height: 100%"></div><div id="tip"></div>
+    <svg aria-hidden="true" style="width:0;height:0"><filter id="purple" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  10 0 -10 0 -4.5" result="warm"/><feFlood flood-color="#9b1fc4"/><feComposite in2="warm" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="paint"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="paint"/></feMerge></filter></svg>
+  <div id="radar"><div id="map"></div><div id="scrubwrap"><div id="whenrow"><span id="when" class="label"></span></div><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Time"><div id="ticks" class="label"></div></div></div>
+  </main>
   <div id="btip"></div>
 <script>
   const $ = id => document.getElementById(id);
@@ -86,7 +115,7 @@
     "&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m" +
     "&daily=precipitation_probability_max";
   const clock = sec => new Date(sec * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const dateText = sec => new Date(sec * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const dateText = sec => { const d = new Date(sec * 1000); return (d.getMonth() + 1) + "." + d.getDate(); };
   const deg = v => Math.round(v) + "\u00B0";
   // WMO weather codes: [highest code of the group, text, day icon, night icon]
   const SKY = [[0, "Clear", "\u2600", "\u263E"], [2, "Partly cloudy", "\u26C5", "\u2601"], [3, "Overcast", "\u2601"], [48, "Fog", "\u2592"],
@@ -110,9 +139,10 @@
 
   function draw() {
     // Update time in the refresh tooltip, never on the page.
-    const stamp = updated ? (dateText(updated / 1000) === dateText(Date.now() / 1000) ? "" : dateText(updated / 1000) + " ") + clock(updated / 1000) : "";
-    $("refresh").dataset.btip = (problem ? "Update failed (" + problem + ")" : "Updated " + stamp) + "\nClick to refresh";
-    $("refresh").classList.toggle("bad", !!problem);
+    const upd = mapOn ? mapUpdated : updated, bad = mapOn ? mapProblem : problem;
+    const stamp = upd ? (dateText(upd / 1000) === dateText(Date.now() / 1000) ? "" : dateText(upd / 1000) + " ") + clock(upd / 1000) : "";
+    $("refresh").dataset.btip = (bad ? "Update failed (" + bad + ")" : "Updated " + stamp) + "\nClick to refresh";
+    $("refresh").classList.toggle("bad", !!bad);
     if (!data) { $("strip").innerHTML = `<div class="label empty">${problem ? "Weather not available" : "Loading..."}</div>`; return; }
     const c = data.current, d = data.daily;
     $("headline").textContent = deg(c.temperature_2m);
@@ -156,13 +186,17 @@
     const midnights = times.map((t, i) => new Date(t * 1000).getHours() === 0 ? i : -1).filter(i => i >= 0);
     const showDate = !weekly && height >= 130 && midnights[0] > 0;
     const left = 2, right = width - 2, top = showDate ? 34 : peaks ? 18 : 6;
-    const bottom = height - 16, plotBottom = peaks ? bottom - 16 : bottom;
+    const bottom = height - 16;
+    // the 7d view keeps room for the rain strip under the line
+    const plotBottom = bottom - (peaks ? 16 : weekly ? 10 : 0);
     // room under the lowest point for its value
     const min = low - Math.max(1, (high - low) * 0.2), max = Math.max(high, min + 1);
     const step = (right - left) / (times.length - 1 || 1);
     const x = i => left + i * step;
     const y = v => plotBottom - (v - min) / (max - min) * (plotBottom - top);
-    scale = { x, y, step, left, right, top, bottom, width, times, temps };
+    const dayChance = t => data.daily.precipitation_probability_max[Math.max(0, data.daily.time.filter(s => s <= t).length - 1)];
+    const probs = weekly ? times.map(dayChance) : null;
+    scale = { x, y, step, left, right, top, bottom, width, times, temps, probs };
 
     const from = HEAT[0][0], span = HEAT[HEAT.length - 1][0] - from;
     const stops = HEAT.map(([v, colour]) => `<stop offset="${(v - from) / span}" stop-color="${colour}"/>`).join("");
@@ -174,6 +208,15 @@
     for (let v = Math.ceil(min / unit) * unit; v <= max; v += unit) {
       svg += line("grid", left, y(v), right, y(v));
       if (!compact) labels += text(left + 3, y(v) - 3, "start", v + "\u00B0");
+    }
+    if (weekly) {
+      // one cell per day along the bottom, deeper blue for a higher rain chance
+      const starts = midnights[0] === 0 ? midnights : [0, ...midnights];
+      starts.forEach((i, j) => {
+        const end = starts[j + 1], p = probs[i];
+        const x1 = x(i) + 1, x2 = (end === undefined ? x(times.length - 1) : x(end)) - 1;
+        svg += `<rect x="${x1}" y="${bottom - 8}" width="${Math.max(0, x2 - x1)}" height="7" rx="1" fill="#2563eb" fill-opacity="${0.12 + 0.88 * p / 100}"/>`;
+      });
     }
     if (weekly || showDate) {
       for (const i of midnights) svg += line("cross", x(i), 16, x(i), bottom);
@@ -218,12 +261,20 @@
   // Cross lines snap to the hour nearest the pointer; the tooltip follows.
   function hover(event) {
     if (!scale) return;
-    const { x, y, step, left, right, top, bottom, width, times, temps } = scale;
+    const { x, y, step, left, right, top, bottom, width, times, temps, probs } = scale;
     const at = event.clientX - $("strip").getBoundingClientRect().left;
     const i = Math.max(0, Math.min(times.length - 1, Math.round((at - x(0)) / step)));
     const px = x(i), py = y(temps[i]);
     $("hover").innerHTML = line("cross", px, top, px, bottom) + line("cross", left, py, right, py) +
       `<circle class="dot" cx="${px}" cy="${py}" r="5" fill="url(#heat)"/>`;
+    if (probs) {
+      // the hovered day's rain chance, just above its cell in the strip
+      let a = i, b = i;
+      while (a > 0 && dateText(times[a - 1]) === dateText(times[i])) a--;
+      while (b < times.length - 1 && dateText(times[b + 1]) === dateText(times[i])) b++;
+      const mid = Math.max(left + 14, Math.min(right - 14, (x(a) + x(b)) / 2));
+      $("hover").innerHTML += text(mid, bottom - 11, "middle", probs[i] + "%", "peak");
+    }
     const tip = $("tip");
     tip.textContent = dateText(times[i]) + " " + clock(times[i]) + ": " + deg(temps[i]);
     tip.style.display = "block";
@@ -238,6 +289,137 @@
     if ($("hover")) $("hover").innerHTML = "";
     $("tip").style.display = "none";
   });
+
+  // Rain and cloud map: RainViewer radar (past), Open-Meteo model grid (future). Zoom 8, centred on Melbourne.
+  const ZOOM = 9, RADAR_ZOOM = 7, WORLD = 256 * 2 ** ZOOM, LAT0 = -37.81, LON0 = 144.96, COLS = 7, ROWS = 5;
+  const toWorld = (lat, lon) => { const s = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * WORLD, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * WORLD]; };
+  const fromWorld = (x, y) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / WORLD))) * 180 / Math.PI, x / WORLD * 360 - 180];
+  const getJson = async u => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+  let mapOn = false, mapProblem = "", mapUpdated = 0, mapSize = "", radar = null, fc = null, frames = [];
+  try { mapOn = localStorage.getItem("weather-view") === "map"; } catch {}
+
+  function applyView() {
+    document.body.classList.toggle("maps", mapOn);
+    const icon = d => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="position:static;width:14px;height:14px">${d}</svg>`;
+    $("view").innerHTML = mapOn ? icon('<path d="M6.5 9.5V3a1.5 1.5 0 0 1 3 0v6.5a3 3 0 1 1-3 0z"/><path d="M8 6v6"/>') :
+      icon('<path d="M4.5 9a2.5 2.5 0 0 1-.2-5A3.8 3.8 0 0 1 11.6 4.5 2.3 2.3 0 0 1 11.5 9z"/><path d="M5.5 11.5l-.7 1.5M8.5 11.5l-.7 1.5M11.5 11.5l-.7 1.5"/>');
+    $("view").dataset.btip = mapOn ? "Temperature chart" : "Rain and cloud map";
+    $("view").setAttribute("aria-label", $("view").dataset.btip);
+    draw();
+    if (mapOn) loadMap();
+  }
+  $("view").addEventListener("click", () => {
+    mapOn = !mapOn;
+    try { localStorage.setItem("weather-view", mapOn ? "map" : "chart"); } catch {}
+    applyView();
+  });
+
+  async function loadMap() {
+    const W = $("map").clientWidth, H = $("map").clientHeight;
+    if (W < 40 || H < 40) return;
+    mapSize = W + "x" + H;
+    const [cx, cy] = toWorld(LAT0, LON0), lats = [], lons = [];
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+      const [la, lo] = fromWorld(cx - W / 2 + (i + 0.5) * W / COLS, cy - H / 2 + (j + 0.5) * H / ROWS);
+      lats.push(la.toFixed(3)); lons.push(lo.toFixed(3));
+    }
+    const [a, b] = await Promise.allSettled([
+      getJson("https://api.rainviewer.com/public/weather-maps.json"),
+      getJson("https://api.open-meteo.com/v1/forecast?latitude=" + lats.join(",") + "&longitude=" + lons.join(",") +
+        "&hourly=precipitation,cloud_cover&timeformat=unixtime&forecast_hours=25")]);
+    const errors = [];
+    if (a.status === "fulfilled") radar = { host: a.value.host, past: a.value.radar.past || [] };
+    else errors.push("radar: " + a.reason.message);
+    if (b.status === "fulfilled") {
+      const list = Array.isArray(b.value) ? b.value : [b.value], times = list[0].hourly.time;
+      const keep = times.map((t, i) => t * 1000 > Date.now() ? i : -1).filter(i => i >= 0).slice(0, 24);
+      fc = { times: keep.map(i => times[i]), cloud: keep.map(i => list.map(p => p.hourly.cloud_cover[i])),
+        rain: keep.map(i => list.map(p => p.hourly.precipitation[i])) };
+    } else errors.push("forecast: " + b.reason.message);
+    mapProblem = errors.join("; ");
+    if (errors.length < 2) mapUpdated = Date.now();
+    const first = !frames.length, old = +$("scrub").value;
+    // 24 hours forward from now: the latest radar frame, then the hourly forecast
+    const last = radar && radar.past.length - 1;
+    frames = [...(radar && last >= 0 ? [{ t: radar.past[last].time, kind: "radar", i: last }] : []),
+      ...(fc ? fc.times.map((t, i) => ({ t, kind: "fc", i })) : [])];
+    const max = Math.max(0, frames.length - 1);
+    $("scrub").max = max;
+    $("scrub").disabled = frames.length < 2;
+    $("scrub").value = first ? 0 : Math.min(old, max);
+    // labels on the 6-hour clock times; midnight also carries its date
+    $("ticks").innerHTML = frames.map((f, i) => {
+      const hour = new Date(f.t * 1000).getHours(), at = `calc(8px + (100% - 16px) * ${i / Math.max(1, max)})`;
+      if (i && hour === 0) return `<span style="left:clamp(58px, ${at}, 100% - 34px)">${dateText(f.t)} ${clock(f.t)}</span>`;
+      if (i && (hour % 6 || i < 4)) return "";
+      return `<span style="left:clamp(16px, ${at}, 100% - 16px)">${i ? clock(f.t) : "now"}</span>`;
+    }).join("");
+    buildMap();
+    draw();
+  }
+
+  function buildMap() {
+    const box = $("map"), W = box.clientWidth, H = box.clientHeight;
+    if (W < 40 || H < 40) { box.innerHTML = ""; return; }
+    const [cx, cy] = toWorld(LAT0, LON0);
+    // a tile set below ZOOM is drawn bigger so it lines up with the base map
+    const tiles = (url, z = ZOOM) => {
+      let html = "";
+      const size = 256 * 2 ** (ZOOM - z);
+      for (let tx = Math.floor((cx - W / 2) / size); tx <= Math.floor((cx + W / 2) / size); tx++) {
+        for (let ty = Math.floor((cy - H / 2) / size); ty <= Math.floor((cy + H / 2) / size); ty++) {
+          html += `<img src="${url(tx, ty)}" alt="" draggable="false" style="width:${size}px;height:${size}px;left:${Math.round(W / 2 + tx * size - cx)}px;top:${Math.round(H / 2 + ty * size - cy)}px">`;
+        }
+      }
+      return html;
+    };
+    let html = `<div class="layer base">${tiles((x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${ZOOM}/${y}/${x}`)}</div>`;
+    if (radar) for (const f of radar.past) html += `<div class="layer rad">${tiles((x, y) => `${radar.host}${f.path}/256/${RADAR_ZOOM}/${x}/${y}/2/1_1.png`, RADAR_ZOOM)}</div>`;
+    box.innerHTML = html + `<canvas id="fc" width="${W}" height="${H}"></canvas><i class="home"></i>` +
+      `<div id="legend" data-btip="Rain: light (bottom) to heavy (top)\nWhite: cloud"><i></i><i class="cloud"></i></div><div id="credit">RainViewer, Open-Meteo, Esri</div>`;
+    showFrame();
+  }
+
+  function showFrame() {
+    const f = frames[+$("scrub").value], canvas = $("fc");
+    if (!f) { $("when").textContent = mapProblem ? "Rain map not available" : "Loading..."; return; }
+    $("when").textContent = dateText(f.t) + " " + clock(f.t);
+    const half = $("when").offsetWidth / 2;
+    $("when").style.left = `clamp(${half}px, calc(8px + (100% - 16px) * ${+$("scrub").value / Math.max(1, +$("scrub").max)}), 100% - ${half}px)`;
+    document.querySelectorAll("#map .rad").forEach((layer, i) => { layer.style.opacity = f.kind === "radar" && i === f.i ? 1 : 0; });
+    if (!canvas) return;
+    canvas.style.display = f.kind === "fc" ? "block" : "none";
+    if (f.kind !== "fc") return;
+    const small = document.createElement("canvas"), g = small.getContext("2d");
+    small.width = COLS; small.height = ROWS;
+    for (let k = 0; k < COLS * ROWS; k++) {
+      const cloud = fc.cloud[f.i][k] || 0, mm = fc.rain[f.i][k] || 0, x = k % COLS, y = Math.floor(k / COLS);
+      g.fillStyle = `rgba(255, 255, 255, ${cloud / 100 * 0.4})`;
+      g.fillRect(x, y, 1, 1);
+      if (mm >= 0.1) {
+        // mm/h: light blue, blue, violet, purple (no warm colours: those mean temperature here)
+        const S = [[0.1, 154, 208, 255], [1, 47, 111, 224], [4, 91, 63, 208], [10, 155, 31, 196]];
+        let j = 0;
+        while (j < S.length - 2 && mm > S[j + 1][0]) j++;
+        const t = Math.max(0, Math.min(1, (mm - S[j][0]) / (S[j + 1][0] - S[j][0])));
+        const m = n => Math.round(S[j][n] + (S[j + 1][n] - S[j][n]) * t);
+        g.fillStyle = `rgba(${m(1)}, ${m(2)}, ${m(3)}, 0.55)`;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    const c = canvas.getContext("2d");
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(small, 0, 0, canvas.width, canvas.height);
+  }
+  $("scrub").addEventListener("input", showFrame);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (mapOn) buildMap(); });
+  let mapTimer = 0;
+  new ResizeObserver(() => {
+    clearTimeout(mapTimer);
+    mapTimer = setTimeout(() => { if (mapOn && $("map").clientWidth + "x" + $("map").clientHeight !== mapSize) loadMap(); }, 300);
+  }).observe($("map"));
+  setInterval(() => { if (mapOn) loadMap(); }, 10 * 60 * 1000);
 
   document.addEventListener("pointerover", e => {
     const t = e.target.closest && e.target.closest("[data-btip]"), tip = $("btip");
@@ -254,8 +436,8 @@
   });
   window.addEventListener("resize", () => { $("btip").style.display = "none"; });
   document.addEventListener("pointerleave", () => { $("btip").style.display = "none"; });
-  $("refresh").addEventListener("click", load);
-  draw();
+  $("refresh").addEventListener("click", () => { load(); if (mapOn) loadMap(); });
+  applyView();
   load();
   new ResizeObserver(draw).observe($("strip"));
   setInterval(load, 15 * 60 * 1000);
