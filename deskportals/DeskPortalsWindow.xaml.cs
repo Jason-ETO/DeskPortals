@@ -913,7 +913,7 @@ namespace DeskPortals
                 Y = (int)Math.Round(Instance.PosY * _windowsScalingFactor)
             };
             ScreenToClient(parent, ref pt);
-            SetWindowPos(hwnd, IntPtr.Zero, pt.X, pt.Y, width, height, SWP_NOZORDER | SWP_NOACTIVATE | extraFlags);
+            SetWindowPos(hwnd, IntPtr.Zero, pt.X, pt.Y, width, height, SWP_NOZORDER | SWP_NOACTIVATE | (_hiddenByPage ? extraFlags & ~SWP_SHOWWINDOW : extraFlags));
         }
 
         // After start-up and after a DPI change: set the window from its DIPs again (Windows does not rescale a
