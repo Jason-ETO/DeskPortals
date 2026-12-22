@@ -92,4 +92,15 @@ public class SnappingTests
         var frame = new Edges(100, 100, 400, 400);
         Assert.Equal(new[] { frame }, Snapping.Align(new[] { frame }, new[] { WorkArea }, 8));
     }
+
+    [Fact]
+    public void Align_ClosesA1PxRoundingGapAt125_SoMonitorServiceMustNotStoreItsResult()
+    {
+        // At 125% two stacked frames (260.4 DIPs high, the second at 260.4) land 0..325 and 326..: a 1 px gap that
+        // Align closes. Converted back to DIPs (1 px = 0.8 DIP) that would rewrite the stored values, and a return
+        // to 100% keeps the change (T-082). MonitorService.AlignFrames therefore only shows the result.
+        var frames = new[] { new Edges(0, 0, 400, 325), new Edges(0, 326, 400, 650) };
+        var aligned = Snapping.Align(frames, new[] { WorkArea }, 8);
+        Assert.Equal(new Edges(0, 325, 400, 650), aligned[1]);
+    }
 }

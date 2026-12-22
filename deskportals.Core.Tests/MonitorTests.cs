@@ -146,6 +146,22 @@ public class PlacementTests
     }
 
     [Fact]
+    public void OffsetAndSize_SurviveAnyNumberOfScaleChangesWhenNothingMovesByHand()
+    {
+        double offsetY = 520, height = 260;
+        foreach (double scale in new[] { 1.25, 1.0, 1.25, 1.0, 1.25, 1.0 })
+        {
+            var monitor = Mon.Make("GSM", 1, 0, Mon.R(0, 0, 1920, 1080), dpi: (int)Math.Round(96 * scale));
+            int heightPx = Placement.SizeToPhysical(100, height, scale, 1920, 1080).Height;
+            var (x, y) = Placement.ToPhysical(0, offsetY, 100, heightPx, monitor);
+            (_, offsetY) = Placement.ToOffset(x, y, monitor, 0, offsetY);
+            height = Placement.KeepOrConvert(height, heightPx, scale);
+        }
+        Assert.Equal(520, offsetY);
+        Assert.Equal(260, height);
+    }
+
+    [Fact]
     public void KeepOrConvert_UsesThePixelWhenItMovedByHand()
     {
         Assert.Equal(300 / 1.25, Placement.KeepOrConvert(260, 300, 1.25));
