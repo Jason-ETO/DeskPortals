@@ -112,7 +112,8 @@ Learned from PRs #1 to #59. Rules for every session:
 - Groups are Explorer's: A - H, I - P, Q - Z; Today, Yesterday, Last week and so on; Tiny, Small and so on; Windows type names. Folders are grouped like files, and Folder order applies inside each group.
 - Under File size, folders go by their size, so sizes are then worked out in every view. With Frame Settings' folder size check off, or until a size is known, a folder is in "Unspecified".
 - A header shows the name, the item count and an arrow. A click selects the group (Ctrl adds), a double-click or the arrow collapses it. Collapsed groups are saved per frame by group (collapsedGroups), so they stay collapsed in subfolders and after a restart.
-- All three views group. A grouped List view stacks the groups, flows the items across in aligned columns (all items take the widest one's width) and scrolls up and down.
+- All three views group. A grouped List view stacks the groups, flows the items across in aligned columns and scrolls up and down.
+- List columns have a fixed width (2026-12-23): one column per 300 of frame width, at least one, whatever the names' lengths; a longer name ends in an ellipsis. This holds grouped or not.
 - Arrow keys and the selection box skip collapsed items; Ctrl+A selects everything; the filter box hides empty groups.
 
 ### Folder loading
