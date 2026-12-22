@@ -84,7 +84,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clock = sec => new Date(sec * 1000).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const dateText = sec => new Date(sec * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  const dateText = sec => { const d = new Date(sec * 1000); return (d.getMonth() + 1) + "." + d.getDate(); };
   const tokens = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " B" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + " M" : n >= 1e3 ? Math.round(n / 1e3) + " k" : String(n);
   function span(ms) {
     const total = Math.max(0, Math.round(ms / 1000)), d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60);
@@ -178,7 +178,7 @@
     const top = Math.max(1, ...slots.map(x => x.tokens));
     $("area").innerHTML = (sum ? [top / 2, top].map(v => `<div class="grid" style="bottom:${v / top * 100}%"><span class="grid-label">${tokens(Math.round(v))}</span></div>`).join("") : "") + '<div class="axis"></div>' +
       `<div class="days">${slots.map(x => `<div class="day${x.reset ? " reset" : ""}" data-btip="${esc(x.label + ": " + tokens(x.tokens) + " tokens" + (x.reset ? "\nWeekly reset at " + clock(data.week.resetsAt) : ""))}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
-    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}">${x.label.split(" ")[0]}<i class="mon"> ${x.label.split(" ")[1]}</i></span>`).join("");
+    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}"><i class="mon">${x.label.split(".")[0]}.</i>${x.label.split(".")[1]}</span>`).join("");
     $("total").textContent = tokens(sum) + " tokens in 7 days";
     $("total").dataset.btip = "Codex on this PC: input and output tokens; cached input not counted. Cloud tasks and other devices are not counted.";
   }

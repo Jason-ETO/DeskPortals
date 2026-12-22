@@ -1,0 +1,44 @@
+name: Clean up merged branches
+
+# Every push to master deletes the remote branches that are already fully in master.
+# build.yml deletes the branches it merges itself; this one covers merges made on GitHub or pushed from a PC.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clean-branches
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Delete branches that are fully in master
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --prune origin
+          list=$(git for-each-ref --merged refs/remotes/origin/master \
+            --format='%(refname:lstrip=3) %(objectname)' refs/remotes/origin |
+            awk '$1 != "master" && $1 != "HEAD"')
+          if [ -z "$list" ]; then
+            echo "No merged branches to delete."
+            exit 0
+          fi
+          echo "Will delete:"
+          echo "$list"
+          # the lease keeps a branch that got a new commit after it was listed
+          while read -r name sha; do
+            git push --force-with-lease="refs/heads/$name:$sha" origin ":refs/heads/$name" ||
+              echo "::warning::Could not delete $name"
+          done <<< "$list"

@@ -3,6 +3,12 @@
     [string]$Out = (Join-Path (Split-Path $PSScriptRoot) '.local\task-board.json')
 )
 $ErrorActionPreference = 'Stop'
+# short project name: recorded at dispatch, else read from the sheet text of older tasks
+function Get-Dir($recorded, $text) {
+    $name = [string]$recorded
+    if (-not $name -and [string]$text -match '(?:\u5DE5\u4F5C\u76EE\u5F55\u662F|WorkDir\s*\u662F)\s*([A-Za-z0-9_\-]+)') { $name = $Matches[1] }
+    $name -replace '^Duet_Claude_Codex$', 'Duet'
+}
 function Read-StatusFile($directory, $name) {
     $path = Join-Path $directory $name
     if (Test-Path -LiteralPath $path -PathType Leaf) {
@@ -34,15 +40,17 @@ try {
             elseif ($executor -match 'codex') { $executor = 'Codex' }
             [pscustomobject]@{
                 id = $_.Name
-                description = [string]$task.description
+                description = [string]$(if ($result.summary) { $result.summary } else { $task.description })
                 status = $status
                 executor = $executor
+                dir = Get-Dir $state.work_dir $task.description
+                title = [string]$task.title
                 started = $state.started_at
                 finished = $state.finished_at
             }
         }
     })
-} catch { $problem = '无法读取任务目录' }
+} catch { $problem = 'cannot read the task folder' }
 $byId = @{}
 foreach ($task in $tasks) { $byId[$task.id] = $task }
 try {
@@ -61,14 +69,16 @@ try {
                 description = [string]$record.description
                 status = if ($record.status -eq 'partial') { '部分完成' } else { '完成' }
                 executor = $record.executor
+                dir = Get-Dir $record.work_dir $record.description
+                title = [string]$record.title
                 started = $record.started_at
                 finished = $record.finished_at
             }
         }
     }
-} catch { $problem += ' 无法读取归档记录' }
+} catch { $problem += ' cannot read the archive' }
 $tasks = @($byId.Values | Sort-Object id -Descending)
-if ($unreadable) { $problem += "有 $unreadable 个状态文件或归档条目暂时无法读取" }
+if ($unreadable) { $problem += " $unreadable status files or archive rows cannot be read" }
 $data = @{ generatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); problem = $problem; tasks = $tasks }
 $folder = Split-Path -Parent $Out
 [IO.Directory]::CreateDirectory($folder) | Out-Null

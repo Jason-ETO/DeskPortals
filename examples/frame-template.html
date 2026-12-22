@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frame template</title>
-<!-- Start for new HTML frame pages. Rules: docs/HTML-FRAMES-STYLE.md. Copy, rename, replace the sample content. -->
+<!-- Start for new HTML frame pages. Rules: docs/HTML-FRAMES-STYLE.md. Copy, rename, replace the sample content.
+     Format: English UI text; lowercase range labels (24h, 7d); dates as month.day (12.22); task ids as T68; one line per row, variable-length text last; icons or colours over words. -->
 <style>
   :root {
     color-scheme: light dark;
@@ -68,8 +69,8 @@
   <header>
     <div class="quote"><span id="headline">42</span> <span class="label">sample unit</span></div>
     <div class="segmented" role="group" aria-label="Range">
-      <button type="button" data-range="a" aria-pressed="true">A</button>
-      <button type="button" data-range="b" aria-pressed="false">B</button>
+      <button type="button" data-range="a" aria-pressed="true">24h</button>
+      <button type="button" data-range="b" aria-pressed="false">7d</button>
     </div>
     <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
@@ -138,7 +139,7 @@
   new ResizeObserver(fit).observe($("list"));
 
   function draw() {
-    $("list").innerHTML = ["First", "Second"].map(t => `<div class="row" data-key="${esc(t)}"><div class="detail">${esc(t + "\nFull text of the row")}</div><div class="when"><b>19 Dec</b>09:00-10:00</div><div class="what"><b>${esc(t)}</b><span>Secondary line that may wrap</span></div></div>`).join("");
+    $("list").innerHTML = ["First", "Second"].map(t => `<div class="row" data-key="${esc(t)}"><div class="detail">${esc(t + "\nFull text of the row")}</div><div class="when"><b>12.19</b>09:00-10:00</div><div class="what"><b>${esc(t)}</b><span>Secondary line that may wrap</span></div></div>`).join("");
     fit();
     // Update time in the refresh tooltip, never on the page.
     const stamp = new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
