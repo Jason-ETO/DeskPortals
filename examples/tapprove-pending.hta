@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审批</title>
+<!-- Made from frame-template.html. Rules: docs/HTML-FRAMES-STYLE.md. Shows the cards waiting in Tapprove as cards, with
+     Approve and Reject buttons. tapprove-pending.ps1 does the work: "tapprove pending/show" to list, "tapprove approve/reject <id>"
+     to decide. A local approve asks Windows Hello (Tapprove's own check); this page never bypasses it and uses no token. UI text is
+     Chinese because Jason asked for it (T-081). -->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-page: #fafafa; --bg-card: #ffffff; --bg-hover: #f5f5f5; --bg-pressed: #e0e0e0; --bg-selected: #ebebeb;
+    --fg1: #242424; --fg2: #424242; --fg3: #616161; --stroke: #e0e0e0; --stroke-control: #d1d1d1;
+    --brand-fg: #424242; --danger: #c50f1f;
+    --shadow16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1f1f1f; --bg-card: #292929; --bg-hover: #3d3d3d; --bg-pressed: #1f1f1f; --bg-selected: #383838;
+      --fg1: #ffffff; --fg2: #d6d6d6; --fg3: #adadad; --stroke: #3d3d3d; --stroke-control: #666666;
+      --brand-fg: #d6d6d6; --danger: #dc626d;
+      --shadow16: 0 0 2px rgba(0, 0, 0, .24), 0 8px 16px rgba(0, 0, 0, .28);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg-page); color: var(--fg1); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  /* Caption 1 */
+  .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
+  header { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .quote { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: baseline; gap: 4px; }
+  /* Title 3 */
+  #headline { font: 600 24px/32px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  button { font: 12px/16px "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; color: var(--fg2); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  button:hover { background: var(--bg-hover); color: var(--fg1); }
+  button:active { background: var(--bg-pressed); }
+  button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
+  button:disabled { opacity: .5; cursor: default; background: transparent; color: var(--fg2); }
+  #refresh { width: 24px; height: 24px; flex: none; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
+  #refresh.bad { color: var(--danger); }
+  main { flex: 1; min-height: 40px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+  /* One approval card: title, client, key points, buttons at the bottom. */
+  .card { flex: none; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px 8px; background: var(--bg-card); border: 1px solid var(--stroke); border-radius: 4px; cursor: pointer; }
+  .card:hover { background: var(--bg-hover); }
+  .card .top { display: flex; align-items: baseline; gap: 8px; }
+  .card .title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .exp { flex: none; color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .card .exp.soon { color: var(--danger); }
+  .card .line { color: var(--fg3); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .points { color: var(--fg2); }
+  .card .warn, .card .bad { color: var(--danger); }
+  .card .busy { color: var(--fg1); }
+  .card .bad, .card .busy, .card .ok { white-space: normal; overflow-wrap: anywhere; max-height: 32px; overflow: hidden; }
+  .card .actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+  .card .actions .note { flex: 1; min-width: 0; color: var(--fg3); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .actions button { height: 24px; min-width: 56px; padding: 0 10px; border-color: var(--stroke-control); }
+  .card .actions .approve { background: var(--bg-selected); color: var(--fg1); font-weight: 600; }
+  .card .actions .approve:hover { background: var(--bg-hover); }
+  .card .actions button:disabled { background: transparent; }
+  #ask { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--bg-card); z-index: 5; }
+  #ask[hidden] { display: none; }
+  #ask textarea { flex: 1; min-height: 0; resize: none; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--fg1); background: var(--bg-page); border: 1px solid var(--stroke-control); border-radius: 4px; }
+  #ask .actions { display: flex; justify-content: flex-end; gap: 6px; }
+  #ask button { height: 24px; min-width: 56px; padding: 0 10px; border: 1px solid var(--stroke-control); }
+  #ask .go { color: var(--danger); border-color: var(--danger); font-weight: 600; }
+  /* Expanded: the card fills the list and its details scroll inside it; the buttons stay at the bottom. */
+  .detail { display: none; }
+  main.opened .card:not(.expanded) { display: none; }
+  .card.expanded { height: 100%; cursor: default; }
+  .card.expanded .detail { display: block; flex: 1; min-height: 0; overflow-y: auto; margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--stroke); font-size: 12px; line-height: 16px; user-select: text; }
+  .card.expanded .points, .card.expanded .line.reason, .card.expanded .line.warn { display: none; }
+  .kv { display: grid; grid-template-columns: 56px 1fr; column-gap: 8px; padding: 1px 0; }
+  .kv .k { color: var(--fg3); overflow-wrap: anywhere; }
+  .kv .v { color: var(--fg1); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .kv.danger .k, .kv.danger .v { color: var(--danger); }
+  .empty { color: var(--fg3); padding: 4px 2px; }
+  #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
+  /* Small frames: drop detail lines before shrinking type. */
+  @media (min-height: 400px) {
+    body { padding: 8px 12px 12px; gap: 8px; }
+    .card { gap: 4px; padding: 10px 12px; }
+    .card .title { white-space: normal; overflow-wrap: anywhere; }
+    .card.expanded .detail { font-size: 13px; line-height: 20px; margin-top: 6px; padding-top: 8px; }
+    .kv { padding: 3px 0; column-gap: 12px; }
+    .card .actions { margin-top: 10px; }
+    .card .actions button { height: 32px; min-width: 80px; font-size: 13px; }
+  }
+  @media (max-width: 249px) { .quote .label { display: none; } }
+  @media (max-width: 299px), (max-height: 239px) { .card:not(.expanded) .line.reason { display: none; } }
+  @media (max-height: 199px) { .card:not(.expanded) .points { display: none; } }
+  @media (max-height: 91px) { main { display: none; } }
+  @media (max-width: 339px), (max-height: 223px) {
+    #btip { max-width: min(300px, 100vw - 8px); overflow-wrap: anywhere; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="quote"><span id="headline">--</span> <span class="label" id="unit">待批</span></div>
+    <button type="button" id="refresh" data-btip="刷新" aria-label="刷新">&#10227;&#xFE0E;</button>
+  </header>
+  <main id="list"></main>
+  <div id="btip"></div>
+<div id="ask" hidden role="dialog" aria-label="拒绝原因">
+  <div id="askTitle"></div>
+  <textarea id="why" maxlength="300" placeholder="原因, 可以不填"></textarea>
+  <div class="actions"><button type="button" id="askNo">取消</button><button type="button" id="askYes" class="go">确认拒绝</button></div>
+</div>
+<script>
+  const REFRESH_MINUTES = 0.25; // short, so a new card brings the hidden frame back soon
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clock = ms => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const dateText = ms => { const d = new Date(ms); return (d.getMonth() + 1) + "." + d.getDate(); };
+  const ID_FORMAT = /^p_[0-9a-f]+$/;
+  // action ids from Tapprove; an unknown one is shown as it is
+  const ACTION = { "quote.send": "发送报价", "quote.create_draft": "报价草稿", "followup.send": "发送跟进", "invoice.create": "开发票草稿", "bill.create_draft": "账单草稿", "file.write": "写入文件", "file.delete": "删除文件" };
+  const RULE = { "off-list": "这个动作不在 Tapprove 的清单内" };
+  // field names from "tapprove show": label and sort rank; an unknown field is listed as "name: value"
+  const LABEL = { to: "发给", customer: "客户", total: "金额", margin: "毛利", line: "明细", subject: "主题", message: "正文", attachments: "附件", path: "文件", bytes: "大小", ledger: "账本",
+    quote_id: "来自报价", due_in_days: "付款期限", supplier_name: "供应商", supplier_abn: "ABN", bill_number: "账单号", bill_date: "账单日期", due_date: "到期日" };
+  const RANK = { to: 1, customer: 2, total: 3, margin: 4, line: 5, subject: 6, attachments: 7, path: 8, bytes: 9, ledger: 10, message: 90 };
+  const FLAG = { new_client: "新客户", off_list: "不在 Tapprove 清单内: 批准只记录决定, 不会执行任何事", no_rule: "没有规则覆盖这个动作, 批准后 Tapprove 会去执行",
+    duplicate: "已有相同编号的账单", gst_bad: "某一行的 GST 不是金额的十分之一", gst_no_abn: "收了 GST, 但供应商没有有效 ABN", abn_bad: "ABN 无效",
+    lodged: "日期落在已申报的 BAS 期间", overwrites: "会覆盖已有的文件", edited: "这张卡你改过" };
+
+  // This page's folder, then the helper script and its output files (in .local, which git ignores; not in this folder,
+  // because the frame reloads when a file here changes).
+  const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
+  const local = dir.replace(/\\[^\\]*$/, "") + "\\.local\\";
+  const script = dir + "\\tapprove-pending.ps1", out = local + "tapprove-pending.json", actOut = local + "tapprove-action.json";
+  const DECIDE_TRIES = 200; // seconds: the helper stops Tapprove after 3 minutes
+  // data is the last good reading; a failed one only sets problem
+  let data = null, problem = "", running = 0, expandedKey = null;
+  // acting: the decision being made now; results: what Tapprove said per card; ghosts: approved or rejected cards kept on screen
+  let acting = null, results = {}, ghosts = {};
+
+  function readOut(file) {
+    try {
+      const fso = new ActiveXObject("Scripting.FileSystemObject");
+      if (!fso.FileExists(file)) return null;
+      const f = fso.OpenTextFile(file, 1), text = f.ReadAll();
+      f.Close();
+      return JSON.parse(text);
+    } catch (e) { return null; }
+  }
+
+  function take(reading) {
+    problem = reading.problem || "";
+    if (!reading.problem) data = reading;
+  }
+
+  // Starts the helper (it cannot be waited for) and picks up its file when it is newer than the start.
+  function load() {
+    if (running || acting) return;
+    try {
+      if (typeof ActiveXObject === "undefined") throw new Error("需要 .hta 桥接");
+      const saved = readOut(out);
+      if (saved) take(saved);
+      const started = Math.floor(Date.now() / 1000);
+      new ActiveXObject("WScript.Shell").Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '" -Out "' + out + '"', 0, false);
+      let tries = 0;
+      running = setInterval(() => {
+        const fresh = readOut(out);
+        if (fresh && fresh.generatedAt >= started) { take(fresh); clearInterval(running); running = 0; draw(); }
+        else if (++tries > 60) { clearInterval(running); running = 0; problem = "脚本没有跑完"; draw(); }
+      }, 1000);
+    } catch (e) { problem = e.message; }
+    draw();
+  }
+
+  // Approve or reject one card through the helper. Approve makes Tapprove ask Windows Hello; the helper waits up to 3 minutes.
+  function decide(card, kind, reason) {
+    if (acting || running || !ID_FORMAT.test(card.id) || (kind !== "approve" && kind !== "reject")) return;
+    acting = { id: card.id, kind: kind };
+    delete results[card.id];
+    const title = titleOf(card), client = card.workspace || "";
+    draw();
+    const started = Math.floor(Date.now() / 1000);
+    let tries = 0, timer = 0;
+    const finish = (ok, text) => {
+      clearInterval(timer);
+      results[card.id] = { ok: ok, text: text };
+      if (ok) {
+        ghosts[card.id] = { id: card.id, kind: kind, title: title, client: client, text: text };
+        setTimeout(() => { delete ghosts[card.id]; draw(); }, 5000);
+      }
+      acting = null;
+      draw();
+      load();
+    };
+    try {
+      if (typeof ActiveXObject === "undefined") throw new Error("需要 .hta 桥接");
+      new ActiveXObject("WScript.Shell").Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '" -Out "' + actOut + '" -Act ' + kind + ' -Id ' + card.id + (reason ? ' -Reason64 ' + btoa(unescape(encodeURIComponent(reason))) : ""), 0, false);
+    } catch (e) { acting = null; results[card.id] = { ok: false, text: e.message }; draw(); return; }
+    timer = setInterval(() => {
+      const got = readOut(actOut);
+      if (got && got.generatedAt >= started && got.id === card.id && got.act === kind) finish(!!got.ok, got.message || "");
+      else if (++tries > DECIDE_TRIES) finish(false, "脚本没有回应, 请到 Tapprove 里看这张卡的状态");
+    }, 1000);
+  }
+
+  // Reject asks for a reason first (it may stay empty). The box sits outside the list, so redraws leave the text alone.
+  let asking = null;
+  function askReason(card) {
+    asking = card;
+    $("askTitle").textContent = "拒绝: " + titleOf(card);
+    $("why").value = "";
+    $("ask").hidden = false;
+    $("why").focus();
+  }
+  function closeAsk() { asking = null; $("ask").hidden = true; }
+  $("askNo").addEventListener("click", closeAsk);
+  $("askYes").addEventListener("click", () => {
+    const card = asking, reason = $("why").value.trim();
+    closeAsk();
+    if (card) decide(card, "reject", reason);
+  });
+  $("why").addEventListener("keydown", ev => { if (ev.key === "Escape") closeAsk(); });
+
+  $("list").addEventListener("click", ev => {
+    const btn = ev.target.closest("button");
+    const row = ev.target.closest(".card");
+    if (!row) return;
+    const key = row.dataset.key;
+    if (btn) {
+      ev.stopPropagation();
+      if (btn.disabled) return;
+      const card = ((data && data.cards) || []).find(c => c.id === key);
+      if (!card) return;
+      if (btn.dataset.act === "approve") decide(card, "approve");
+      else if (btn.dataset.act === "reject" && !acting) askReason(card);
+      return;
+    }
+    if (row.dataset.ghost) { delete ghosts[key]; if (expandedKey === key) expandedKey = null; draw(); return; }
+    if (window.getSelection && String(window.getSelection())) return; // a text selection is not a click
+    expandedKey = expandedKey === key ? null : key;
+    draw();
+  });
+
+  const stamp = c => Date.parse(c.expiresAt) || Infinity;
+  const titleOf = c => ACTION[c.action] || c.action;
+  const phoneOnly = c => /^claude-code:/i.test(c.action);
+  const reasonOf = c => c.reason || RULE[c.rule] || c.ruleLabel || c.rule || "";
+  const rowValue = r => r.k === "total" ? "$" + r.v + " AUD" : r.k === "bytes" ? r.v + " 字节" : r.v;
+  const rowLabel = r => LABEL[r.k] || r.k;
+
+  function flagText(f) {
+    if (FLAG[f]) return FLAG[f];
+    const p = f.split(":");
+    if (p[0] === "sensitive") return "含疑似敏感信息: " + f.slice(10);
+    if (p[0] === "unread") return p[1] + " 个附件无法检查个人号码, 批准前请打开看";
+    if (p[0] === "unusual") { const r = Number(p[1]); return r >= 2 ? "金额是该客户平时 $" + p[2] + " 的 " + p[1] + " 倍" : "金额只有该客户平时 $" + p[2] + " 的 " + Math.round(r * 100) + "%"; }
+    return f;
+  }
+
+  // The few facts that decide it, on one line.
+  function pointsOf(c) {
+    const by = {};
+    (c.rows || []).forEach(r => { if (!(r.k in by)) by[r.k] = r.v; });
+    const parts = [];
+    if (by.to) parts.push("发给 " + by.to);
+    else if (by.customer) parts.push("客户 " + by.customer);
+    if (by.total) parts.push("$" + by.total + " AUD");
+    if (by.margin) parts.push("毛利 " + by.margin);
+    if (by.subject) parts.push(by.subject);
+    if (!parts.length) (c.rows || []).slice(0, 2).forEach(r => parts.push(rowLabel(r) + ": " + r.v.replace(/\s+/g, " ")));
+    return parts.join(" · ");
+  }
+
+  function warnsOf(c) {
+    const list = (c.flags || []).map(flagText);
+    if (c.alsoBy) list.push("需要两个人批准, 你批准后还要等另一位");
+    return list;
+  }
+
+  function detailOf(c) {
+    const html = [];
+    warnsOf(c).forEach(w => html.push('<div class="kv danger"><span class="k">注意</span><span class="v">' + esc(w) + "</span></div>"));
+    if (!c.hasDetail) html.push('<div class="kv"><span class="k">详情</span><span class="v">读不到这张卡的详情, 请到 Tapprove 里看</span></div>');
+    (c.rows || []).map((r, i) => ({ r: r, i: i })).sort((a, b) => ((RANK[a.r.k] || 50) - (RANK[b.r.k] || 50)) || (a.i - b.i)).forEach(x =>
+      html.push('<div class="kv"><span class="k">' + esc(rowLabel(x.r)) + '</span><span class="v">' + esc(rowValue(x.r)) + "</span></div>"));
+    const why = reasonOf(c), t = stamp(c);
+    if (why) html.push('<div class="kv"><span class="k">原因</span><span class="v">' + esc(why) + "</span></div>");
+    if (isFinite(t)) html.push('<div class="kv"><span class="k">到期</span><span class="v">' + esc(dateText(t) + " " + clock(t)) + "</span></div>");
+    if (c.note) html.push('<div class="kv"><span class="k">AI 备注</span><span class="v">' + esc(c.note) + " (未核实)</span></div>");
+    return html.join("");
+  }
+
+  function statusOf(c) {
+    if (acting && acting.id === c.id) return '<div class="line busy">' + (acting.kind === "approve" ? "进行中: 等待 Windows Hello 验证, 最多 3 分钟..." : "进行中: 正在拒绝...") + "</div>";
+    const res = results[c.id];
+    return res && !res.ok ? '<div class="line bad" data-btip="Tapprove 的原话">失败: ' + esc(res.text) + "</div>" : "";
+  }
+
+  function actionsOf(c) {
+    const mine = acting && acting.id === c.id, off = acting ? " disabled" : "";
+    const approve = phoneOnly(c)
+      ? '<span class="note" data-btip="这类动作 (claude-code:) 不能在电脑上批准, 请在手机上批准; 这里可以拒绝">只能手机批</span>'
+      : '<button type="button" class="approve" data-act="approve" data-btip="批准: 会弹出 Windows Hello 验证"' + off + ">" + (mine && acting.kind === "approve" ? "进行中..." : "批准") + "</button>";
+    const reject = '<button type="button" class="reject" data-act="reject" data-btip="拒绝: 先填原因 (可留空)"' + off + ">" + (mine && acting.kind === "reject" ? "进行中..." : "拒绝") + "</button>";
+    return '<div class="actions">' + approve + reject + "</div>";
+  }
+
+  function cardHtml(c) {
+    const t = stamp(c), has = isFinite(t), soon = has && t - Date.now() < 3600e3;
+    const warns = warnsOf(c), why = reasonOf(c), points = pointsOf(c), exp = has ? dateText(t) + " " + clock(t) : "";
+    return '<div class="card" data-key="' + esc(c.id) + '">' +
+      '<div class="top"><span class="title">' + esc(titleOf(c)) + "</span>" +
+      (has ? '<span class="exp' + (soon ? " soon" : "") + '" data-btip="' + esc("到期 " + exp + (soon ? "\n不到一小时了" : "")) + '">' + esc(exp) + "</span>" : "") + "</div>" +
+      (c.workspace ? '<div class="line">客户 ' + esc(c.workspace) + "</div>" : "") +
+      (why ? '<div class="line reason">原因: ' + esc(why) + "</div>" : "") +
+      (points ? '<div class="line points">' + esc(points) + "</div>" : "") +
+      (warns.length ? '<div class="line warn">注意: ' + esc(warns[0]) + (warns.length > 1 ? " (另有 " + (warns.length - 1) + " 条)" : "") + "</div>" : "") +
+      '<div class="detail">' + detailOf(c) + "</div>" + statusOf(c) + actionsOf(c) + "</div>";
+  }
+
+  // A card that was approved or rejected stays until it is clicked, so Tapprove's answer can be read.
+  function ghostHtml(g) {
+    return '<div class="card" data-key="' + esc(g.id) + '" data-ghost="1" data-btip="点一下关闭">' +
+      '<div class="top"><span class="title">' + esc(g.title) + "</span></div>" +
+      (g.client ? '<div class="line">客户 ' + esc(g.client) + "</div>" : "") +
+      '<div class="line ok">' + (g.kind === "approve" ? "已批准" : "已拒绝") + ": " + esc(g.text) + "</div></div>";
+  }
+
+  function fit() {
+    const list = $("list"), bounds = list.getBoundingClientRect();
+    const cards = list.querySelectorAll(".card");
+    cards.forEach(card => { card.style.display = ""; });
+    if (list.classList.contains("opened")) return;
+    // Hide cards that do not fit whole; the first card always stays.
+    cards.forEach((card, i) => { if (i > 0 && card.getBoundingClientRect().bottom > bounds.bottom) card.style.display = "none"; });
+  }
+  new ResizeObserver(fit).observe($("list"));
+
+  function draw() {
+    // Update time in the refresh tooltip, never on the page.
+    let text = problem ? "更新失败 (" + problem + ")" : "加载中...";
+    if (data && !problem) text = "已更新 " + (dateText(data.generatedAt * 1000) === dateText(Date.now()) ? "" : dateText(data.generatedAt * 1000) + " ") + clock(data.generatedAt * 1000);
+    $("refresh").dataset.btip = text + "\n点击刷新";
+    $("refresh").classList.toggle("bad", !!problem);
+    if (!data) { $("headline").textContent = "--"; $("list").innerHTML = '<div class="empty">' + (problem ? "Tapprove 不可用" : "加载中...") + "</div>"; return; }
+    // a card just decided is shown as its answer, not as a card, even while the list still holds it
+    const cards = (data.cards || []).filter(c => !ghosts[c.id]);
+    $("headline").textContent = cards.length;
+    $("unit").textContent = "待批";
+    // soonest expiry first
+    cards.sort((a, b) => stamp(a) - stamp(b));
+    Object.keys(results).forEach(id => { if (!cards.some(c => c.id === id) && !ghosts[id]) delete results[id]; });
+    const shown = Object.keys(ghosts).map(id => ghosts[id]);
+    if (expandedKey && !cards.some(c => c.id === expandedKey)) expandedKey = null;
+    // nothing to approve: the frame hides itself; an error keeps it on screen
+    if (window.deskportalsFrame) window.deskportalsFrame.setVisible(!!(cards.length || shown.length || problem));
+    $("list").classList.toggle("opened", !!expandedKey);
+    $("list").innerHTML = (cards.length || shown.length) ? shown.map(ghostHtml).join("") + cards.map(cardHtml).join("") : '<div class="empty">没有待批的</div>';
+    const open = expandedKey && $("list").querySelector('.card[data-key="' + expandedKey + '"]');
+    if (open) open.classList.add("expanded");
+    else if (cards.length === 1 && !shown.length && window.innerHeight >= 400) $("list").querySelector(".card").classList.add("expanded");
+    fit();
+  }
+
+  function tick() { if (data) draw(); }
+
+  document.addEventListener("pointerover", e => {
+    const t = e.target.closest && e.target.closest("[data-btip]"), tip = $("btip");
+    if (!t) { tip.style.display = "none"; return; }
+    tip.textContent = t.dataset.btip;
+    tip.style.display = "-webkit-box";
+    const r = t.getBoundingClientRect(), above = r.top - tip.offsetHeight - 6;
+    tip.style.top = Math.min(above >= 2 ? above : r.bottom + 6, innerHeight - tip.offsetHeight - 2) + "px";
+    tip.style.left = Math.max(4, Math.min(innerWidth - tip.offsetWidth - 4, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px";
+  });
+  document.addEventListener("pointerleave", () => { $("btip").style.display = "none"; });
+  $("refresh").addEventListener("click", () => { ghosts = {}; load(); draw(); });
+  load();
+  setInterval(load, REFRESH_MINUTES * 60 * 1000);
+  setInterval(tick, 60000);
+</script>
+</body>
+</html>

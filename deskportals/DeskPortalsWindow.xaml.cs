@@ -899,7 +899,7 @@ namespace DeskPortals
             SetWindowPos(hwnd, IntPtr.Zero,
                          pt.X, pt.Y,
                          0, 0,
-                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | (_hiddenByPage ? 0 : SWP_SHOWWINDOW));
         }
 
         public async Task AdjustPositionAsync()
@@ -936,7 +936,7 @@ namespace DeskPortals
                     SetWindowPos(hwnd, IntPtr.Zero,
                                  pt.X, pt.Y,
                                 (int)Instance.Width, (int)Instance.Height,
-                                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                                  SWP_NOZORDER | SWP_NOACTIVATE | (_hiddenByPage ? 0 : SWP_SHOWWINDOW));
                 }, token);
             }
             catch { }

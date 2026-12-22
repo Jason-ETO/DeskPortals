@@ -135,7 +135,9 @@ namespace DeskPortals
                         MainWindow._controller?.Errors.Add($"HTML frame {Instance.Name}: reading {e.Request.Uri} failed: {ex.Message}");
                     }
                 };
-                page.AddHostObjectToScript("hta", new HtaBridge(() => Page?.Source));
+                page.AddHostObjectToScript("hta", new HtaBridge(() => Page?.Source, visible => SetHiddenByPage(!visible)));
+                // A reloaded or changed page starts visible, so a broken page never leaves an invisible frame.
+                page.NavigationStarting += (_, _) => SetHiddenByPage(false);
                 await page.AddScriptToExecuteOnDocumentCreatedAsync(HtaBridge.Script);
                 page.DocumentTitleChanged += (_, _) => UpdateTitle();
                 page.HistoryChanged += (_, _) => PathToBackButton.Visibility = page.CanGoBack ? Visibility.Visible : Visibility.Collapsed;
@@ -264,6 +266,21 @@ namespace DeskPortals
                 MainWindow._controller?.Errors.Add($"Reloading HTML frame {Instance.Name} failed: {ex.Message}");
             }
         }
+
+        private bool _hiddenByPage;
+
+        private void SetHiddenByPage(bool hidden)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (hidden == _hiddenByPage) return;
+                _hiddenByPage = hidden;
+                ShowWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle, hidden ? 0 : 8); // SW_HIDE, SW_SHOWNA
+            });
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int command);
 
         /// <summary>A minimized frame hides and suspends its page; expanding shows (and so resumes) it.</summary>
         private void SetPageShown(bool shown)
