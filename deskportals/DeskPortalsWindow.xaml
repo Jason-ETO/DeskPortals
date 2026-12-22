@@ -58,13 +58,25 @@
 
         <!-- List view: small icon and name, filling columns top to bottom like Explorer's List. -->
         <ItemsPanelTemplate x:Key="ListItemsPanel">
-            <WrapPanel Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Top"
-                       ItemWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource ListColumnWidthConverter}}"/>
+            <WrapPanel Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <WrapPanel.ItemWidth>
+                    <MultiBinding Converter="{StaticResource ListColumnWidthConverter}">
+                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType={x:Type ScrollViewer}}"/>
+                        <Binding Path="ViewportWidth" RelativeSource="{RelativeSource AncestorType={x:Type ScrollViewer}}"/>
+                    </MultiBinding>
+                </WrapPanel.ItemWidth>
+            </WrapPanel>
         </ItemsPanelTemplate>
         <!-- A grouped List view stacks its groups and flows the items across (decision 2026-12-07). -->
         <ItemsPanelTemplate x:Key="GroupedListItemsPanel">
-            <WrapPanel HorizontalAlignment="Left" VerticalAlignment="Top"
-                       ItemWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}, Converter={StaticResource ListColumnWidthConverter}}"/>
+            <WrapPanel HorizontalAlignment="Left" VerticalAlignment="Top">
+                <WrapPanel.ItemWidth>
+                    <MultiBinding Converter="{StaticResource ListColumnWidthConverter}">
+                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType={x:Type ScrollViewer}}"/>
+                        <Binding Path="ViewportWidth" RelativeSource="{RelativeSource AncestorType={x:Type ScrollViewer}}"/>
+                    </MultiBinding>
+                </WrapPanel.ItemWidth>
+            </WrapPanel>
         </ItemsPanelTemplate>
 
         <!-- Group by: Explorer's headers, with an arrow, the group's name and its item count. -->
