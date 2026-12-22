@@ -26,7 +26,8 @@ The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and
 
 ## Tooltips and text
 
-- One Fluent tooltip card for everything (`#btip`: bg-card, radius 4, shadow16, 12/16, max 300 px, wraps). Mark an element with `data-btip="..."`. No native `title` tooltips.
+- Click a row to expand long content in place and click again to collapse. Never show long content on hover. Keep the expanded row visible across redraws, hide other rows whole. Text that still does not fit is truncated with an ellipsis, or scrolls inside the expanded row when the full text matters (task board).
+- Use one Fluent tooltip card for short hints on buttons and time marks (`#btip`: bg-card, radius 4, shadow16, 12/16, max 300 px, wraps). Mark an element with `data-btip="..."`. No native `title` tooltips.
 - Chart tooltips use the same look, placed by the chart.
 - Text can be selected and copied (Ctrl+C is handled by the frame).
 

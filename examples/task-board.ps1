@@ -32,10 +32,9 @@ try {
             $executor = if ($result.agent) { $result.agent } elseif ($state.executor) { $state.executor } else { $task.assigned_to }
             if ($executor -match 'claude') { $executor = 'Claude' }
             elseif ($executor -match 'codex') { $executor = 'Codex' }
-            $description = ([string]$task.description -split '[\r\n。！？]', 2)[0]
             [pscustomobject]@{
                 id = $_.Name
-                description = $description
+                description = [string]$task.description
                 status = $status
                 executor = $executor
                 started = $state.started_at
@@ -59,7 +58,7 @@ try {
             }
             $byId[$record.task_id] = [pscustomobject]@{
                 id = $record.task_id
-                description = ([string]$record.description -split '[\r\n。！？]', 2)[0]
+                description = [string]$record.description
                 status = if ($record.status -eq 'partial') { '部分完成' } else { '完成' }
                 executor = $record.executor
                 started = $record.started_at

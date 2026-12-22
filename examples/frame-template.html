@@ -41,6 +41,10 @@
   #refresh.bad { color: var(--danger); }
   main { flex: 1; min-height: 40px; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .row { cursor: pointer; }
+  .detail, .row.expanded .when, .row.expanded .what { display: none; }
+  .row.expanded { align-items: flex-start; background: var(--bg-hover); }
+  .expanded .detail { display: -webkit-box; -webkit-box-orient: vertical; flex: 1; min-width: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 16px; }
   .row + .row { border-top: 1px solid var(--stroke); }
   .row:hover { background: var(--bg-hover); }
   .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
@@ -48,13 +52,12 @@
   .what { flex: 1; min-width: 0; }
   .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
-  /* Tooltip: mark any element with data-btip */
+  /* Use data-btip for short hints. Click rows to expand long content in place, never show it on hover. */
   #btip { position: fixed; display: none; pointer-events: none; max-width: 300px; white-space: pre-wrap; background: var(--bg-card); color: var(--fg1); border-radius: 4px; box-shadow: var(--shadow16); padding: 4px 11px 6px; font-size: 12px; line-height: 16px; z-index: 6; }
   /* Small frames: keep only whole rows (40px without the secondary line). */
   @media (max-width: 249px) { .quote .label { display: none; } }
   @media (max-width: 189px) { .segmented { display: none; } }
   @media (max-width: 299px), (max-height: 140px) { .what span { display: none; } }
-  @media (max-height: 132px) { .row + .row { display: none; } }
   @media (max-height: 91px) { main { display: none; } }
   @media (max-width: 339px), (max-height: 223px) {
     #btip { max-width: min(300px, 100vw - 8px); overflow-wrap: anywhere; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -100,8 +103,43 @@
     draw();
   }
 
+  let expandedKey = null;
+  $("list").addEventListener("click", ev => {
+    if (ev.target.closest("button")) return;
+    const row = ev.target.closest(".row");
+    if (!row) return;
+    expandedKey = expandedKey === row.dataset.key ? null : row.dataset.key;
+    fit();
+  });
+
+  function fit() {
+    const list = $("list"), bounds = list.getBoundingClientRect();
+    const rows = list.querySelectorAll(".row");
+    rows.forEach(row => {
+      row.style.display = "";
+      row.classList.toggle("expanded", row.dataset.key === expandedKey);
+    });
+    const active = list.querySelector(".expanded");
+    if (active) {
+      const detail = active.querySelector(".detail");
+      const style = getComputedStyle(active);
+      const space = bounds.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.borderTopWidth);
+      detail.style.webkitLineClamp = Math.max(1, Math.floor(space / 16));
+      // Remove preceding rows only until the expanded row fits.
+      for (let i = 0; i < rows.length && active.getBoundingClientRect().bottom > bounds.bottom; i++) {
+        const row = rows[i];
+        if (row.getBoundingClientRect().top < active.getBoundingClientRect().top) row.style.display = "none";
+      }
+    }
+    rows.forEach(row => {
+      if (row !== active && row.getBoundingClientRect().bottom > bounds.bottom) row.style.display = "none";
+    });
+  }
+  new ResizeObserver(fit).observe($("list"));
+
   function draw() {
-    $("list").innerHTML = ["First", "Second"].map(t => `<div class="row" data-btip="${esc(t + "\nFull text of the row")}"><div class="when"><b>19 Dec</b>09:00-10:00</div><div class="what"><b>${esc(t)}</b><span>Secondary line that may wrap</span></div></div>`).join("");
+    $("list").innerHTML = ["First", "Second"].map(t => `<div class="row" data-key="${esc(t)}"><div class="detail">${esc(t + "\nFull text of the row")}</div><div class="when"><b>19 Dec</b>09:00-10:00</div><div class="what"><b>${esc(t)}</b><span>Secondary line that may wrap</span></div></div>`).join("");
+    fit();
     // Update time in the refresh tooltip, never on the page.
     const stamp = new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     $("refresh").dataset.btip = (problem ? "Update failed (" + problem + ")" : "Updated " + stamp) + "\nClick to refresh";
