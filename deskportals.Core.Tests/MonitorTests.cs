@@ -110,6 +110,19 @@ public class PlacementTests
     }
 
     [Fact]
+    public void SizeToPhysical_ScalesDipsAt125Percent()
+    {
+        // The AIDC frame on the laptop alone at 125%: 460 DIPs wide is 575 px, not 460 px.
+        Assert.Equal((575, 500), Placement.SizeToPhysical(460, 400, 1.25, 1920, 1030));
+    }
+
+    [Fact]
+    public void SizeToPhysical_ShowsAtMostTheWorkArea()
+    {
+        Assert.Equal((575, 1030), Placement.SizeToPhysical(460, 1044, 1.25, 1920, 1030));
+    }
+
+    [Fact]
     public void ToOffset_IsInverseOfToPhysical()
     {
         var (x, y) = Placement.ToPhysical(100, 200, 300, 300, Scaled);
