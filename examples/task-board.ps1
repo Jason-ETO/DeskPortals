@@ -35,6 +35,8 @@ try {
                 elseif ($task.status -match '^(failed|failure)$') { '失败' }
                 elseif ($task.status -match '^(running|in_progress)$') { '进行中' }
                 else { '排队' }
+            # it has run but has not been accepted yet (no 结果.json)
+            if (-not $result -and $status -match '完成$') { $status = '待验收' }
             $executor = if ($result.agent) { $result.agent } elseif ($state.executor) { $state.executor } else { $task.assigned_to }
             if ($executor -match 'claude') { $executor = 'Claude' }
             elseif ($executor -match 'codex') { $executor = 'Codex' }

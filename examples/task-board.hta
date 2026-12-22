@@ -69,7 +69,7 @@
   /* status is a coloured dot, the executor an icon; names are in their tooltips */
   .st { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 4px; background: var(--fg3); }
   .st.done { background: var(--success); } .st.part { background: var(--warn); } .st.failed { background: var(--danger); }
-  .st.running { background: #2886de; } .st.waiting { background: transparent; border: 2px solid var(--warn); box-sizing: border-box; }
+  .st.running { background: #2886de; } .st.waiting, .st.review { background: #9b4dff; box-shadow: 0 0 0 2px var(--bg1, Canvas), 0 0 0 3.5px #9b4dff; animation: ask 1.6s ease-in-out infinite; } @keyframes ask { 50% { opacity: .25; } }
   .ex { flex: none; align-self: center; width: 12px; height: 12px; }
   .ex svg { display: block; width: 12px; height: 12px; fill: none; stroke: #d97757; stroke-width: 1.6; stroke-linecap: round; }
   .ex img { display: block; width: 14px; height: 14px; margin: -1px; border-radius: 3px; background: #ffffff; }
@@ -104,9 +104,9 @@
   const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
   const script = dir + "\\task-board.ps1";
   const out = dir.replace(/\\[^\\]*$/, "") + "\\.local\\task-board.json";
-  const styles = {"完成":"done","部分完成":"part","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued"};
+  const styles = {"完成":"done","部分完成":"part","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued","待验收":"review"};
   // shown names; the data keeps the Chinese values
-  const names = {"完成":"Done","部分完成":"Partly done","进行中":"Running","等 Jason":"Waiting for Jason","失败":"Failed","排队":"Queued"};
+  const names = {"完成":"Done","部分完成":"Partly done","进行中":"Running","等 Jason":"Needs you","失败":"Failed","排队":"Queued","待验收":"To review"};
   let data = null, started = 0, problem = "", shown = "", tasks = [];
 
   const when = ms => { const t = new Date(ms); return (t.getMonth() + 1) + "." + t.getDate(); };
@@ -147,7 +147,7 @@
       const d = +el.dataset.d, [from, to] = dayBounds(d, now);
       const day = tasks.filter(t => { const f = Date.parse(t.finished); return f >= from && f < to; })
         .map(t => ({ id: t.id, n: parseInt(String(t.id).replace(/\D+/g, ""), 10), status: t.status }));
-      const done = day.filter(t => t.status === "完成" || t.status === "部分完成").length;
+      const done = day.filter(t => t.status === "完成" || t.status === "部分完成" || t.status === "待验收").length;
       const failed = day.filter(t => t.status === "失败").length;
       const nums = day.filter(t => Number.isFinite(t.n)).sort((a, b) => a.n - b.n);
       const range = !nums.length ? "" : nums[0].id === nums[nums.length - 1].id ? short(nums[0].id) : short(nums[0].id) + " to " + short(nums[nums.length - 1].id);
@@ -173,7 +173,7 @@
       const i = row.dataset.i, task = tasks[i];
       const time = task.status === "进行中" ? now : Date.parse(task.finished);
       // Running and queued tasks always show; finished ones only inside the range.
-      const inside = Number.isFinite(time) ? time >= start && time <= end : !/完成|失败/.test(task.status);
+      const inside = Number.isFinite(time) ? time >= start && time <= end : !/完成|失败|待验收/.test(task.status);
       row.classList.toggle("out", !inside);
       // Show the date only on the first visible row of each start day.
       const day = row.dataset.day;
@@ -232,7 +232,9 @@
       if (sig !== shown) {
         shown = sig;
         // newest activity first (a merged record keeps its first start)
-        tasks = data.tasks.slice().sort((a, b) => (Date.parse(b.finished || b.started) || 0) - (Date.parse(a.finished || a.started) || 0));
+        // queued tasks on top, then newest first
+        const age = t => t.status === "排队" ? Number.MAX_SAFE_INTEGER : Date.parse(t.finished || t.started) || 0;
+        tasks = data.tasks.slice().sort((a, b) => age(b) - age(a));
         const scroll = list.scrollTop;
         list.innerHTML = tasks.map((task, i) => {
           const start = Date.parse(task.finished || task.started);
