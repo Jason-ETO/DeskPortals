@@ -280,7 +280,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clock = (ms, zone) => new Date(ms).toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
-  const dayLabel = ms => new Date(ms).toLocaleDateString("en-AU", { timeZone: SHOW_ZONE, day: "numeric", month: "short" });
+  const dayLabel = ms => new Date(ms).toLocaleDateString("en-US", { timeZone: SHOW_ZONE, month: "numeric", day: "numeric" }).replace("/", ".");
   const melDay = ms => { const p = parts(ms, SHOW_ZONE); return dayNumber(p.year, p.month, p.day); };
   const melMidnight = day => { const p = dayParts(day); return wallToUtc(p.y, p.m, p.d, 0, 0, 0, SHOW_ZONE); };
 

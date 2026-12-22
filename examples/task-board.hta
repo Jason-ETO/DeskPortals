@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>任务看板</title>
+<title>Task board</title>
 <style>
   :root {
     color-scheme: light dark;
     --bg-page: #fafafa; --bg-card: #ffffff; --bg-hover: #f5f5f5; --bg-pressed: #e0e0e0; --bg-selected: #ebebeb;
     --fg1: #242424; --fg2: #424242; --fg3: #616161; --stroke: #e0e0e0; --stroke-control: #d1d1d1;
-    --brand-fg: #424242; --danger: #c50f1f;
+    --brand-fg: #424242; --danger: #c50f1f; --success: #107c10; --warn: #bc4b09;
     --shadow16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg-page: #1f1f1f; --bg-card: #292929; --bg-hover: #3d3d3d; --bg-pressed: #1f1f1f; --bg-selected: #383838;
       --fg1: #ffffff; --fg2: #d6d6d6; --fg3: #adadad; --stroke: #3d3d3d; --stroke-control: #666666;
-      --brand-fg: #d6d6d6; --danger: #dc626d;
+      --brand-fg: #d6d6d6; --danger: #dc626d; --success: #54b054; --warn: #faa06b;
       --shadow16: 0 0 2px rgba(0, 0, 0, .24), 0 8px 16px rgba(0, 0, 0, .28);
     }
   }
@@ -28,10 +28,11 @@
   button:hover { background: var(--bg-hover); color: var(--fg1); }
   button:active { background: var(--bg-pressed); }
   button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
-  header { display: flex; justify-content: flex-end; gap: 6px; }
-  .segmented { display: flex; gap: 2px; }
-  .segmented button { min-width: 40px; height: 24px; padding: 0 8px; }
-  button[aria-pressed="true"] { background: var(--bg-selected); color: var(--fg1); border-color: var(--stroke-control); font-weight: 600; }
+  header { display: flex; align-items: flex-start; gap: 6px; }
+  #mini { flex: 1; min-width: 0; }
+  #week { position: relative; height: 18px; background: var(--bg-selected); border-radius: 4px; }
+  #weekScale { display: flex; text-align: center; }
+  #weekScale span { flex: 1; font-size: 10px; line-height: 12px; }
   #track { position: relative; height: 24px; background: var(--bg-selected); border-radius: 4px; }
   #scale { display: flex; text-align: center; }
   #scale span { flex: 1; }
@@ -39,19 +40,44 @@
   .mk::after { content: ""; position: absolute; left: 1px; width: 2px; top: 3px; bottom: 3px; background: var(--fg3); border-radius: 1px; }
   .mk.hl { z-index: 1; }
   .mk.hl::after { background: var(--fg1); outline: 1px solid var(--stroke-control); }
+  .seg { position: absolute; top: 0; bottom: 0; width: calc(100% / 7); cursor: pointer; border-radius: 4px; }
+  .seg + .seg { border-left: 1px solid var(--stroke-control); border-radius: 0 4px 4px 0; }
+  .seg:hover { background: var(--bg-hover); }
+  .seg.sel { background: var(--stroke-control); box-shadow: inset 0 0 0 1px var(--fg1); }
   #refresh { width: 24px; height: 24px; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
   #refresh.bad { color: var(--danger); }
   main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
   .row.out { display: none; }
   .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .row { cursor: pointer; }
-  .row.expanded .when { display: none; }
-  .row.expanded { align-items: flex-start; background: var(--bg-hover); }
-  .expanded .desc { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; color: var(--fg1); }
   .row + .row { border-top: 1px solid var(--stroke); }
   .row:hover, .row.hl { background: var(--bg-selected); }
-  .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .when { flex: none; width: 40px; padding-right: 4px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; white-space: nowrap; }
   .when b { display: block; font-weight: 600; color: var(--fg1); }
+  #list .when b { display: none; }
+  /* the date is a small heading above the first row of each day */
+  #list .row { flex-wrap: wrap; row-gap: 2px; align-items: baseline; }
+  #list .row:not(.out):not(.same)::before { content: attr(data-date); flex-basis: 100%; color: var(--fg1); font-size: 14px; font-weight: 600; line-height: 20px; }
+  /* one line per task; expanding only adds the description underneath */
+  #list .row .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+  #list .row .top .dir { flex: 0 0 72px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #list .row .top b { flex: 0 0 34px; }
+  .top .title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; color: var(--fg2); }
+  #list .row .desc { display: none; }
+  #list .row.expanded .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; flex-basis: 100%; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; color: var(--fg1); }
+  #list .row .top { flex: none; }
+  /* status is a coloured dot, the executor an icon; names are in their tooltips */
+  .st { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 4px; background: var(--fg3); }
+  .st.done { background: var(--success); } .st.part { background: var(--warn); } .st.failed { background: var(--danger); }
+  .st.running { background: #2886de; } .st.waiting { background: transparent; border: 2px solid var(--warn); box-sizing: border-box; }
+  .ex { flex: none; align-self: center; width: 12px; height: 12px; }
+  .ex svg { display: block; width: 12px; height: 12px; fill: none; stroke: #d97757; stroke-width: 1.6; stroke-linecap: round; }
+  .ex img { display: block; width: 14px; height: 14px; margin: -1px; border-radius: 3px; background: #ffffff; }
+  /* fixed columns so rows line up; the folder name, which varies, comes last */
+  .top { font-variant-numeric: tabular-nums; }
+  #list .row .top b { flex: none; width: 30px; }
+  #list .row .top { min-width: 0; flex: 1; }
+  .top .dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .what { flex: 1; min-width: 0; }
   .top { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
   .top b { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
@@ -66,10 +92,10 @@
 </head>
 <body>
   <header>
-    <div class="segmented" role="group" aria-label="时间范围"><button data-view="day">24小时</button><button data-view="week">本周</button></div>
+    <div id="mini"><div id="week"></div><div id="weekScale" class="label"></div></div>
     <button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button>
   </header>
-  <div><div id="track"></div><div id="scale" class="label"></div></div>
+  <div id="bar"><div id="track"></div><div id="scale" class="label"></div></div>
   <main id="list"></main>
   <div id="btip"></div>
 <script>
@@ -78,18 +104,22 @@
   const dir = decodeURIComponent(location.pathname).replace(/^\//, "").replace(/\/[^/]*$/, "").replace(/\//g, "\\");
   const script = dir + "\\task-board.ps1";
   const out = dir.replace(/\\[^\\]*$/, "") + "\\.local\\task-board.json";
-  const styles = {"完成":"done","部分完成":"done","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued"};
+  const styles = {"完成":"done","部分完成":"part","进行中":"running","等 Jason":"waiting","失败":"failed","排队":"queued"};
+  // shown names; the data keeps the Chinese values
+  const names = {"完成":"Done","部分完成":"Partly done","进行中":"Running","等 Jason":"Waiting for Jason","失败":"Failed","排队":"Queued"};
   let data = null, started = 0, problem = "", shown = "", tasks = [];
 
-  const when = ms => new Date(ms).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  const when = ms => { const t = new Date(ms); return (t.getMonth() + 1) + "." + t.getDate(); };
   const clock = ms => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  function elapsed(task) {
-    const start = Date.parse(task.started);
-    const end = task.finished ? Date.parse(task.finished) : task.status === "进行中" ? Date.now() : NaN;
-    if (!Number.isFinite(start) || !Number.isFinite(end)) return "-";
-    const sec = Math.max(0, Math.floor((end - start) / 1000));
-    const hours = Math.floor(sec / 3600), minutes = Math.floor(sec % 3600 / 60);
-    return (hours ? hours + "时 " : "") + minutes + "分 " + sec % 60 + "秒";
+  // the ChatGPT app's black-and-white icon, for Codex rows
+  const CHATGPT_ICON = "data:image/png;base64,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";
+  // short ids: T-068 -> T68
+  const short = id => String(id).replace(/^T-0*/, "T");
+  function icon(executor) {
+    if (!executor) return "";
+    const codex = /codex/i.test(executor);
+    const art = codex ? `<img alt="" src="${CHATGPT_ICON}">` : '<svg viewBox="0 0 12 12"><path d="M6 1v10M1 6h10M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>';
+    return `<span class="ex" data-btip="${esc(executor)}">${art}</span>`;
   }
   let expandedKey = null;
   const list = $("list");
@@ -101,38 +131,81 @@
     list.querySelectorAll(".row").forEach(el => el.classList.toggle("expanded", el.dataset.key === expandedKey));
   });
 
-  let view = "day", lastMinute = -1;
+  let lastMinute = -1;
+  // 7-day view: the bar is split into 7 calendar days (oldest left, today right).
+  let selDay = 6;
+  function dayBounds(d, now) {
+    const t = new Date(now);
+    return [new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6 + d).getTime(), new Date(t.getFullYear(), t.getMonth(), t.getDate() - 5 + d).getTime()];
+  }
+  function segments() {
+    return Array.from({ length: 7 }, (_, d) => `<div class="seg${d === selDay ? " sel" : ""}" data-d="${d}" style="left:${d * 100 / 7}%"></div>`).join("");
+  }
+  function showDay() {
+    const now = Date.now();
+    document.querySelectorAll(".seg").forEach(el => {
+      const d = +el.dataset.d, [from, to] = dayBounds(d, now);
+      const day = tasks.filter(t => { const f = Date.parse(t.finished); return f >= from && f < to; })
+        .map(t => ({ id: t.id, n: parseInt(String(t.id).replace(/\D+/g, ""), 10), status: t.status }));
+      const done = day.filter(t => t.status === "完成" || t.status === "部分完成").length;
+      const failed = day.filter(t => t.status === "失败").length;
+      const nums = day.filter(t => Number.isFinite(t.n)).sort((a, b) => a.n - b.n);
+      const range = !nums.length ? "" : nums[0].id === nums[nums.length - 1].id ? short(nums[0].id) : short(nums[0].id) + " to " + short(nums[nums.length - 1].id);
+      el.dataset.btip = `${when(from)}\nDone ${done}` + (failed ? `, Failed ${failed}` : "") + (range ? `\n${range}` : "");
+      el.classList.toggle("sel", d === selDay);
+    });
+  }
+  function scrollToDay(d) {
+    const now = Date.now(), [from, to] = dayBounds(d, now);
+    const row = Array.from(list.querySelectorAll(".row:not(.out)")).find(r => {
+      const task = tasks[r.dataset.i], time = task.status === "进行中" ? now : Date.parse(task.finished);
+      return time >= from && time < to;
+    });
+    if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  }
   function timeline() {
-    const now = Date.now(), start = new Date(now), week = view === "week";
+    const now = Date.now(), start = new Date(dayBounds(0, now)[0]);
     lastMinute = Math.floor(now / 60000);
-    if (week) { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (start.getDay() + 6) % 7); }
-    else start.setTime(now - 86400000);
-    const boundary = i => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    const end = week ? boundary(7) : new Date(now);
-    $("scale").innerHTML = Array.from({ length: week ? 7 : 8 }, (_, i) =>
-      `<span>${week ? when(boundary(i)) : String((start.getHours() + i * 3) % 24).padStart(2, "0")}</span>`).join("");
-    document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
-    const marks = [];
+    const end = new Date(now);
+    $("weekScale").innerHTML = Array.from({ length: 7 }, (_, d) => `<span>${when(dayBounds(d, now)[0])}</span>`).join("");
+    let lastDay = null;
     list.querySelectorAll(".row").forEach(row => {
       const i = row.dataset.i, task = tasks[i];
       const time = task.status === "进行中" ? now : Date.parse(task.finished);
       // Running and queued tasks always show; finished ones only inside the range.
       const inside = Number.isFinite(time) ? time >= start && time <= end : !/完成|失败/.test(task.status);
       row.classList.toggle("out", !inside);
-      if (inside && Number.isFinite(time)) marks.push({ i, time });
+      // Show the date only on the first visible row of each start day.
+      const day = row.dataset.day;
+      row.classList.toggle("same", inside && !!day && day === lastDay);
+      if (inside) lastDay = day;
     });
+    $("week").innerHTML = segments();
+    showDay();
+    // the 24 h bar: one marker per task, hour labels every 3 hours
+    const from = now - 86400000, hour = new Date(from).getHours();
+    $("scale").innerHTML = Array.from({ length: 8 }, (_, i) => `<span>${String((hour + i * 3) % 24).padStart(2, "0")}</span>`).join("");
+    const marks = Array.from(list.querySelectorAll(".row")).map(row => {
+      const i = row.dataset.i, task = tasks[i];
+      return { i, time: task.status === "\u8FDB\u884C\u4E2D" ? now : Date.parse(task.finished) };
+    }).filter(m => m.time >= from && m.time <= now);
     // Keep adjacent completions individually reachable.
     const width = $("track").clientWidth, pitch = 5;
     let next = 0;
     $("track").innerHTML = marks.sort((a, b) => a.time - b.time).map(({ i, time }, j) => {
-      const x = Math.min(width - (marks.length - j) * pitch, Math.max(next, width * (time - start) / (end - start) - 2));
+      const x = Math.min(width - (marks.length - j) * pitch, Math.max(next, width * (time - from) / 86400000 - 2));
       next = x + pitch;
-      return `<div class="mk" data-i="${i}" data-btip="${esc(tasks[i].id)} ${week ? when(time) + " " : ""}${clock(time)}" style="left:${x}px"></div>`;
+      return `<div class="mk" data-i="${i}" data-btip="${esc(short(tasks[i].id))} ${clock(time)}" style="left:${x}px"></div>`;
     }).join("");
     document.querySelectorAll(".row.hl").forEach(row => row.classList.remove("hl"));
     const hovered = document.querySelector(".row:hover, .mk:hover");
     if (hovered) highlight(hovered, true);
   }
+  $("week").addEventListener("click", ev => {
+    const seg = ev.target.closest(".seg");
+    if (seg) { selDay = +seg.dataset.d; showDay(); scrollToDay(selDay); }
+  });
+
   $("track").addEventListener("click", ev => {
     const mk = ev.target.closest(".mk");
     const row = mk && list.querySelector(`.row[data-i="${mk.dataset.i}"]`);
@@ -146,11 +219,6 @@
   }
   document.addEventListener("pointerover", ev => highlight(ev.target, true));
   document.addEventListener("pointerout", ev => highlight(ev.target, false));
-  document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
-    view = b.dataset.view;
-    timeline();
-  }));
-
   function stamp() {
     const at = data ? data.generatedAt : 0;
     const text = problem ? "Update failed (" + problem + ")"
@@ -163,20 +231,20 @@
       const sig = JSON.stringify(data.tasks);
       if (sig !== shown) {
         shown = sig;
-        // newest first
-        tasks = data.tasks.slice().sort((a, b) => (Date.parse(b.started) || 0) - (Date.parse(a.started) || 0));
+        // newest activity first (a merged record keeps its first start)
+        tasks = data.tasks.slice().sort((a, b) => (Date.parse(b.finished || b.started) || 0) - (Date.parse(a.finished || a.started) || 0));
         const scroll = list.scrollTop;
         list.innerHTML = tasks.map((task, i) => {
-          const start = Date.parse(task.started), desc = task.description || "-";
-          return `<div class="row${task.id === expandedKey ? " expanded" : ""}" data-i="${i}" data-key="${esc(task.id)}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
-            `<div class="what"><div class="top"><b>${esc(task.id)}</b><span class="label ${styles[task.status] || "queued"}">${esc(task.status)}</span>` +
-            `<span class="label">${esc(task.executor || "-")}</span><span class="label el" data-i="${i}">${esc(elapsed(task))}</span></div>` +
+          const start = Date.parse(task.finished || task.started);
+          const desc = String(task.description || "").replace(/^\s*(?:工作目录是[^。]*。|[(（]\s*WorkDir[^)）]*[)）]\s*[.。]?)\s*/, "") || "-";
+          return `<div class="row${task.id === expandedKey ? " expanded" : ""}" data-i="${i}" data-key="${esc(task.id)}" data-date="${Number.isFinite(start) ? when(start) : ""}" data-day="${Number.isFinite(start) ? new Date(start).toDateString() : ""}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
+            `<div class="what"><div class="top"><i class="st ${styles[task.status] || "queued"}" data-btip="${esc(names[task.status] || task.status)}"></i><b>${esc(short(task.id))}</b>` +
+            `${icon(task.executor)}<span class="label dir">${esc(task.dir || "")}</span><span class="title">${esc(task.title || "")}</span></div>` +
             `<span class="desc">${esc(desc)}</span></div></div>`;
         }).join("");
         timeline();
         list.scrollTop = scroll;
       }
-      document.querySelectorAll(".el").forEach(node => { node.textContent = elapsed(tasks[+node.dataset.i]); });
     }
     if (lastMinute !== Math.floor(Date.now() / 60000)) timeline();
     stamp();
@@ -196,9 +264,9 @@
         if (!data || fresh.generatedAt > data.generatedAt) data = fresh;
         if (started && fresh.generatedAt >= started) { started = 0; problem = ""; }
       }
-      if (started && Date.now() - started > 30000) { started = 0; problem = "读取超时"; }
+      if (started && Date.now() - started > 30000) { started = 0; problem = "read timed out"; }
       if (!started && (force === true || !data || Date.now() - data.generatedAt >= 5000)) run();
-    } catch (_) { problem = "无法刷新，请在 DeskPortals HTML 框内打开"; }
+    } catch (_) { problem = "cannot refresh; open it in a DeskPortals HTML frame"; }
     draw();
   }
 

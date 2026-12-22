@@ -91,7 +91,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clock = sec => new Date(sec * 1000).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const dateText = sec => new Date(sec * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  const dateText = sec => { const d = new Date(sec * 1000); return (d.getMonth() + 1) + "." + d.getDate(); };
   const tokens = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " B" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + " M" : n >= 1e3 ? Math.round(n / 1e3) + " k" : String(n);
   function span(ms) {
     const total = Math.max(0, Math.round(ms / 1000)), d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60);
@@ -180,7 +180,7 @@
     const top = peak, steps = [top / 2, top];
     $("area").innerHTML = steps.map(v => `<div class="grid" style="bottom:${v / top * 100}%"><span class="grid-label">${tokens(v)}</span></div>`).join("") + '<div class="axis"></div>' +
       `<div class="days">${slots.map(x => `<div class="day${x.reset ? " reset" : ""}" data-tip="${esc(x.label + ": " + tokens(x.tokens) + " tokens, " + x.messages + " replies" + (x.reset ? ", weekly reset at " + clock(d.resetAt) : ""))}"><i style="height:${x.tokens / top * 100}%"></i></div>`).join("")}</div>`;
-    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}">${x.label.split(" ")[0]}<i class="mon"> ${x.label.split(" ")[1]}</i></span>`).join("");
+    $("xl").innerHTML = slots.map(x => `<span class="${x.today ? "today" : ""}"><i class="mon">${x.label.split(".")[0]}.</i>${x.label.split(".")[1]}</span>`).join("");
     $("total").textContent = tokens(work) + " tokens in 7 days";
     $("total").dataset.btip = `Claude Code on this PC: ${t.messages} replies. Input, cache writes and output tokens; ${tokens(t.read)} cache reads not counted. Chats on claude.ai, other devices and cloud sessions are not counted.`;
     $("date").className = "label" + (problem ? " down" : "");

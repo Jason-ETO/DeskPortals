@@ -3,6 +3,15 @@
 Rules Jason settled on 2026-12-19 for every HTML frame page. Every new page must be copied from `examples/frame-template.html` (Claude and Codex alike), not written from scratch. The template holds the tokens, header with headline, range switch and refresh button, the `#btip` tooltip card, the fit-without-scrolling media queries and the `.hta` helper pattern.
 The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and `examples/calendar-today.hta`.
 
+## Format for every frame (Jason, 2026-12-22)
+
+- UI text is in English. Content such as task descriptions stays in its own language.
+- Task ids are short: `T68`, no hyphen or leading zeros. Not `#68`, which reads as a GitHub issue or PR.
+- Range labels are lowercase: `24h`, `7d`, `30d`.
+- Prefer one line per row. Keep fixed-width items first and the variable-length text last. Leave out numbers that do not help a decision.
+- Use an icon or a colour in place of a repeated word (status dot, product icon) and name it in the `data-btip` tooltip.
+- Show a date once, as a heading over the first row of its day.
+
 ## Colours and type
 
 - Light and dark follow Windows (`prefers-color-scheme`; the app also sets the page's scheme from its Theme setting). No `max-width`.
@@ -21,7 +30,7 @@ The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and
 - No card outlines, no coloured edges and no gaps between frames. Frames sit flush in two columns, each frame 360 x 260: x 600 has Claude usage and Codex usage; x 960 has Melbourne weather, AUD to CNY and calendar, top to bottom (Jason, 2026-12-21). A gap under 8 px is snapped shut by the app anyway.
 - Frames are told apart by the title bar. Its colour follows the theme (dark #292929 or light #EBEBEB at 90%); the app switches it when it is one of those two colours.
 - No scrolling. Fit the content in the frame; hide rows that do not fit whole; drop detail text before shrinking type. Exception: the task board list scrolls (the page itself does not).
-- Dates, not weekday names ("19 Dec"). Times in this PC's time zone, with no zone labels.
+- Dates, not weekday names, as month.day with no slashes ("12.22"). Times in this PC's time zone, with no zone labels.
 - Frame title (title bar text) is set in the frame's settings, not by the page ("AUD to CNY", "Claude usage").
 
 ## Tooltips and text
