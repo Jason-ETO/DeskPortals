@@ -153,8 +153,11 @@ public class MonitorService
         var rect = GetRect(window);
         var monitor = rect == null ? null : Placement.MonitorAt(rect, monitors);
         if (rect == null || monitor == null) return;
-        var (offsetX, offsetY) = Placement.ToOffset(rect.X, rect.Y, monitor);
         var instance = window.Instance;
+        // Same monitor and the stored offset already gives this position: keep it (no rounding drift).
+        var (offsetX, offsetY) = instance.MonitorAssignment?.Id == monitor.Id
+            ? Placement.ToOffset(rect.X, rect.Y, monitor, instance.OffsetX, instance.OffsetY)
+            : Placement.ToOffset(rect.X, rect.Y, monitor);
         instance.MonitorAssignment = MonitorRef.From(monitor);
         instance.OffsetX = offsetX;
         instance.OffsetY = offsetY;
@@ -185,7 +188,8 @@ public class MonitorService
             if (after == before) continue;
             // Size and position are DIPs: physical pixels divided by the window's DPI scale (see Place).
             double scale = Interop.GetDpiForWindow(new WindowInteropHelper(window).Handle) / 96.0;
-            window.ResizeTo((after.Right - after.Left) / scale, (after.Bottom - after.Top) / scale, recordPosition: false);
+            window.ResizeTo(Placement.KeepOrConvert(window.Instance.Width, after.Right - after.Left, scale),
+                Placement.KeepOrConvert(window.Instance.Height, after.Bottom - after.Top, scale), recordPosition: false);
             window.MoveTo(after.Left / scale, after.Top / scale);
             Assign(window, monitors);
         }
