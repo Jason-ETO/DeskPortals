@@ -25,11 +25,20 @@ namespace DeskPortals.Util
             DefaultRequestHeaders = { { "User-Agent", "Mozilla/4.0 (compatible; Win32; WinHttp.WinHttpRequest.5)" } },
         };
         private readonly Func<string?> _pageSource;
+        private readonly Action<bool>? _setFrameVisible;
 
         /// <param name="pageSource">The frame's current page address; the bridge answers only .hta pages.</param>
-        public HtaBridge(Func<string?> pageSource)
+        public HtaBridge(Func<string?> pageSource, Action<bool>? setFrameVisible = null)
         {
             _pageSource = pageSource;
+            _setFrameVisible = setFrameVisible;
+        }
+
+        /// <summary>Lets a page hide its whole frame while it has nothing to show, and bring it back.</summary>
+        public void SetFrameVisible(bool visible)
+        {
+            CheckHta();
+            _setFrameVisible?.Invoke(visible);
         }
 
         public bool FileExists(string path)
@@ -114,6 +123,8 @@ namespace DeskPortals.Util
             (function () {
               if (window !== window.top || location.protocol !== 'file:' || !/\.hta$/i.test(location.pathname)) return;
               var host = chrome.webview.hostObjects.sync.hta;
+
+              window.deskportalsFrame = { setVisible: function (visible) { host.SetFrameVisible(!!visible); } };
 
               function TextStream(text) { this._text = text; }
               TextStream.prototype.ReadAll = function () { var t = this._text; this._text = ''; return t; };
