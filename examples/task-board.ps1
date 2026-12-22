@@ -53,6 +53,9 @@ try {
         }
     })
 } catch { $problem = 'cannot read the task folder' }
+$folder = @{}
+foreach ($task in $tasks) { $folder[$task.id] = $true }
+$names = @{ success = '完成'; partial = '部分完成'; running = '进行中'; waiting = '等 Jason'; review = '待验收'; failed = '失败' }
 $byId = @{}
 foreach ($task in $tasks) { $byId[$task.id] = $task }
 try {
@@ -62,15 +65,20 @@ try {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             try { $record = $line | ConvertFrom-Json }
             catch { $unreadable++; continue }
-            if ($record.task_id -notmatch '^T-\d+$' -or $record.status -notmatch '^(success|partial)$') {
+            if ($record.task_id -notmatch '^T-\d+$' -or -not $names.ContainsKey([string]$record.status)) {
                 $unreadable++
                 continue
             }
+            # later lines win; while the task folder exists, only a final row overrides it
+            if ($folder[$record.task_id] -and $record.status -notmatch '^(success|partial)$') { continue }
+            $executor = $record.executor
+            if ($executor -match 'claude') { $executor = 'Claude' }
+            elseif ($executor -match 'codex') { $executor = 'Codex' }
             $byId[$record.task_id] = [pscustomobject]@{
                 id = $record.task_id
                 description = [string]$record.description
-                status = if ($record.status -eq 'partial') { '部分完成' } else { '完成' }
-                executor = $record.executor
+                status = $names[[string]$record.status]
+                executor = $executor
                 dir = Get-Dir $record.work_dir $record.description
                 title = [string]$record.title
                 started = $record.started_at
