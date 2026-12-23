@@ -217,3 +217,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-23: the task board flags a running task with no update for 3 hours as stuck, keeps the last result while the record file is being written, and runs its helper only when a watched file changes (at least every 5 minutes) (T-089).
 - 2026-12-23: the task board's dot for waiting and to-review tasks blinks once a second in two steps instead of fading (the fade kept the GPU redrawing all the time, about 30% of one core), and the board looks at its files every 5 seconds (T-097).
 - 2026-12-23: example HTML frame page for CPU usage and the busiest programs (`examples/system-monitor.hta`, T-096).
+- 2026-12-24: HTML frames stay above folder frames so overlapping pages remain clickable. Stacking within each type stays unchanged (Jason, T-105).
