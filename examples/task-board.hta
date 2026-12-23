@@ -174,8 +174,8 @@
     list.querySelectorAll(".row").forEach(row => {
       const i = row.dataset.i, task = tasks[i];
       const time = task.status === "进行中" ? now : Date.parse(task.finished);
-      // Running and queued tasks always show; finished ones only inside the range.
-      const inside = Number.isFinite(time) ? time >= start && time <= end : !/完成|失败|待验收/.test(task.status);
+      // Only completed history expires. Open tasks may also have a finish timestamp.
+      const inside = task.status !== "完成" || (time >= start && time <= end);
       row.classList.toggle("out", !inside);
       // Show the date only on the first visible row of each start day.
       const day = row.dataset.day;
@@ -233,13 +233,14 @@
       const sig = JSON.stringify(data.tasks);
       if (sig !== shown) {
         shown = sig;
-        // newest activity first (a merged record keeps its first start)
-        // stuck and queued tasks on top, then newest first; a sheet without times sits next to its neighbours by number
+        // Review first, then other unfinished work, then completed tasks.
+        // Within each group, stuck and queued tasks first, then newest; a sheet without times sits next to its neighbours by number
         const num = t => Number(t.id.replace(/\D/g, "")) || 0, sortAt = new Map();
         let last = 0;
         data.tasks.slice().sort((a, b) => num(a) - num(b)).forEach(t => { const time = Date.parse(t.finished || t.started) || 0; last = time || last; sortAt.set(t, last); });
         const age = t => t.stale || t.status === "排队" ? Number.MAX_SAFE_INTEGER : sortAt.get(t);
-        tasks = data.tasks.slice().sort((a, b) => age(b) - age(a) || num(b) - num(a));
+        const group = t => t.status === "待验收" ? 0 : t.status === "完成" ? 2 : 1;
+        tasks = data.tasks.slice().sort((a, b) => group(a) - group(b) || age(b) - age(a) || num(b) - num(a));
         const scroll = list.scrollTop;
         list.innerHTML = tasks.map((task, i) => {
           const start = Date.parse(task.finished || task.started);
