@@ -29,18 +29,18 @@
   button:active { background: var(--bg-pressed); }
   button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 1px; }
   header { display: flex; align-items: flex-start; gap: 6px; }
-  #mini { flex: 1; min-width: 0; }
+  #mini { container-type: inline-size; flex: 1; min-width: 0; }
   #week { position: relative; height: 18px; background: var(--bg-selected); border-radius: 4px; }
   #weekScale { display: flex; text-align: center; }
   #weekScale span { flex: 1; font-size: 10px; line-height: 12px; }
   #track { position: relative; height: 24px; background: var(--bg-selected); border-radius: 4px; }
   #scale { position: relative; height: 16px; }
   #scale span { position: absolute; transform: translateX(-50%); }
-  .mk { position: absolute; width: 1px; top: 3px; bottom: 3px; transform: translateX(-50%); background: var(--fg3); pointer-events: none; }
-  .mk.hl { background: var(--fg1); }
+  .mk { position: absolute; width: 1px; top: 3px; bottom: 3px; margin-left: -0.5px; background: var(--fg3); pointer-events: none; }
   #btip.time { padding: 1px 5px; white-space: pre; width: max-content; max-width: calc(100vw - 8px); overflow: hidden; font-variant-numeric: tabular-nums; }
-  .seg { position: absolute; top: 0; bottom: 0; width: calc(100% / 7); cursor: pointer; border-radius: 4px; }
+  .seg { text-align: center; font: 11px/18px "Segoe UI", sans-serif; white-space: nowrap; position: absolute; top: 0; bottom: 0; width: calc(100% / 7); cursor: pointer; border-radius: 4px; }
   .seg + .seg { border-left: 1px solid var(--stroke-control); border-radius: 0 4px 4px 0; }
+  @container (min-width: 364px) { .seg::before { content: "Done "; } }
   .seg:hover { background: var(--bg-hover); }
   .seg.sel { background: var(--stroke-control); box-shadow: inset 0 0 0 1px var(--fg1); }
   #refresh { width: 24px; height: 24px; padding: 0; font: 14px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; }
@@ -138,25 +138,31 @@
 
   let lastMinute = -1;
   // 7-day view: the bar is split into 7 calendar days (oldest left, today right).
-  let selDay = 6;
+  let selectedMidnight = null, selDay = -1;
+  const countsAsDone = t => t.status === "完成" || t.status === "部分完成" || t.status === "待验收";
   function dayBounds(d, now) {
     const t = new Date(now);
     return [new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6 + d).getTime(), new Date(t.getFullYear(), t.getMonth(), t.getDate() - 5 + d).getTime()];
   }
   function segments() {
-    return Array.from({ length: 7 }, (_, d) => `<div class="seg${d === selDay ? " sel" : ""}" data-d="${d}" style="left:${d * 100 / 7}%"></div>`).join("");
+    return Array.from({ length: 7 }, (_, d) => `<div class="seg" data-d="${d}" style="left:${d * 100 / 7}%"></div>`).join("");
   }
-  function showDay() {
-    const now = Date.now();
+  function showDay(now) {
+    // Keep the selected calendar date across midnight until it leaves the week.
+    selDay = Array.from({length: 7}, (_, d) => dayBounds(d, now)[0]).indexOf(selectedMidnight);
+    if (selDay < 0) selectedMidnight = null;
     document.querySelectorAll(".seg").forEach(el => {
       const d = +el.dataset.d, [from, to] = dayBounds(d, now);
       const day = tasks.filter(t => { const f = Date.parse(t.finished); return f >= from && f < to; })
         .map(t => ({ id: t.id, n: parseInt(String(t.id).replace(/\D+/g, ""), 10), status: t.status }));
-      const done = day.filter(t => t.status === "完成" || t.status === "部分完成" || t.status === "待验收").length;
+      const done = day.filter(countsAsDone).length;
       const failed = day.filter(t => t.status === "失败").length;
       const nums = day.filter(t => Number.isFinite(t.n)).sort((a, b) => a.n - b.n);
-      const range = !nums.length ? "" : nums[0].id === nums[nums.length - 1].id ? short(nums[0].id) : short(nums[0].id) + " to " + short(nums[nums.length - 1].id);
-      el.dataset.btip = `${when(from)}\nDone ${done}` + (failed ? `, Failed ${failed}` : "") + (range ? `\n${range}` : "");
+      const range = !nums.length ? "" : nums[0].id === nums[nums.length - 1].id ? short(nums[0].id) : short(nums[0].id) + "~" + short(nums[nums.length - 1].id);
+      el.textContent = done;
+      const tip = [range, failed ? `Failed ${failed}` : ""].filter(Boolean).join("\n");
+      if (tip) el.dataset.btip = tip;
+      else delete el.dataset.btip;
       el.classList.toggle("sel", d === selDay);
     });
   }
@@ -208,18 +214,37 @@
       if (inside) lastDay = day;
     });
     $("week").innerHTML = segments();
-    showDay();
-    // Only accepted completions have a place on this rolling 24-hour scale.
-    const from = now - 86400000, width = $("track").clientWidth;
-    const divisions = width >= 650 ? 12 : width >= 420 ? 8 : width >= 260 ? 6 : 4;
-    $("scale").innerHTML = Array.from({ length: divisions - 1 }, (_, i) => {
-      const fraction = (i + 1) / divisions;
-      return '<span style="left:' + fraction * 100 + '%">' + clock(from + fraction * 86400000) + '</span>';
-    }).join("");
+    showDay(now);
+    // Local midnights can be 23 or 25 hours apart on DST transitions.
+    const daily = selectedMidnight !== null;
+    const [from, to] = daily ? dayBounds(selDay, now) : [now - 86400000, now];
+    const width = $("track").clientWidth;
+    // Daily endpoint labels need room on both sides of the inner ticks.
+    const divisions = daily ? ([12, 8, 6, 4, 2].find(n => width >= n * 52) || 1)
+      : width >= 650 ? 12 : width >= 420 ? 8 : width >= 260 ? 6 : 4;
+    const ticks = [];
+    if (daily) {
+      for (let i = 1; i < divisions; i++) ticks.push(from + (to - from) * i / divisions);
+    } else {
+      // Keep the rolling window exact. Only labels snap to local whole hours.
+      const startHour = new Date(from);
+      startHour.setMinutes(0, 0, 0);
+      for (let t = +startHour; t < to; t += 3600000) {
+        const local = new Date(t);
+        const edge = Math.min(t - from, to - t) * width / (to - from);
+        if (edge >= 19 && local.getHours() % (24 / divisions) === 0) ticks.push(t);
+      }
+    }
+    $("scale").innerHTML = ticks.map(t =>
+      '<span style="left:' + (t - from) * 100 / (to - from) + '%">' + clock(t) + '</span>'
+    ).join("");
+    if (daily) $("scale").insertAdjacentHTML("beforeend",
+      '<span style="left:0;transform:none">00:00</span><span style="right:0;transform:none">24:00</span>');
     $("track").innerHTML = tasks.map((task, i) => {
       const time = Date.parse(task.finished);
-      if (task.status !== "完成" || !(time >= from && time <= now)) return "";
-      const x = (time - from) / 86400000 * 100;
+      if (!(daily ? countsAsDone(task) : task.status === "完成")) return "";
+      if (!(time >= from && (daily ? time < to : time <= to))) return "";
+      const x = (time - from) / (to - from) * 100;
       return '<div class="mk" data-i="' + i + '" data-btip="' + clock(time) + '" style="left:' + x + '%"></div>';
     }).join("");
     clearMark();
@@ -229,7 +254,11 @@
   }
   $("week").addEventListener("click", ev => {
     const seg = ev.target.closest(".seg");
-    if (seg) { selDay = +seg.dataset.d; showDay(); scrollToDay(selDay); }
+    if (!seg) return;
+    const midnight = dayBounds(+seg.dataset.d, Date.now())[0];
+    selectedMidnight = selectedMidnight === midnight ? null : midnight;
+    timeline();
+    scrollToDay(selDay < 0 ? 6 : selDay);
   });
 
   // Widen the hit area independently of the 1px marks, even in dense clusters.
