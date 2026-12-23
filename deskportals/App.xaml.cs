@@ -33,6 +33,7 @@ namespace DeskPortals
                 Application.Current.Shutdown();
                 return;
             }
+            _ = Task.Run(BundleCache.Trim);
 #endif
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Critical;
             base.OnStartup(e);
