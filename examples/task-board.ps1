@@ -17,6 +17,10 @@ function Read-StatusFile($directory, $name) {
     }
 }
 $unreadable = 0
+# a running task with no update for this long is flagged as stuck
+$staleHours = 3
+$previous = @{}
+try { foreach ($task in ([IO.File]::ReadAllText($Out) | ConvertFrom-Json).tasks) { $previous[$task.id] = $task } } catch {}
 $problem = ''
 $tasks = @()
 try {
@@ -61,7 +65,8 @@ foreach ($task in $tasks) { $byId[$task.id] = $task }
 try {
     $archive = Join-Path ([IO.DirectoryInfo]$Root).Parent.FullName '记录.jsonl'
     if (Test-Path -LiteralPath $archive -PathType Leaf) {
-        foreach ($line in [IO.File]::ReadLines($archive)) {
+        # read in one go, so a writer is not locked out while the rows are parsed
+        foreach ($line in [IO.File]::ReadAllLines($archive)) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             try { $record = $line | ConvertFrom-Json }
             catch { $unreadable++; continue }
@@ -86,10 +91,39 @@ try {
             }
         }
     }
-} catch { $problem += ' cannot read the archive' }
+} catch {
+    # a program is writing it: keep the last result, so archived tasks do not vanish
+    $problem += ' cannot read the archive'
+    foreach ($id in $previous.Keys) { if (-not $folder[$id] -or $previous[$id].status -match '完成$') { $byId[$id] = $previous[$id] } }
+}
 $tasks = @($byId.Values | Sort-Object id -Descending)
+# last update: the start, the moment the board saw it running again, or a newer file in the task folder
+foreach ($task in $tasks) {
+    $updated = $null
+    $stale = $false
+    if ($task.status -eq '进行中') {
+        $old = $previous[$task.id]
+        $updated = if ($old.status -eq '进行中' -and $old.updated) { $old.updated }
+            elseif ($old -and $old.status -ne '进行中') { [DateTimeOffset]::Now.ToString('o') }
+            else { $task.started }
+        $last = [DateTimeOffset]::MinValue
+        [void][DateTimeOffset]::TryParse([string]$updated, [ref]$last)
+        if ($folder[$task.id]) {
+            foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root $task.id) -File -ErrorAction SilentlyContinue) {
+                if ([DateTimeOffset]$file.LastWriteTime -gt $last) { $last = [DateTimeOffset]$file.LastWriteTime; $updated = $last.ToString('o') }
+            }
+        }
+        $stale = $last -gt [DateTimeOffset]::MinValue -and ([DateTimeOffset]::Now - $last).TotalHours -ge $staleHours
+    }
+    $task | Add-Member -NotePropertyName updated -NotePropertyValue $updated -Force
+    $task | Add-Member -NotePropertyName stale -NotePropertyValue $stale -Force
+}
 if ($unreadable) { $problem += " $unreadable status files or archive rows cannot be read" }
-$data = @{ generatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); problem = $problem; tasks = $tasks }
+# the files behind this result: the page runs this script again when one of them changes
+$watch = @($archive) + @($folder.Keys | Sort-Object | ForEach-Object {
+    foreach ($name in '任务.json', '状态.json', '结果.json') { Join-Path (Join-Path $Root $_) $name }
+})
+$data = @{ generatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); problem = $problem; tasks = $tasks; watch = $watch }
 $folder = Split-Path -Parent $Out
 [IO.Directory]::CreateDirectory($folder) | Out-Null
 $tmp = "$Out.tmp"

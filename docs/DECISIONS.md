@@ -213,3 +213,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-21: Settings > Arrange frames (layout preview, X/Y/W/H, PowerPoint-style alignment).
 - 2026-12-21: AUD to CNY, calendar, AI maths and the frame template adapt to small frames (down to 160x72 page size), done by Codex and reviewed.
 - 2026-12-21: installs ask the app to quit (`deskportals-cli quit`) so no dead tray icon is left; the usage pages' reset line sits in the middle of the gap between bars.
+- 2026-12-23: the task board flags a running task with no update for 3 hours as stuck, keeps the last result while the record file is being written, and runs its helper only when a watched file changes (at least every 5 minutes) (T-089).
