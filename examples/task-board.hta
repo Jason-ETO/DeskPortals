@@ -63,6 +63,7 @@
   #list .row .top .dir { flex: 0 0 72px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #list .row .top b { flex: 0 0 34px; }
   .top .title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; color: var(--fg2); }
+  #list .deps { flex-basis: 100%; overflow-wrap: anywhere; color: var(--fg1); font-size: 12px; }
   #list .row .desc { display: none; }
   #list .row.expanded .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; flex-basis: 100%; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; color: var(--fg1); }
   #list .row .top { flex: none; }
@@ -75,7 +76,7 @@
   .ex img { display: block; width: 14px; height: 14px; margin: -1px; border-radius: 3px; background: #ffffff; }
   /* fixed columns so rows line up; the folder name, which varies, comes last */
   .top { font-variant-numeric: tabular-nums; }
-  #list .row .top b { flex: none; width: 30px; }
+  #list .row .top b { flex: none; width: 36px; }
   #list .row .top { min-width: 0; flex: 1; }
   .top .dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .what { flex: 1; min-width: 0; }
@@ -165,6 +166,28 @@
     });
     if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
   }
+  // Follow only explicit links. Each task keeps one row even with shared or cyclic links.
+  function dependencies(items) {
+    const byId = new Map(items.map(t => [t.id, t]));
+    const links = new Map(), labels = new Map();
+    for (const t of items) {
+      if (!Array.isArray(t.depends_on)) continue;
+      const ids = [...new Set(t.depends_on.filter(id => typeof id === "string" && /^T-\d+$/.test(id)))];
+      if (!ids.length) continue;
+      links.set(t.id, ids);
+      const waiting = ids.filter(id => byId.get(id)?.status !== "完成")
+        .map(id => byId.has(id) ? id : id + "（缺失）");
+      const count = (ids.length - waiting.length) + "/" + ids.length;
+      labels.set(t.id, count + (waiting.length ? " · 等待 " + waiting.join("、") : " · 已全部验收"));
+    }
+    const active = new Set(items.filter(t => t.status !== "完成").map(t => t.id));
+    // Set iteration visits newly added prerequisites once, without recursion.
+    for (const id of active) {
+      for (const child of links.get(id) || []) active.add(child);
+    }
+    return {active, labels};
+  }
+  let deps = {active: new Set(), labels: new Map()};
   function timeline() {
     const now = Date.now(), start = new Date(dayBounds(0, now)[0]);
     lastMinute = Math.floor(now / 60000);
@@ -175,7 +198,7 @@
       const i = row.dataset.i, task = tasks[i];
       const time = task.status === "进行中" ? now : Date.parse(task.finished);
       // Only completed history expires. Open tasks may also have a finish timestamp.
-      const inside = task.status !== "完成" || (time >= start && time <= end);
+      const inside = deps.active.has(task.id) || (time >= start && time <= end);
       row.classList.toggle("out", !inside);
       // Show the date only on the first visible row of each start day.
       const day = row.dataset.day;
@@ -239,7 +262,8 @@
         let last = 0;
         data.tasks.slice().sort((a, b) => num(a) - num(b)).forEach(t => { const time = Date.parse(t.finished || t.started) || 0; last = time || last; sortAt.set(t, last); });
         const age = t => t.stale || t.status === "排队" ? Number.MAX_SAFE_INTEGER : sortAt.get(t);
-        const group = t => t.status === "待验收" ? 0 : t.status === "完成" ? 2 : 1;
+        deps = dependencies(data.tasks);
+        const group = t => t.status === "待验收" ? 0 : t.status !== "完成" ? 1 : deps.active.has(t.id) ? 2 : 3;
         tasks = data.tasks.slice().sort((a, b) => group(a) - group(b) || age(b) - age(a) || num(b) - num(a));
         const scroll = list.scrollTop;
         list.innerHTML = tasks.map((task, i) => {
@@ -248,6 +272,7 @@
           return `<div class="row${task.id === expandedKey ? " expanded" : ""}" data-i="${i}" data-key="${esc(task.id)}" data-date="${Number.isFinite(start) ? when(start) : ""}" data-day="${Number.isFinite(start) ? new Date(start).toDateString() : ""}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
             `<div class="what"><div class="top"><i class="st ${task.stale ? "stale" : styles[task.status] || "queued"}" data-btip="${esc(task.stale ? "Stuck? No update since " + when(Date.parse(task.updated)) + " " + clock(Date.parse(task.updated)) : names[task.status] || task.status)}"></i><b>${esc(short(task.id))}</b>` +
             `${icon(task.executor)}${task.stale ? '<span class="stuck">Stuck?</span>' : ""}<span class="label dir">${esc(task.dir || "")}</span><span class="title">${esc(task.title || "")}</span></div>` +
+            (deps.labels.has(task.id) ? `<span class="deps">${esc(deps.labels.get(task.id))}</span>` : "") +
             `<span class="desc">${esc(desc)}</span></div></div>`;
         }).join("");
         timeline();

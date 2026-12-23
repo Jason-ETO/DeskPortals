@@ -50,6 +50,7 @@ try {
                 status = $status
                 executor = $executor
                 dir = Get-Dir $state.work_dir $task.description
+                depends_on = @($task.depends_on | Where-Object { $_ -cmatch "^T-\d+$" })
                 title = [string]$task.title
                 started = $state.started_at
                 finished = $state.finished_at
@@ -79,7 +80,10 @@ try {
             $executor = $record.executor
             if ($executor -match 'claude') { $executor = 'Claude' }
             elseif ($executor -match 'codex') { $executor = 'Codex' }
+            $links = $record.depends_on
+            if ($null -eq $links) { $links = $byId[$record.task_id].depends_on }
             $byId[$record.task_id] = [pscustomobject]@{
+                depends_on = @($links | Where-Object { $_ -cmatch "^T-\d+$" })
                 id = $record.task_id
                 description = [string]$record.description
                 status = $names[[string]$record.status]
