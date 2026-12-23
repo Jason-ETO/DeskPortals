@@ -891,6 +891,7 @@ namespace DeskPortals
             SetWindowLong(hwnd, GWL_STYLE, style);
 
             ApplyBounds(SWP_SHOWWINDOW);
+            KeepHtmlAboveFolders();
         }
 
         /// <summary>
@@ -1674,6 +1675,7 @@ namespace DeskPortals
             IntPtr HWND_BOTTOM = new IntPtr(1);
             var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
             Interop.SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, Interop.SWP_NOREDRAW | Interop.SWP_NOACTIVATE | Interop.SWP_NOMOVE | Interop.SWP_NOSIZE);
+            KeepHtmlAboveFolders();
         }
         //public void KeepWindowBehind()
         //{
@@ -3251,6 +3253,33 @@ namespace DeskPortals
             }
         }
 
+        private void KeepHtmlAboveFolders()
+        {
+            if (shellView == IntPtr.Zero) return;
+
+            var frames = new Dictionary<IntPtr, bool>();
+            foreach (var window in MainWindow._controller._subWindows)
+                frames[new WindowInteropHelper(window).Handle] = window.Instance.IsHtml;
+
+            // Collect in desktop order before changing the sibling list.
+            var firstFolder = IntPtr.Zero;
+            var toRaise = new List<IntPtr>();
+            for (var h = GetTopWindow(shellView); h != IntPtr.Zero; h = Interop.GetWindow(h, GW_HWNDNEXT))
+            {
+                if (!frames.TryGetValue(h, out bool html)) continue;
+                if (firstFolder == IntPtr.Zero)
+                {
+                    if (!html) firstFolder = h;
+                }
+                else if (html) toRaise.Add(h);
+            }
+
+            // Bypass our WM_WINDOWPOSCHANGING hook, which adds SWP_NOZORDER.
+            foreach (var h in toRaise)
+                SetWindowPos(h, Interop.GetWindow(firstFolder, GW_HWNDPREV), 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING);
+        }
+
         private int GetZIndex(IntPtr hwnd)
         {
             IntPtr h = GetTopWindow(shellView);
@@ -3334,6 +3363,7 @@ namespace DeskPortals
                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING);
 
                 SendMessage(hwnd, WM_SETREDRAW, 1, IntPtr.Zero);
+                KeepHtmlAboveFolders();
             }
         }
         private void Window_MouseEnter(object sender, MouseEventArgs e)
