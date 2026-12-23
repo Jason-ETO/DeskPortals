@@ -105,7 +105,7 @@
   new ResizeObserver(fit).observe($("list"));
 
   function draw() {
-    const stamp = data ? new Date(data.generatedAt).toLocaleTimeString("en-GB") : "";
+    const stamp = data ? new Date(data.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
     $("refresh").dataset.btip = (problem ? "Update failed (" + problem + ")" : stamp ? "Updated " + stamp : "Starting...") + "\nClick to refresh";
     $("refresh").classList.toggle("bad", !!problem);
     // an old reading is not shown as the present one
