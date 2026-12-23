@@ -34,12 +34,11 @@
   #weekScale { display: flex; text-align: center; }
   #weekScale span { flex: 1; font-size: 10px; line-height: 12px; }
   #track { position: relative; height: 24px; background: var(--bg-selected); border-radius: 4px; }
-  #scale { display: flex; text-align: center; }
-  #scale span { flex: 1; }
-  .mk { position: absolute; width: 5px; height: 100%; cursor: pointer; }
-  .mk::after { content: ""; position: absolute; left: 1px; width: 2px; top: 3px; bottom: 3px; background: var(--fg3); border-radius: 1px; }
-  .mk.hl { z-index: 1; }
-  .mk.hl::after { background: var(--fg1); outline: 1px solid var(--stroke-control); }
+  #scale { position: relative; height: 16px; }
+  #scale span { position: absolute; transform: translateX(-50%); }
+  .mk { position: absolute; width: 1px; top: 3px; bottom: 3px; transform: translateX(-50%); background: var(--fg3); pointer-events: none; }
+  .mk.hl { background: var(--fg1); }
+  #btip.time { padding: 1px 5px; white-space: pre; width: max-content; max-width: calc(100vw - 8px); overflow: hidden; font-variant-numeric: tabular-nums; }
   .seg { position: absolute; top: 0; bottom: 0; width: calc(100% / 7); cursor: pointer; border-radius: 4px; }
   .seg + .seg { border-left: 1px solid var(--stroke-control); border-radius: 0 4px 4px 0; }
   .seg:hover { background: var(--bg-hover); }
@@ -59,13 +58,16 @@
   #list .row { flex-wrap: wrap; row-gap: 2px; align-items: baseline; }
   #list .row:not(.out):not(.same)::before { content: attr(data-date); flex-basis: 100%; color: var(--fg1); font-size: 14px; font-weight: 600; line-height: 20px; }
   /* one line per task; expanding only adds the description underneath */
-  #list .row .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
-  #list .row .top .dir { flex: 0 0 72px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #list .row .what { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: baseline; gap: 2px 6px; }
+  #list .row .top .dir { flex: 0 0 clamp(0px, calc(100vw - 366px), 72px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #list .row .top b { flex: 0 0 34px; }
-  .top .title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; color: var(--fg2); }
-  #list .deps { flex-basis: 100%; overflow-wrap: anywhere; color: var(--fg1); font-size: 12px; }
-  #list .row .desc { display: none; }
-  #list .row.expanded .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; flex-basis: 100%; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; color: var(--fg1); }
+  .top .title { max-width: 10em; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; color: var(--fg2); }
+  #list .deps { min-width: 36px; max-width: 28%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg1); font-size: 12px; line-height: 16px; }
+  #list .row .desc { min-width: 0; grid-column: 2; grid-row: 1; }
+  @media (max-width: 366px) {
+    #list .row .top .dir { display: none; }
+  }
+  #list .row.expanded .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; grid-column: 1 / -1; grid-row: 2; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; color: var(--fg1); }
   #list .row .top { flex: none; }
   /* status is a coloured dot, the executor an icon; names are in their tooltips */
   .st { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 4px; background: var(--fg3); }
@@ -207,21 +209,20 @@
     });
     $("week").innerHTML = segments();
     showDay();
-    // the 24 h bar: one marker per task, hour labels every 3 hours
-    const from = now - 86400000, hour = new Date(from).getHours();
-    $("scale").innerHTML = Array.from({ length: 8 }, (_, i) => `<span>${String((hour + i * 3) % 24).padStart(2, "0")}</span>`).join("");
-    const marks = Array.from(list.querySelectorAll(".row")).map(row => {
-      const i = row.dataset.i, task = tasks[i];
-      return { i, time: task.status === "\u8FDB\u884C\u4E2D" ? now : Date.parse(task.finished) };
-    }).filter(m => m.time >= from && m.time <= now);
-    // Keep adjacent completions individually reachable.
-    const width = $("track").clientWidth, pitch = 5;
-    let next = 0;
-    $("track").innerHTML = marks.sort((a, b) => a.time - b.time).map(({ i, time }, j) => {
-      const x = Math.min(width - (marks.length - j) * pitch, Math.max(next, width * (time - from) / 86400000 - 2));
-      next = x + pitch;
-      return `<div class="mk" data-i="${i}" data-btip="${esc(short(tasks[i].id))} ${clock(time)}" style="left:${x}px"></div>`;
+    // Only accepted completions have a place on this rolling 24-hour scale.
+    const from = now - 86400000, width = $("track").clientWidth;
+    const divisions = width >= 650 ? 12 : width >= 420 ? 8 : width >= 260 ? 6 : 4;
+    $("scale").innerHTML = Array.from({ length: divisions - 1 }, (_, i) => {
+      const fraction = (i + 1) / divisions;
+      return '<span style="left:' + fraction * 100 + '%">' + clock(from + fraction * 86400000) + '</span>';
     }).join("");
+    $("track").innerHTML = tasks.map((task, i) => {
+      const time = Date.parse(task.finished);
+      if (task.status !== "完成" || !(time >= from && time <= now)) return "";
+      const x = (time - from) / 86400000 * 100;
+      return '<div class="mk" data-i="' + i + '" data-btip="' + clock(time) + '" style="left:' + x + '%"></div>';
+    }).join("");
+    clearMark();
     document.querySelectorAll(".row.hl").forEach(row => row.classList.remove("hl"));
     const hovered = document.querySelector(".row:hover, .mk:hover");
     if (hovered) highlight(hovered, true);
@@ -231,8 +232,50 @@
     if (seg) { selDay = +seg.dataset.d; showDay(); scrollToDay(selDay); }
   });
 
+  // Widen the hit area independently of the 1px marks, even in dense clusters.
+  let currentMark = null;
+  function clearMark() {
+    if (currentMark) highlight(currentMark, false);
+    currentMark = null;
+    $("track").style.cursor = "";
+    if ($("btip").classList.contains("time")) $("btip").style.display = "none";
+  }
+  function pickMark(ev) {
+    let nearest = null, distance = 6;
+    const minutes = new Set();
+    for (const mark of $("track").children) {
+      const delta = Math.abs(mark.getBoundingClientRect().left + 0.5 - ev.clientX);
+      if (delta <= 6) minutes.add(mark.dataset.btip);
+      if (delta <= distance) { nearest = mark; distance = delta; }
+    }
+    if (nearest !== currentMark) {
+      clearMark();
+      if (nearest) {
+        currentMark = nearest;
+        $("track").style.cursor = "pointer";
+        highlight(nearest, true);
+      }
+    }
+    if (nearest) {
+      // Include the complete minute for each hit. Sort by timestamp across midnight.
+      const groups = new Map();
+      const hits = Array.from($("track").children).filter(mark => minutes.has(mark.dataset.btip));
+      const finish = mark => Date.parse(tasks[mark.dataset.i].finished);
+      hits.sort((a, b) => finish(a) - finish(b) || a.dataset.i - b.dataset.i);
+      for (const mark of hits) {
+        const time = mark.dataset.btip;
+        if (!groups.has(time)) groups.set(time, []);
+        groups.get(time).push(short(tasks[mark.dataset.i].id));
+      }
+      const text = Array.from(groups, ([time, ids]) => time + "  " + ids.join(" ")).join("\n");
+      if ($("btip").textContent !== text || $("btip").style.display !== "block") showTip(nearest, text);
+    }
+    return nearest;
+  }
+  $("track").addEventListener("pointermove", pickMark);
+  $("track").addEventListener("pointerleave", clearMark);
   $("track").addEventListener("click", ev => {
-    const mk = ev.target.closest(".mk");
+    const mk = pickMark(ev);
     const row = mk && list.querySelector(`.row[data-i="${mk.dataset.i}"]`);
     if (!row) return;
     list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
@@ -267,13 +310,13 @@
         tasks = data.tasks.slice().sort((a, b) => group(a) - group(b) || age(b) - age(a) || num(b) - num(a));
         const scroll = list.scrollTop;
         list.innerHTML = tasks.map((task, i) => {
-          const start = Date.parse(task.finished || task.started);
+          const start = Date.parse(task.status === "完成" ? task.finished : task.finished || task.started);
           const desc = String(task.description || "").replace(/^\s*(?:工作目录是[^。]*。|[(（]\s*WorkDir[^)）]*[)）]\s*[.。]?)\s*/, "") || "-";
-          return `<div class="row${task.id === expandedKey ? " expanded" : ""}" data-i="${i}" data-key="${esc(task.id)}" data-date="${Number.isFinite(start) ? when(start) : ""}" data-day="${Number.isFinite(start) ? new Date(start).toDateString() : ""}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : ""}</div>` +
+          return `<div class="row${task.id === expandedKey ? " expanded" : ""}" data-i="${i}" data-key="${esc(task.id)}" data-date="${Number.isFinite(start) ? when(start) : ""}" data-day="${Number.isFinite(start) ? new Date(start).toDateString() : ""}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : "—"}</div>` +
             `<div class="what"><div class="top"><i class="st ${task.stale ? "stale" : styles[task.status] || "queued"}" data-btip="${esc(task.stale ? "Stuck? No update since " + when(Date.parse(task.updated)) + " " + clock(Date.parse(task.updated)) : names[task.status] || task.status)}"></i><b>${esc(short(task.id))}</b>` +
-            `${icon(task.executor)}${task.stale ? '<span class="stuck">Stuck?</span>' : ""}<span class="label dir">${esc(task.dir || "")}</span><span class="title">${esc(task.title || "")}</span></div>` +
-            (deps.labels.has(task.id) ? `<span class="deps">${esc(deps.labels.get(task.id))}</span>` : "") +
-            `<span class="desc">${esc(desc)}</span></div></div>`;
+            `${icon(task.executor)}${task.stale ? '<span class="stuck">Stuck?</span>' : ""}<span class="label dir">${esc(task.dir || "")}</span><span class="title">${esc(task.title || "")}</span>` +
+            (deps.labels.has(task.id) ? `<span class="deps" data-btip="${esc(deps.labels.get(task.id))}">${esc(deps.labels.get(task.id))}</span>` : "") +
+            `</div><span class="desc">${esc(desc)}</span></div></div>`;
         }).join("");
         timeline();
         list.scrollTop = scroll;
@@ -325,14 +368,18 @@
   }
 
   document.addEventListener("pointerover", e => {
-    const t = e.target.closest && e.target.closest("[data-btip]"), tip = $("btip");
+    showTip(e.target.closest && e.target.closest("[data-btip]"));
+  });
+  function showTip(t, text) {
+    const tip = $("btip");
     if (!t) { tip.style.display = "none"; return; }
-    tip.textContent = t.dataset.btip;
+    tip.classList.toggle("time", t.classList.contains("mk"));
+    tip.textContent = text || t.dataset.btip;
     tip.style.display = "block";
     const r = t.getBoundingClientRect(), above = r.top - tip.offsetHeight - 6;
     tip.style.top = Math.min(above >= 2 ? above : r.bottom + 6, innerHeight - tip.offsetHeight - 2) + "px";
     tip.style.left = Math.max(4, Math.min(innerWidth - tip.offsetWidth - 4, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px";
-  });
+  }
   document.addEventListener("pointerleave", () => { $("btip").style.display = "none"; });
   $("refresh").addEventListener("click", () => tick(true));
   window.addEventListener("resize", timeline);
