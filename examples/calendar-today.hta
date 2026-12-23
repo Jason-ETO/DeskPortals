@@ -27,8 +27,8 @@
   /* Caption 1 */
   .label { color: var(--fg3); font-size: 12px; line-height: 16px; }
   /* Title 3 */
-  main { flex: 1; min-height: 40px; overflow: hidden; }
-  .row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  main { flex: 1; min-height: 40px; overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin; }
+  .row { cursor: pointer; display: flex; align-items: flex-start; gap: 8px; padding: 4px 2px; }
   .row + .row { border-top: 1px solid var(--stroke); }
   .barrow { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
   #noEvents { flex: 1; min-width: 0; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -50,11 +50,15 @@
   .row:hover, .row.hl { background: var(--bg-hover); }
   .row.next-row .when b { color: var(--brand-fg); }
   .row.done { opacity: .6; }
-  .when { flex: none; width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .when { flex: none; min-width: 72px; padding-right: 6px; border-right: 1px solid var(--stroke); color: var(--fg3); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .when b { display: block; font-weight: 600; color: var(--fg1); }
-  .what { flex: 1; min-width: 0; }
+  .what { flex: 1; min-width: 0; border: none; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  main.expanded { overflow-y: auto; }
+  .row .open { margin-top: 4px; }
+  .row.expanded .what b, .row.expanded .what span { display: block; -webkit-line-clamp: unset; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .what .url { word-break: break-all; line-break: anywhere; }
   .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .what span { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+  .what span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
   .open { flex: none; width: 24px; height: 24px; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid var(--stroke); border-radius: 4px; cursor: pointer; }
   .open:hover { background: var(--bg-hover); color: var(--fg1); }
   .what a:hover { text-decoration: underline; color: var(--brand-fg); }
@@ -73,15 +77,17 @@
     main { display: flex; flex-direction: column; min-height: 0; }
     .row { flex: none; }
     .row.next-row { order: -1; border-top: 0; }
-    .what span { display: none; }
+    .what span:not(.address) { display: none; }
     .empty { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 28px; }
     .empty code, .empty .label { display: none; }
   }
   @media (max-width: 319px), (max-height: 129px) { .track, .days, .segmented { display: none; } }
   @media (max-width: 249px) {
-    .open, .when .end { display: none; }
-    .when { width: 50px; }
+    .open { display: none; }
     .row { gap: 4px; }
+  }
+  @media (max-height: 129px) {
+    .what span { display: none; }
   }
   @media (max-height: 89px) {
     body { padding-block: 2px; gap: 2px; }
@@ -341,12 +347,17 @@
     return "https://calendar.google.com/calendar/event?eid=" + btoa(e.uid.replace(/@google\.com$/, "") + " " + calEmail).replace(/=+$/, "");
   };
 
+  let expandedKey = null;
+  const eventKey = e => JSON.stringify([e.uid || e.title, e.start]);
+
   function row(e, cls, i) {
     const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + "-" + clock(e.end, SHOW_ZONE);
     const more = (e.location || e.description).replace(/\s+/g, " ").trim();
-    const tip = [e.title, dayLabel(e.start) + " " + time, e.location, e.description].filter(Boolean).join("\n");
-    const range = e.allDay ? time : time.replace(/(-.*)$/, '<span class="end">$1</span>');
-    return `<div class="row ${cls}" data-i="${i}" data-btip="${esc(tip)}"><div class="when"><b>${dayLabel(e.start)}</b>${range}</div><div class="what"><b>${esc(e.title)}</b><span>${esc(more) || "&nbsp;"}</span></div>` +
+    const key = eventKey(e), expanded = key === expandedKey;
+    const detail = expanded ? [e.location, e.description].filter(Boolean).join("\n") : more;
+    if (expanded) cls += " expanded";
+    const addressClass = /^https?:\/\//i.test(e.location.trim()) ? "address url" : e.location ? "address" : "";
+    return `<div class="row ${cls}" data-i="${i}" data-key="${esc(key)}"><div class="when"><b>${dayLabel(e.start)}</b><span>${esc(time)}</span></div><button type="button" class="what" aria-expanded="${expanded}"><b>${esc(e.title)}</b><span class="${addressClass}">${esc(detail) || "&nbsp;"}</span></button>` +
       `<button type="button" class="open" data-url="${esc(eventUrl(e))}" data-btip="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
   }
 
@@ -369,10 +380,12 @@
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
   }
 
-  // Hide the rows that do not fit whole, so nothing is cut in half and nothing scrolls.
+  // Expanded details may exceed the frame. Only trim whole rows in compact mode.
   function fit() {
     const list = $("list"), limit = list.getBoundingClientRect().bottom;
     list.querySelectorAll(".row").forEach(r => { r.hidden = false; });
+    if (list.classList.contains("expanded")) return;
+    list.scrollTop = 0;
     list.querySelectorAll(".row").forEach(r => { r.hidden = r.getBoundingClientRect().bottom > limit; });
   }
 
@@ -393,6 +406,8 @@
     const later = occ.filter(e => !e.allDay && e.start >= dayEnd);
     const shown = allDay.concat(rest, later);
     if (updated && !shown.length) $("noEvents").textContent = "No events in the next " + LOOK_AHEAD_DAYS + " days.";
+    if (!shown.some(e => eventKey(e) === expandedKey)) expandedKey = null;
+    list.classList.toggle("expanded", expandedKey !== null);
     list.innerHTML = shown.map((e, i) => row(e, e === next ? "next-row" : "", i)).join("") ||
       (updated ? "" : `<div class="empty">No events loaded.</div>`);
     drawWeek(shown, today, now);
@@ -403,6 +418,19 @@
 
   $("list").addEventListener("click", ev => {
     const btn = ev.target.closest && ev.target.closest(".open"), url = btn && btn.dataset.url;
+    if (!btn) {
+      const target = ev.target.closest(".row");
+      if (!target) return;
+      const key = target.dataset.key;
+      expandedKey = expandedKey === key ? null : key;
+      const keyboard = ev.detail === 0;
+      draw();
+      const current = Array.from($("list").querySelectorAll(".row")).find(r => r.dataset.key === key);
+      if (current && !current.hidden) {
+        if (keyboard) current.querySelector(".what").focus({ preventScroll: true });
+      }
+      return;
+    }
     if (!url) return;
     try { new ActiveXObject("WScript.Shell").Run("rundll32 url.dll,FileProtocolHandler " + url, 1, false); } catch (e) { problem = e.message; draw(); }
   });
@@ -414,7 +442,7 @@
   new ResizeObserver(fit).observe($("list"));
   $("refresh").addEventListener("click", load);
   // The update time lives in the refresh button's tooltip (#date is only a hidden holder the page writes to).
-  // Fluent tooltip for buttons and rows (data-btip), like the chart tooltips.
+  // Fluent tooltip for buttons and timeline marks (data-btip), like the chart tooltips.
   const btip = $("btip");
   document.addEventListener("pointerover", e => {
     const t = e.target.closest && e.target.closest("[data-btip]");
