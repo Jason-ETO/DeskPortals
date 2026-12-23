@@ -117,7 +117,6 @@
 
   const dayMonth = t => { const d = new Date(t); return (d.getMonth() + 1) + "." + d.getDate(); };
   const clock = t => new Date(t).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const weekday = t => new Date(t).toLocaleDateString("en-AU", { weekday: "short" });
   const line = (cls, x1, y1, x2, y2) => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   const text = (x, y, anchor, value) => `<text x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
 
@@ -177,7 +176,7 @@
     $("hover").innerHTML = line("cross", px, top, px, bottom) + line("cross", left, py, right, py) +
       `<circle class="dot" cx="${px}" cy="${py}" r="5"/>`;
     const tip = $("tip");
-    tip.textContent = weekday(point.t) + " " + dayMonth(point.t) + " " + clock(point.t) + ": " + point.rate.toFixed(4);
+    tip.textContent = dayMonth(point.t) + " " + clock(point.t) + ": " + point.rate.toFixed(4);
     tip.style.display = "block";
     const tipX = px + 8 + tip.offsetWidth > width ? px - 8 - tip.offsetWidth : px + 8;
     tip.style.left = tipX + "px";
