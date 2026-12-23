@@ -69,7 +69,7 @@
   /* status is a coloured dot, the executor an icon; names are in their tooltips */
   .st { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 4px; background: var(--fg3); }
   .st.done { background: var(--success); } .st.part { background: var(--warn); } .st.failed { background: var(--danger); }
-  .st.running { background: #2886de; } .st.stale { background: var(--warn); box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 3.5px var(--warn); } .st.waiting, .st.review { background: #9b4dff; box-shadow: 0 0 0 2px var(--bg1, Canvas), 0 0 0 3.5px #9b4dff; animation: ask 1.6s ease-in-out infinite; } @keyframes ask { 50% { opacity: .25; } }
+  .st.running { background: #2886de; } .st.stale { background: var(--warn); box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 3.5px var(--warn); } .st.waiting, .st.review { background: #9b4dff; box-shadow: 0 0 0 2px var(--bg1, Canvas), 0 0 0 3.5px #9b4dff; animation: ask 1s steps(1) infinite; } @keyframes ask { 50% { opacity: .25; } }
   .ex { flex: none; align-self: center; width: 12px; height: 12px; }
   .ex svg { display: block; width: 12px; height: 12px; fill: none; stroke: #d97757; stroke-width: 1.6; stroke-linecap: round; }
   .ex img { display: block; width: 14px; height: 14px; margin: -1px; border-radius: 3px; background: #ffffff; }
@@ -260,6 +260,7 @@
   function run() {
     started = lastRun = Date.now();
     new ActiveXObject("WScript.Shell").Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '" -Out "' + out + '"', 0, false);
+    setTimeout(tick, 1500); // show the result without waiting for the next 5-second look
   }
   // what the watched files hold now; null while one is being written
   function contents(fso) {
@@ -310,7 +311,7 @@
   $("refresh").addEventListener("click", () => tick(true));
   window.addEventListener("resize", timeline);
   tick();
-  setInterval(tick, 1000);
+  setInterval(tick, 5000);
 </script>
 </body>
 </html>
