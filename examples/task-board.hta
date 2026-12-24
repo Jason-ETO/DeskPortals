@@ -57,18 +57,25 @@
   /* the date is a small heading above the first row of each day */
   #list .row { flex-wrap: wrap; row-gap: 2px; align-items: baseline; }
   #list .row:not(.out):not(.same)::before { content: attr(data-date); flex-basis: 100%; color: var(--fg1); font-size: 14px; font-weight: 600; line-height: 20px; }
-  /* one line per task; expanding only adds the description underneath */
-  #list .row .what { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: baseline; gap: 2px 6px; }
-  #list .row .top .dir { flex: 0 0 clamp(0px, calc(100vw - 366px), 72px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #list .row .top b { flex: 0 0 34px; }
-  .top .title { max-width: 10em; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; color: var(--fg2); }
-  #list .deps { min-width: 36px; max-width: 28%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg1); font-size: 12px; line-height: 16px; }
-  #list .row .desc { min-width: 0; grid-column: 2; grid-row: 1; }
-  @media (max-width: 366px) {
-    #list .row .top .dir { display: none; }
+  .what { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: baseline; gap: 2px 6px; }
+  .top { display: grid; grid-template-columns: 8px 36px 12px min(76px, 28%) minmax(0, 1fr); gap: 2px 6px; min-width: 0; align-items: baseline; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .top .dir { grid-column: 4; }
+  .top b, .top .dir, .top .title, .top .stuck, .deps { overflow: hidden; text-overflow: ellipsis; }
+  .top .title, .deps { font-size: 12px; line-height: 16px; color: var(--fg2); }
+  .top .stuck { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--warn); }
+  .tail { display: flex; min-width: 0; gap: 3%; align-items: baseline; }
+  .tail .title { flex: 1; min-width: 48%; }
+  .tail .stuck, .tail .deps { min-width: 0; max-width: 46%; }
+  #list .row .desc { display: none; min-width: 0; }
+  @media (min-width: 520px) {
+    .what { grid-template-columns: 312px minmax(0, 1fr); }
+    #list .row .desc { display: block; grid-column: 2; grid-row: 1; }
+  }
+  @media (max-width: 220px) {
+    .top { grid-template-columns: 8px min(24%, 36px) 12px 28% minmax(0, 1fr); gap: 2px; }
   }
   #list .row.expanded .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; grid-column: 1 / -1; grid-row: 2; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; color: var(--fg1); }
-  #list .row .top { flex: none; }
+
   /* status is a coloured dot, the executor an icon; names are in their tooltips */
   .st { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 4px; background: var(--fg3); }
   .st.done { background: var(--success); } .st.part { background: var(--warn); } .st.failed { background: var(--danger); }
@@ -77,16 +84,7 @@
   .ex svg { display: block; width: 12px; height: 12px; fill: none; stroke: #d97757; stroke-width: 1.6; stroke-linecap: round; }
   .ex img { display: block; width: 14px; height: 14px; margin: -1px; border-radius: 3px; background: #ffffff; }
   /* fixed columns so rows line up; the folder name, which varies, comes last */
-  .top { font-variant-numeric: tabular-nums; }
-  #list .row .top b { flex: none; width: 36px; }
-  #list .row .top { min-width: 0; flex: 1; }
-  .top .dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .what { flex: 1; min-width: 0; }
-  .top { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-  .top b { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-  .top .label { flex: none; }
-  .top .stuck { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--warn); }
-  .desc { display: block; color: var(--fg3); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desc { color: var(--fg3); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .running { color: var(--brand-fg); font-weight: 600; }
   .waiting { color: var(--fg1); font-weight: 600; }
   .failed { color: var(--danger); font-weight: 600; }
@@ -343,9 +341,9 @@
           const desc = String(task.description || "").replace(/^\s*(?:工作目录是[^。]*。|[(（]\s*WorkDir[^)）]*[)）]\s*[.。]?)\s*/, "") || "-";
           return `<div class="row${task.id === expandedKey ? " expanded" : ""}" data-i="${i}" data-key="${esc(task.id)}" data-date="${Number.isFinite(start) ? when(start) : ""}" data-day="${Number.isFinite(start) ? new Date(start).toDateString() : ""}"><div class="when"><b>${Number.isFinite(start) ? when(start) : "-"}</b>${Number.isFinite(start) ? clock(start) : "—"}</div>` +
             `<div class="what"><div class="top"><i class="st ${task.stale ? "stale" : styles[task.status] || "queued"}" data-btip="${esc(task.stale ? "Stuck? No update since " + when(Date.parse(task.updated)) + " " + clock(Date.parse(task.updated)) : names[task.status] || task.status)}"></i><b>${esc(short(task.id))}</b>` +
-            `${icon(task.executor)}${task.stale ? '<span class="stuck">Stuck?</span>' : ""}<span class="label dir">${esc(task.dir || "")}</span><span class="title">${esc(task.title || "")}</span>` +
+            `${icon(task.executor)}<span class="label dir">${esc(task.dir || "-")}</span><span class="tail"><span class="title">${esc(task.title || "")}</span>${task.stale ? '<span class="stuck">Stuck?</span>' : ""}` +
             (deps.labels.has(task.id) ? `<span class="deps" data-btip="${esc(deps.labels.get(task.id))}">${esc(deps.labels.get(task.id))}</span>` : "") +
-            `</div><span class="desc">${esc(desc)}</span></div></div>`;
+            `</span></div><span class="desc">${esc(desc)}</span></div></div>`;
         }).join("");
         timeline();
         list.scrollTop = scroll;

@@ -63,3 +63,68 @@ vm.runInNewContext("draw()", context);
 assert.match(list.html, /3\/3 · 已全部验收/);
 assert.equal(open[0].status, "待验收");
 console.log("PASS: shared, missing, cyclic and old dependencies, clicks, 1/3 to 3/3");
+open[0].stale = true;
+open[0].dir = "deskportals";
+open[0].title = "七日视图日期轴";
+open[0].description = "详细说明";
+vm.runInNewContext("draw()", context);
+assert.match(list.html, /class="label dir">deskportals<\/span><span class="tail"><span class="title">七日视图日期轴<\/span><span class="stuck">Stuck\?<\/span><span class="deps".*class="desc">详细说明</);
+assert.match(list.html, /class="label dir">-<\/span>/);
+assert.match(html, /\.row \.desc \{ display: none;/);
+assert.match(html, /@media \(min-width: 520px\) \{[^@]*\.row \.desc \{ display: block;/);
+assert.match(html, /\.row\.expanded \.desc \{ display: -webkit-box;/);
+assert.doesNotMatch(html, /\.dir\s*\{[^}]*display:\s*none/);
+assert.match(html, /\.tail \{ display: flex;/);
+assert.doesNotMatch(html, /\.(?:dir|title|stuck|deps)\s*\{[^}]*grid-row:\s*[2-9]/);
+console.log("PASS: project before title, placeholder and responsive description rules");
+
+const ps = fs.readFileSync(require("node:path").join(__dirname, "../examples/task-board.ps1"), "utf8");
+assert.match(ps, /Get-Dir \$state.work_dir \$task.title \$task.description/);
+assert.match(ps, /Get-Dir \$record.work_dir \$record.title \$record.description/);
+// Exercise the merge with synthetic rows, without accessing live records.
+const merge = ps.slice(ps.indexOf("if ($folder[$record.task_id]"), ps.indexOf("$executor = $record.executor"));
+const helper = ps.slice(ps.indexOf("function Get-Dir"), ps.indexOf("function Read-StatusFile"));
+const command = helper + String.raw`
+$ErrorActionPreference = 'Stop'
+$actual = @(
+Get-Dir 'D:\Documents\GitHub\deskportals\' 'Duet'
+Get-Dir $null '客户 demo 模板'
+Get-Dir $null 'Tapprove 客户体验'
+Get-Dir 'D:/Obsidian Vault' '新ADIS看板'
+Get-Dir 'Duet_Claude_Codex' ''
+Get-Dir ' ' 'BADIS'
+Get-Dir 'Obsidian Vault' 'DeskPortals'
+Get-Dir 'Duet' 'Tapprove' '工作目录是ADIS'
+Get-Dir $null 'Duet' '工作目录是deskportals。'
+Get-Dir '' '' '(WorkDir 是 ADIS)'
+Get-Dir 'D:\repo\.local\T-092' 'Tapprove'
+Get-Dir 'wt-dpi' '' '讨论 Duet'
+Get-Dir 'T-092' '' '工作目录是wt-dpi'
+)
+if (($actual -join ',') -cne 'deskportals,-,Tapprove,ADIS,Duet,-,DeskPortals,Duet,deskportals,ADIS,Tapprove,-,-') {
+    throw "Unexpected projects: $actual"
+}
+$folder = @{'T-112' = $true}
+foreach ($missing in $true, $false) {
+    $needsDir = @{'T-112' = $missing}
+    $row = [pscustomobject]@{dir = '-'; title = '本地标题'; status = 'running'; description = '本地描述'}
+    if (!$missing) { $row.dir = 'Duet' }
+    $byId = @{'T-112' = $row}
+    foreach ($record in @(@{task_id='T-112'; status='review'; work_dir='deskportals'})) {
+        ${merge}
+        throw 'Non-final record replaced folder data'
+    }
+    $expected = if ($missing) { 'deskportals' } else { 'Duet' }
+    if ($byId['T-112'].dir -ne $expected -or $row.status -ne 'running' -or $row.title -ne '本地标题') {
+        throw 'Incorrect folder project fallback'
+    }
+}
+`;
+const result = require("node:child_process").spawnSync(process.platform === "win32" ? "powershell.exe" : "pwsh",
+  ["-NoProfile", "-EncodedCommand", Buffer.from(command, "utf16le").toString("base64")], {stdio:"inherit"});
+if (result.error?.code === "ENOENT" && process.platform !== "win32") {
+  console.log("SKIP: pwsh unavailable");
+} else {
+  assert.equal(result.status, 0, result.error?.message);
+  console.log("PASS: project folder, title fallback and unknown project");
+}
