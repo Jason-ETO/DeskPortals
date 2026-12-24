@@ -3,6 +3,8 @@
 Rules Jason settled on 2026-12-19 for every HTML frame page. Every new page must be copied from `examples/frame-template.html` (Claude and Codex alike), not written from scratch. The template holds the tokens, header with headline, range switch and refresh button, the `#btip` tooltip card, the fit-without-scrolling media queries and the `.hta` helper pattern.
 The reference pages are `examples/aud-cny.html`, `examples/claude-usage.hta` and `examples/calendar-today.hta`.
 
+Before implementation, Claude Code and Codex use the [Frame requirements template](../examples/frame-requirements-template.md) to decide reversible UI details and check the first demo.
+
 ## Format for every frame (Jason, 2026-12-22)
 
 - UI text is in English. Content such as task descriptions stays in its own language.
