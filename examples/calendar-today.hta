@@ -55,13 +55,21 @@
   .what { flex: 1; min-width: 0; border: none; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   main.expanded { overflow-y: auto; }
   .row .open { margin-top: 4px; }
-  .row.expanded .what b, .row.expanded .what span { display: block; -webkit-line-clamp: unset; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .what .url { word-break: break-all; line-break: anywhere; }
-  .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .what span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--fg3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+  #confirm:not([hidden]) { display: flex; gap: 2px; margin-right: auto; }
+  #confirm button { height: 24px; padding: 0 8px; font: 600 12px/16px "Segoe UI", sans-serif; color: var(--fg1); background: var(--bg-selected); border: 1px solid var(--stroke-control); border-radius: 4px; white-space: nowrap; cursor: pointer; }
+  #confirm #cancel { width: 24px; padding: 0; font: 16px/1 "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border-color: transparent; }
+  #confirm button:hover, #confirm #cancel:hover { background: var(--bg-card); border-color: var(--stroke-control); }
+  #confirm button:active, #confirm #cancel:active { background: var(--bg-pressed); }
+  .what button { border: none; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .what .title { display: block; width: 100%; font-weight: 600; }
+  .what .detail { display: block; width: 100%; color: var(--fg3); font-size: 12px; line-height: 16px; }
+  .title, .detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.expanded .title, .row.expanded .detail { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .what .url { color: var(--fg2); text-decoration: underline; word-break: break-all; line-break: anywhere; }
+  #confirm button:focus-visible,
+  .what button:focus-visible { outline: 2px solid var(--fg1); outline-offset: -2px; }
   .open { flex: none; width: 24px; height: 24px; padding: 0; font: 12px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: var(--fg2); background: transparent; border: 1px solid var(--stroke); border-radius: 4px; cursor: pointer; }
   .open:hover { background: var(--bg-hover); color: var(--fg1); }
-  .what a:hover { text-decoration: underline; color: var(--brand-fg); }
   .empty { padding: 4px 2px; color: var(--fg3); }
   .empty code { color: var(--fg1); font: 12px/16px Consolas, monospace; user-select: all; word-break: break-all; }
   .empty ol { padding-left: 18px; margin: 6px 0; }
@@ -77,7 +85,6 @@
     main { display: flex; flex-direction: column; min-height: 0; }
     .row { flex: none; }
     .row.next-row { order: -1; border-top: 0; }
-    .what span:not(.address) { display: none; }
     .empty { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 28px; }
     .empty code, .empty .label { display: none; }
   }
@@ -85,9 +92,6 @@
   @media (max-width: 249px) {
     .open { display: none; }
     .row { gap: 4px; }
-  }
-  @media (max-height: 129px) {
-    .what span { display: none; }
   }
   @media (max-height: 89px) {
     body { padding-block: 2px; gap: 2px; }
@@ -99,7 +103,12 @@
 </style>
 </head>
 <body>
-  <div class="barrow"><span id="noEvents"></span><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
+  <div class="barrow">
+    <div id="confirm" role="group" aria-label="Open link in browser" hidden>
+      <button id="launch">Open Link</button>
+      <button id="cancel" aria-label="Cancel">&#215;</button>
+    </div>
+    <span id="noEvents"></span><div class="segmented" role="group" aria-label="Bar range"><button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button></div><button type="button" id="refresh" data-btip="Refresh" aria-label="Refresh">&#10227;&#xFE0E;</button></div>
   <div class="track" id="track"></div>
   <div class="days label" id="days"></div>
   <main id="list"></main>
@@ -350,14 +359,30 @@
   let expandedKey = null;
   const eventKey = e => JSON.stringify([e.uid || e.title, e.start]);
 
+  // HtaBridge.Run expands Windows environment variables before ShellExecute.
+  function webAddress(value) {
+    const raw = value.trim();
+    if (!/^https?:\/\/[^/]/i.test(raw) || /[\s\\"]|%(?![a-f0-9]{2}%)[a-z_]\w*%/i.test(raw)) return "";
+    try {
+      const url = new URL(raw);
+      return url.username || url.password ? "" : url.href;
+    } catch { return ""; }
+  }
+
   function row(e, cls, i) {
     const time = e.allDay ? "All day" : clock(e.start, SHOW_ZONE) + "-" + clock(e.end, SHOW_ZONE);
-    const more = (e.location || e.description).replace(/\s+/g, " ").trim();
     const key = eventKey(e), expanded = key === expandedKey;
-    const detail = expanded ? [e.location, e.description].filter(Boolean).join("\n") : more;
+    const address = e.location.trim(), description = e.description.trim();
+    const url = webAddress(address);
+    const info = address || description;
+    const detail = url
+      ? `<button class="detail url" data-url="${esc(url)}" aria-expanded="false" aria-controls="confirm">${esc(address)}</button>`
+      : `<span class="detail">${esc(info) || "&nbsp;"}</span>`;
+    const extra = expanded && address && description && address !== description
+      ? `<span class="detail">${esc(description)}</span>` : "";
     if (expanded) cls += " expanded";
-    const addressClass = /^https?:\/\//i.test(e.location.trim()) ? "address url" : e.location ? "address" : "";
-    return `<div class="row ${cls}" data-i="${i}" data-key="${esc(key)}"><div class="when"><b>${dayLabel(e.start)}</b><span>${esc(time)}</span></div><button type="button" class="what" aria-expanded="${expanded}"><b>${esc(e.title)}</b><span class="${addressClass}">${esc(detail) || "&nbsp;"}</span></button>` +
+    return `<div class="row ${cls}" data-i="${i}" data-key="${esc(key)}"><div class="when"><b>${dayLabel(e.start)}</b><span>${esc(time)}</span></div>` +
+      `<div class="what"><button class="title" aria-expanded="${expanded}">${esc(e.title)}</button>${detail}${extra}</div>` +
       `<button type="button" class="open" data-url="${esc(eventUrl(e))}" data-btip="Open in Google Calendar" aria-label="Open in Google Calendar">&#8599;&#xFE0E;</button></div>`;
   }
 
@@ -389,7 +414,20 @@
     list.querySelectorAll(".row").forEach(r => { r.hidden = r.getBoundingClientRect().bottom > limit; });
   }
 
+  let pendingLink, expiry;
+  function cancelLink() {
+    if (!pendingLink) return;
+    clearTimeout(expiry);
+    const panel = $("confirm");
+    const restore = panel.contains(document.activeElement);
+    pendingLink.setAttribute("aria-expanded", "false");
+    panel.hidden = true;
+    if (restore) pendingLink.focus({ preventScroll: true });
+    pendingLink = null;
+  }
+
   function draw() {
+    cancelLink();
     const now = Date.now(), today = melDay(now), dayStart = melMidnight(today), dayEnd = melMidnight(today + 1);
     const list = $("list");
     $("noEvents").textContent = "";
@@ -416,8 +454,42 @@
     $("date").textContent = problem ? "\u26A0 Update failed (" + problem + ")" : updated ? "Updated " + (dayLabel(updated) === dayLabel(Date.now()) ? "" : dayLabel(updated) + " ") + clock(updated, SHOW_ZONE) : "";
   }
 
+  function openWeb(value) {
+    const url = webAddress(value);
+    if (!url) return;
+    try { new ActiveXObject("WScript.Shell").Run(url, 1, false); }
+    catch (e) { problem = e.message; draw(); }
+  }
+
+  document.addEventListener("click", ev => {
+    if (!ev.target.closest(".url, #confirm")) cancelLink();
+  }, true);
+  window.addEventListener("blur", cancelLink);
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") cancelLink();
+  });
+  $("confirm").addEventListener("click", ev => {
+    ev.stopPropagation();
+    if (!pendingLink) return;
+    const url = pendingLink.dataset.url;
+    const launch = ev.target.closest("#launch") && ev.detail < 2;
+    cancelLink();
+    if (launch) openWeb(url);
+  });
   $("list").addEventListener("click", ev => {
-    const btn = ev.target.closest && ev.target.closest(".open"), url = btn && btn.dataset.url;
+    const link = ev.target.closest(".url");
+    if (link) {
+      const same = pendingLink === link;
+      cancelLink();
+      if (same) return;
+      pendingLink = link;
+      link.setAttribute("aria-expanded", "true");
+      $("confirm").hidden = false;
+      if (!ev.detail) $("cancel").focus({ preventScroll: true });
+      expiry = setTimeout(cancelLink, 8000);
+      return;
+    }
+    const btn = ev.target.closest(".open");
     if (!btn) {
       const target = ev.target.closest(".row");
       if (!target) return;
@@ -427,12 +499,11 @@
       draw();
       const current = Array.from($("list").querySelectorAll(".row")).find(r => r.dataset.key === key);
       if (current && !current.hidden) {
-        if (keyboard) current.querySelector(".what").focus({ preventScroll: true });
+        if (keyboard) current.querySelector(".title").focus({ preventScroll: true });
       }
       return;
     }
-    if (!url) return;
-    try { new ActiveXObject("WScript.Shell").Run("rundll32 url.dll,FileProtocolHandler " + url, 1, false); } catch (e) { problem = e.message; draw(); }
+    openWeb(btn.dataset.url);
   });
   // Hovering a row or a mark highlights both.
   const mark = (ev, on) => { const t = ev.target.closest && ev.target.closest("[data-i]"); if (t) document.querySelectorAll('[data-i="' + t.dataset.i + '"]').forEach(el => el.classList.toggle("hl", on)); };
