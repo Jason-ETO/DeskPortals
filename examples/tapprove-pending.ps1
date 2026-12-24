@@ -56,14 +56,49 @@ function SaveResult($result) {
     Move-Item -LiteralPath $tmp -Destination $Out -Force
 }
 
-$tapprove = Join-Path $env:LOCALAPPDATA 'Programs\Tapprove\tapprove.exe'
+# install.ts creates this Start Menu link and persists the install dir in User PATH.
+# Never execute a shortcut or search the inherited PATH / current directory.
+function ResolveTapprove {
+    $registered = $null
+    try {
+        $link = [IO.Path]::Combine([Environment]::GetFolderPath('Programs'), 'Tapprove.lnk')
+        if ([IO.File]::Exists($link)) {
+            $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+            $dir = $shortcut.WorkingDirectory
+            if ($shortcut.Arguments -eq ('"' + [IO.Path]::Combine($dir, 'open.vbs') + '"')) {
+                $registered = $dir
+            }
+        }
+    } catch { } # The shortcut may be missing or unavailable.
+    $default = [IO.Path]::Combine([Environment]::GetFolderPath('LocalApplicationData'), 'Programs\Tapprove')
+    $userDirs = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+    $running = @(Get-Process -Name tapprove -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($_.Path) { [IO.Path]::GetDirectoryName($_.Path) }
+    })
+    # A running process can prioritize a known install, never introduce a new path.
+    $known = @($default) + $userDirs
+    $active = @($known | Where-Object { $running -contains $_ })
+    foreach ($entry in (@($registered) + $active + $known)) {
+        $dir = ([string]$entry).Trim().Trim('"').TrimEnd('\')
+        if ($dir -notmatch '^[a-z]:\\' -or $dir.Substring(2).Contains(':')) { continue }
+        try {
+            if ([IO.Path]::GetFullPath($dir) -ne $dir) { continue }
+            $exe = [IO.Path]::Combine($dir, 'tapprove.exe')
+            if (![IO.File]::Exists($exe) -or ![IO.File]::Exists("$dir\keyring.node") -or
+                ![IO.File]::Exists("$dir\sqlite3mc.node") -or ![IO.File]::Exists("$dir\open.vbs")) { continue }
+            if ([IO.File]::GetAttributes($exe) -band [IO.FileAttributes]::ReparsePoint) { continue }
+            if ([IO.File]::ReadAllLines("$dir\open.vbs") -contains ('exe = "' + $exe + '"')) { return $exe }
+        } catch { continue }
+    }
+    throw 'tapprove.exe was not found'
+}
 
 if ($Act) {
     $done = $false; $message = ''
     try {
         if ($Act -cne 'approve' -and $Act -cne 'reject') { throw 'unknown action' }
         if ($Id -cnotmatch '^p_[0-9a-f]+\z') { throw 'bad card id' }
-        if (-not (Test-Path -LiteralPath $tapprove)) { throw 'tapprove.exe was not found' }
+        $tapprove = ResolveTapprove
         $argList = $Act + ' ' + $Id
         if ($Act -ceq 'reject' -and $Reason64) {
             # quotes and line breaks would split the command line; a trailing backslash would swallow the closing quote
@@ -83,10 +118,16 @@ if ($Act) {
 
 $cards = @(); $problem = $null
 try {
-    if (-not (Test-Path -LiteralPath $tapprove)) { throw 'tapprove.exe was not found' }
-    $json = (RunTapprove $tapprove 'pending' 30000).Text
-    $list = if ($json.Trim()) { $json | ConvertFrom-Json } else { @() }
-    if ($list -and $list.PSObject.Properties['pending']) { $list = $list.pending }
+    $tapprove = ResolveTapprove
+    $run = RunTapprove $tapprove 'pending' 30000
+    if ($run.Code -ne 0) { throw ('tapprove pending failed (exit ' + $run.Code + ')') }
+    $json = $run.Text.Trim()
+    if (!$json) { throw 'tapprove pending returned no output' }
+    $list = ConvertFrom-Json -InputObject $json
+    if ($json.StartsWith('{')) { $list = $list.pending }
+    if ($list -isnot [array] -or @($list | Where-Object { !$_.id }).Count) {
+        throw 'Invalid tapprove pending response'
+    }
     $cards = @(@($list) | Where-Object { $_ } | Select-Object -First 12 | ForEach-Object {
         $card = $_
         $detail = $null
