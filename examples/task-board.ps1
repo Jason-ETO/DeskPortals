@@ -3,11 +3,24 @@
     [string]$Out = (Join-Path (Split-Path $PSScriptRoot) '.local\task-board.json')
 )
 $ErrorActionPreference = 'Stop'
-# short project name: recorded at dispatch, else read from the sheet text of older tasks
-function Get-Dir($recorded, $text) {
-    $name = [string]$recorded
-    if (-not $name -and [string]$text -match '(?:\u5DE5\u4F5C\u76EE\u5F55\u662F|WorkDir\s*\u662F)\s*([A-Za-z0-9_\-]+)') { $name = $Matches[1] }
-    $name -replace '^Duet_Claude_Codex$', 'Duet'
+function Get-Dir($recorded, $title, $description) {
+    foreach ($source in 'record', 'description') {
+        $value = $recorded
+        if ($source -eq 'description') {
+            if ([string]$description -notmatch '(?:\u5DE5\u4F5C\u76EE\u5F55\u662F|WorkDir\s*\u662F)\s*([A-Za-z0-9_\-]+)') { break }
+            $value = $Matches[1]
+        }
+        $name = (([string]$value).Trim().TrimEnd('\','/') -split '[\\/]')[-1]
+        if ($name -eq 'Obsidian Vault') { break }
+        if ($name -and $name -notmatch '^(T-\d+$|wt-)') {
+            return ($name -replace '^Duet_Claude_Codex$', 'Duet')
+        }
+    }
+    # ASCII boundaries allow a project name directly beside Chinese text.
+    if ([string]$title -match '(?<![a-z0-9_])(Tapprove|ADIS|DeskPortals|Duet)(?![a-z0-9_])') {
+        return $Matches[1]
+    }
+    return '-'
 }
 function Read-StatusFile($directory, $name) {
     $path = Join-Path $directory $name
@@ -23,6 +36,7 @@ $previous = @{}
 try { foreach ($task in ([IO.File]::ReadAllText($Out) | ConvertFrom-Json).tasks) { $previous[$task.id] = $task } } catch {}
 $problem = ''
 $tasks = @()
+$needsDir = @{}
 try {
     $tasks = @(Get-ChildItem -LiteralPath $Root -Directory | Where-Object {
         $_.Name -match '^T-\d+$' -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
@@ -31,6 +45,7 @@ try {
         if ($null -ne $task) {
             $result = Read-StatusFile $_.FullName '结果.json'
             $state = Read-StatusFile $_.FullName '状态.json'
+            $needsDir[$_.Name] = [string]::IsNullOrWhiteSpace($state.work_dir)
             $status = if ($result.status -match '^(waiting_approval|waiting|blocked)$' -or $task.status -eq 'waiting_approval') { '等 Jason' }
                 elseif ($result.status -eq 'success') { '完成' }
                 elseif ($result.status -match '^(failed|failure|error)$') { '失败' }
@@ -49,7 +64,7 @@ try {
                 description = [string]$(if ($result.summary) { $result.summary } else { $task.description })
                 status = $status
                 executor = $executor
-                dir = Get-Dir $state.work_dir $task.description
+                dir = Get-Dir $state.work_dir $task.title $task.description
                 depends_on = @($task.depends_on | Where-Object { $_ -cmatch "^T-\d+$" })
                 title = [string]$task.title
                 started = $state.started_at
@@ -76,7 +91,14 @@ try {
                 continue
             }
             # later lines win; while the task folder exists, only a final row overrides it
-            if ($folder[$record.task_id] -and $record.status -notmatch '^(success|partial)$') { continue }
+            if ($folder[$record.task_id] -and $record.status -notmatch '^(success|partial)$') {
+                if ($needsDir[$record.task_id] -and -not [string]::IsNullOrWhiteSpace($record.work_dir)) {
+                    $row = $byId[$record.task_id]
+                    $row.dir = Get-Dir $record.work_dir $row.title $row.description
+                }
+                continue
+            }
+            $needsDir.Remove($record.task_id)
             $executor = $record.executor
             if ($executor -match 'claude') { $executor = 'Claude' }
             elseif ($executor -match 'codex') { $executor = 'Codex' }
@@ -88,7 +110,7 @@ try {
                 description = [string]$record.description
                 status = $names[[string]$record.status]
                 executor = $executor
-                dir = Get-Dir $record.work_dir $record.description
+                dir = Get-Dir $record.work_dir $record.title $record.description
                 title = [string]$record.title
                 started = $record.started_at
                 finished = $record.finished_at
