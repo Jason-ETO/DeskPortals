@@ -34,6 +34,8 @@
   .meter { position: relative; height: 6px; background: var(--bg-selected); border-radius: 3px; flex: none; margin: 0 2px; }
   .meter i { display: block; height: 100%; background: var(--brand-fg); border-radius: 3px; }
   .meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg2); border-radius: 1px; }
+  /* reset card: a small triangle below the bar (on the time axis); the bar itself stays untouched */
+  .meter u.card { top: 100%; bottom: auto; width: 0; height: 0; margin: 2px 0 0 -4px; background: none; border-radius: 0; border: solid transparent; border-width: 0 4px 6px; border-bottom-color: var(--warn); }
   #five { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   main { flex: 1; min-height: 60px; position: relative; }
   #total { position: absolute; left: 0; top: 0; }
@@ -154,6 +156,19 @@
     $("quote").dataset.btip = "Codex weekly limit" + (data.planType ? " (" + data.planType + " plan)" : "");
     const elapsed = week ? Math.min(100, Math.max(0, (1 - (week.resetsAt - now) / WEEK) * 100)) : 0;
     $("meter").innerHTML = week ? `<i style="width:${Math.min(100, week.percent)}%"></i><u style="left:${elapsed}%" data-btip="Time elapsed in the week"></u>` : "";
+    const weekEnd = week && week.resetsAt;
+    if (weekEnd > now && Array.isArray(data.resetCards)) {
+      const positions = new Map();
+      for (const expiry of data.resetCards) {
+        if (expiry !== null && !(expiry > now)) continue;
+        const pct = expiry === null ? 100 : Math.max(0, Math.min(100, (1 - (weekEnd - expiry) / WEEK) * 100));
+        const tip = expiry === null ? "Reset card (no expiry date)" : "Reset card " + dateText(expiry) + " " + clock(expiry);
+        positions.set(pct, positions.has(pct) ? positions.get(pct) + "\n" + tip : tip);
+      }
+      for (const [pct, tip] of positions) {
+        $("meter").insertAdjacentHTML("beforeend", '<u class="card" style="left:' + pct + '%" data-btip="' + esc(tip) + '"></u>');
+      }
+    }
     $("five").innerHTML = five ? `5-hour<span class="long"> limit</span>: ${+five.percent}%<span class="long"> used</span> \u00B7 ${resetText(five.resetsAt)}` : (week ? "" : "Weekly percentage not available");
     $("five").className = "label" + (week ? "" : " warn");
   }

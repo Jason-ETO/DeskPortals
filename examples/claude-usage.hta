@@ -87,8 +87,6 @@
   <div id="btip"></div>
 <script>
   const REFRESH_MINUTES = 5, WEEK = 7 * 864e5;
-  // Claude reset card: expiry time (UTC; 2026-12-25 18:59 Melbourne). Not shown after it passes. Change here only.
-  const RESET_CARD_EXPIRES = "2026-12-25T07:59:00Z";
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clock = sec => new Date(sec * 1000).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -156,9 +154,19 @@
     $("quote").dataset.btip = plan ? "Weekly limit, all models. From Claude Code /usage, " + ago(plan.fetchedAt)
       : "Usage is not available: Claude Code could not be asked for /usage" + (d.liveNote ? " (" + d.liveNote + ")" : "") + (d.plan ? " (its saved reading, " + d.plan.sevenDayPercent + "%, is from " + ago(d.plan.fetchedAt) + ")" : "");
     $("meter").innerHTML = (plan ? `<i style="width:${Math.min(100, plan.sevenDayPercent)}%"></i>` : "") + `<u style="left:${elapsed}%" data-btip="Time elapsed in the week"></u>`;
-    // reset card: a warn-coloured triangle under this week's time axis until it expires
-    const card = Date.parse(RESET_CARD_EXPIRES) / 1000, cardPct = (card - d.weekStart) / (WEEK / 1000) * 100;
-    if (card > now && cardPct >= 0 && cardPct <= 100) $("meter").innerHTML += `<u class="card" style="left:${cardPct}%" data-btip="Reset card ${dateText(card)} ${clock(card)}"></u>`;
+    const weekEnd = d.resetAt;
+    if (weekEnd > now && Array.isArray(data.resetCards)) {
+      const positions = new Map();
+      for (const expiry of data.resetCards) {
+        if (expiry !== null && !(expiry > now)) continue;
+        const pct = expiry === null ? 100 : Math.max(0, Math.min(100, (1 - (weekEnd - expiry) / (WEEK / 1000)) * 100));
+        const tip = expiry === null ? "Reset card (no expiry date)" : "Reset card " + dateText(expiry) + " " + clock(expiry);
+        positions.set(pct, positions.has(pct) ? positions.get(pct) + "\n" + tip : tip);
+      }
+      for (const [pct, tip] of positions) {
+        $("meter").insertAdjacentHTML("beforeend", '<u class="card" style="left:' + pct + '%" data-btip="' + esc(tip) + '"></u>');
+      }
+    }
     const five = plan && plan.fiveHourPercent !== null && plan.fiveHourResetsAt > now ? plan : null;
     $("five").innerHTML = five ? fiveText(five.fiveHourPercent, five.fiveHourResetsAt) : (plan ? "" : "Weekly percentage not available");
     $("five").className = "label" + (plan ? "" : " warn");
