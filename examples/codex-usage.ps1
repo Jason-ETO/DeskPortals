@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 # DeskPortals keeps the environment it was started with: without this, a CODEX_HOME set afterwards is missing and Codex
 # looks in ~\.codex, where it is not signed in
 if (-not $env:CODEX_HOME) { $env:CODEX_HOME = [Environment]::GetEnvironmentVariable('CODEX_HOME', 'User') }
+$resetCredits = $null
 $limits = $null; $problem = $null; $server = $null
 try {
     $codex = (Get-Command codex.cmd, codex.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -36,7 +37,10 @@ try {
             Send '{"method":"initialized"}'
             Send '{"id":2,"method":"account/rateLimits/read"}'
         } elseif ($reply.id -eq 2) {
-            if ($reply.error) { $problem = [string]$reply.error.message } else { $limits = $reply.result.rateLimits }
+            if ($reply.error) { $problem = [string]$reply.error.message } else {
+                $limits = $reply.result.rateLimits
+                $resetCredits = $reply.result.rateLimitResetCredits
+            }
             break
         }
     }
@@ -89,6 +93,17 @@ try {
 } catch { if (-not $problem) { $problem = "session files: $($_.Exception.Message)" } }
 if ($problem.Length -gt 200) { $problem = $problem.Substring(0, 200) }
 $result = [ordered]@{
+    resetCards = @(
+        if ($resetCredits.availableCount -gt 0) {
+            $nowSeconds = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+            if (!$resetCredits.credits) { $null }
+            foreach ($credit in $resetCredits.credits) {
+                if ($credit.status -eq 'available' -and ($null -eq $credit.expiresAt -or $credit.expiresAt -gt $nowSeconds)) {
+                    $credit.expiresAt
+                }
+            }
+        }
+    )
     generatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     problem = $problem
     planType = $limits.planType

@@ -4,6 +4,7 @@
 # Runs "claude -p /usage" first (refreshes the saved plan limits), then reads <Claude config folder>\.claude.json and
 # <Claude config folder>\projects\**\*.jsonl
 # (the config folder is $env:CLAUDE_CONFIG_DIR, else ~\.claude).
+# In claude-reset-card.txt beside -Out, add one expiry per card and remove its line after use.
 param([Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = 'Stop'
 $now = [DateTimeOffset]::UtcNow
@@ -131,6 +132,19 @@ foreach ($e in $messages.Values) {
 }
 
 $result = [ordered]@{
+    resetCards = @(
+        try {
+            $cardFile = Join-Path (Split-Path -Parent $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)) 'claude-reset-card.txt'
+            foreach ($line in [IO.File]::ReadAllLines($cardFile)) {
+                $expiry = [DateTimeOffset]::MinValue
+                if ($line.TrimStart().StartsWith('#')) { continue }
+                if ([DateTimeOffset]::TryParse($line, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AllowWhiteSpaces, [ref]$expiry) -and $expiry -gt $now) {
+                    ToUnix $expiry
+                }
+            }
+        } catch { # Optional file missing or unreadable.
+        }
+    )
     generatedAt = ToUnix $now
     weekStart = ToUnix $weekStart
     resetAt = if ($resetAt) { ToUnix $resetAt } else { $null }
