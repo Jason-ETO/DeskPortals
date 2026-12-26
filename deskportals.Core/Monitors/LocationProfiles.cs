@@ -12,9 +12,7 @@ public sealed class FrameProfile
 
 /// <summary>
 /// Frame positions per display setup. A setup is the set of connected monitors with each one's resolution and
-/// scaling. When the setup changes, the frame's stored position and size are saved as the old setup's profile,
-/// and the new setup's profile is restored. A setup seen for the first time keeps the frame's current values,
-/// so the usual placement rules apply (home monitor at its offset, parked or clamped).
+/// scaling. Profiles can restore offsets and size without changing the assigned monitor.
 /// </summary>
 public static class LocationProfiles
 {
@@ -23,13 +21,27 @@ public static class LocationProfiles
         string.Join("|", monitors.Select(m => $"{m.Id}@{m.Bounds.Width}x{m.Bounds.Height}@{m.Dpi}").OrderBy(s => s, StringComparer.Ordinal));
 
     /// <summary>
-    /// Saves <paramref name="current"/> as the profile of <paramref name="oldSetup"/> (when known) and returns the
-    /// saved profile of <paramref name="newSetup"/>, or null to keep the current values (same or new setup).
+    /// Saves the old setup on change. Restore geometry only when the assigned monitor is absent
+    /// from at least one of the two known setups. Otherwise keep the current placement.
     /// </summary>
     public static FrameProfile? Switch(Dictionary<string, FrameProfile> profiles, string? oldSetup, string newSetup, FrameProfile current)
     {
-        if (oldSetup == newSetup) return null;
-        if (oldSetup != null) profiles[oldSetup] = current;
-        return profiles.TryGetValue(newSetup, out var profile) ? profile : null;
+        if (oldSetup == null || oldSetup == newSetup) return null;
+        profiles[oldSetup] = current;
+        if (current.Monitor == null || !profiles.TryGetValue(newSetup, out var profile)) return null;
+
+        string prefix = current.Monitor.Id + "@";
+        bool ContainsMonitor(string setup) =>
+            setup.Split('|').Any(entry => entry.StartsWith(prefix, StringComparison.Ordinal));
+
+        if (ContainsMonitor(oldSetup) && ContainsMonitor(newSetup)) return null;
+        return new FrameProfile
+        {
+            Monitor = current.Monitor,
+            OffsetX = profile.OffsetX,
+            OffsetY = profile.OffsetY,
+            Width = profile.Width,
+            Height = profile.Height
+        };
     }
 }

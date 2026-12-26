@@ -14,6 +14,9 @@ using System.Windows.Threading;
 public class MonitorService
 {
     private readonly InstanceController _controller;
+    private readonly DispatcherTimer _verifyTimer = new(DispatcherPriority.ContextIdle)
+        { Interval = TimeSpan.FromSeconds(1) };
+    private long _nextReload;
     private readonly DispatcherTimer _placeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
 
     public MonitorService(InstanceController controller)
@@ -23,14 +26,48 @@ public class MonitorService
         {
             _placeTimer.Stop();
             PlaceAll();
+            if (!_placeTimer.IsEnabled) _verifyTimer.Start();
+        };
+        _verifyTimer.Tick += (_, _) =>
+        {
+            _verifyTimer.Stop();
+            try { VerifyFrameDpi(); }
+            catch (Exception ex) { _controller.Errors.Add($"Checking frame DPI failed: {ex.Message}"); }
         };
     }
 
     /// <summary>After a display, DPI or work-area change: lets Windows settle for a second, then places all frames.</summary>
     public void SchedulePlaceAll()
     {
+        // ReapplyBounds also comes through here, at Background priority before ContextIdle.
+        _verifyTimer.Stop();
         _placeTimer.Stop();
         _placeTimer.Start();
+    }
+
+    private void VerifyFrameDpi()
+    {
+        if (_controller.isInitializingInstances || Environment.TickCount64 < _nextReload) return;
+        var monitors = GetMonitors();
+        if (monitors.Count == 0) return;
+        var primary = monitors.FirstOrDefault(m => m.Primary) ?? monitors[0];
+        bool reload = false;
+        foreach (var window in _controller._subWindows)
+        {
+            var frame = window.Instance;
+            if (frame.MonitorAssignment == null || GetRect(window) is not RectState rect) continue;
+            var target = MonitorMatcher.Find(frame.MonitorAssignment, monitors) ?? primary;
+            uint dpi = Interop.GetDpiForWindow(new WindowInteropHelper(window).Handle);
+            double wpf = System.Windows.Media.VisualTreeHelper.GetDpi(window).PixelsPerInchX;
+            var check = FrameDpi.Check(frame.Width, frame.Height, frame.Minimized, target, rect, dpi, wpf);
+            if (!check.Mismatch) continue;
+            _controller.Errors.Add($"Reloading frames for {frame.Name}: actual {rect.Width}x{rect.Height} px, " +
+                $"window/WPF DPI {dpi}/{wpf:F1}, expected {check.Width}x{check.Height} px at {target.Dpi} DPI.");
+            reload = true;
+        }
+        if (!reload) return;
+        _nextReload = Environment.TickCount64 + 30_000;
+        _controller.CheckFrameWindowsLive(true);
     }
 
     /// <summary>Places every frame on its monitor, or parks it on the primary monitor. Frames without a monitor yet are assigned where they are.</summary>
