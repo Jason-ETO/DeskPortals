@@ -2526,6 +2526,7 @@ namespace DeskPortals
 
         private void FileItem_RightClick(object sender, MouseButtonEventArgs e)
         {
+            if (scm.IsBusy) return; // the open menu keeps its selection and rename target
             _canAutoClose = false;
             var clickedFileItem = (sender as Border)?.DataContext as FileItem;
 
