@@ -36,4 +36,5 @@ Read this before building, testing or merging DeskPortals from Jason's PC. Add n
 
 - Python in Bash heredocs turns `\a`, `\b`, `\t` in Windows paths into control characters. Write scripts with the Write tool and use raw strings or chr(92).
 - To time shell context menus, a standalone PowerShell Add-Type script that times each handler's QueryContextMenu works well.
+- Menu code can be tested without touching Jason's screen or input: start a small program that links `Util/ShellContextMenu.cs` on its own desktop (CreateDesktop, then CreateProcess with lpDesktop) and post keys to its window (T-157).
 - Folder loads (2026-11-23): a reload in a running frame takes 1-6 ms; the first load at app start ~300 ms, mostly the UI thread building windows. `lastLoad` in state.json keeps the startup load until the frame loads again.

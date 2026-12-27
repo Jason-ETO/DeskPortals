@@ -37,6 +37,13 @@ namespace DeskPortals.Util
         public event Action ContextMenuClosed;
         public event Action ContextMenuRenameSelected;
 
+        /// <summary>
+        /// True from the start of a menu (or verb) until its command is chosen. The menu's message loop, and shell
+        /// extensions that pump messages while they fill it, can deliver another right-click or the button-up of
+        /// the same one. A second call would release the first one's shell objects (crash 2026-12-27), so it is ignored.
+        /// </summary>
+        public bool IsBusy { get; private set; }
+
         #region Constructor
         /// <summary>Default constructor</summary>
         public ShellContextMenu()
@@ -367,6 +374,8 @@ namespace DeskPortals.Util
         /// <param name="pointScreen">Where to show the menu</param>
         public void ShowContextMenu(IntPtr handleOwner, object target, Point pointScreen, bool IsRootFolder)
         {
+            if (IsBusy) return;
+            IsBusy = true;
             // Release all resources first.
             ReleaseAll();
 
@@ -426,6 +435,7 @@ namespace DeskPortals.Util
                     pointScreen.Y,
                     handleOwner,
                     IntPtr.Zero);
+                IsBusy = false; // a command can show a dialog; the frame's menus work meanwhile
 
                 int topLevelMenuCount = 9999;
                 if (!IsRootFolder && nSelected != 0)
@@ -442,7 +452,7 @@ namespace DeskPortals.Util
                     {
                         ContextMenuRenameSelected?.Invoke();
                     }
-                    else
+                    else if (_oContextMenu != null)
                     {
                         InvokeCommand(_oContextMenu, nSelected, _strParentFolder!, pointScreen);
                     }
@@ -454,6 +464,7 @@ namespace DeskPortals.Util
             }
             finally
             {
+                IsBusy = false;
                 hook.Uninstall();
                 if (pMenu != IntPtr.Zero)
                 {
@@ -473,6 +484,8 @@ namespace DeskPortals.Util
         /// </summary>
         internal void ShowFolderBackgroundMenu(IntPtr handleOwner, string folderPath, Point pointScreen, Action<NativeMenu> addOwnItems)
         {
+            if (IsBusy) return;
+            IsBusy = true;
             ReleaseAll();
             LocalWindowsHook hook = new LocalWindowsHook(HookType.WH_CALLWNDPROC);
             hook.HookInvoked += new LocalWindowsHook.HookEventHandler(WindowsHookInvoked);
@@ -499,6 +512,7 @@ namespace DeskPortals.Util
 
                 hook.Install();
                 nSelected = TrackPopupMenuEx(pMenu, TPM.RETURNCMD, pointScreen.X, pointScreen.Y, handleOwner, IntPtr.Zero);
+                IsBusy = false;
                 if (nSelected >= CMD_FIRST && nSelected <= CMD_LAST && _oContextMenu != null)
                 {
                     InvokeCommand(_oContextMenu, nSelected, folderPath, pointScreen);
@@ -506,6 +520,7 @@ namespace DeskPortals.Util
             }
             finally
             {
+                IsBusy = false;
                 hook.Uninstall();
                 DestroyMenu(pMenu);
                 ReleaseAll();
@@ -523,6 +538,8 @@ namespace DeskPortals.Util
         /// </summary>
         internal void InvokeVerb(IntPtr handleOwner, FileSystemInfo[] items, string verb)
         {
+            if (IsBusy) return;
+            IsBusy = true;
             ReleaseAll();
             IntPtr pMenu = IntPtr.Zero;
             IntPtr verbA = Marshal.StringToHGlobalAnsi(verb);
@@ -548,10 +565,12 @@ namespace DeskPortals.Util
                     ((Control.ModifierKeys & Keys.Control) != 0 ? CMIC.CONTROL_DOWN : 0) |
                     ((Control.ModifierKeys & Keys.Shift) != 0 ? CMIC.SHIFT_DOWN : 0);
                 invoke.nShow = SW.SHOWNORMAL;
+                IsBusy = false;
                 _oContextMenu.InvokeCommand(ref invoke);
             }
             finally
             {
+                IsBusy = false;
                 if (pMenu != IntPtr.Zero)
                 {
                     DestroyMenu(pMenu);

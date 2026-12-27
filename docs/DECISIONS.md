@@ -222,3 +222,4 @@ Learned from PRs #1 to #59. Rules for every session:
 - 2026-12-24: Frames keep their assigned screen across primary display, resolution and scaling changes. Reconnecting a screen restores saved geometry (T-119).
 - 2026-12-26: Reload frames that retain the wrong size or DPI after a display change (T-119). Accepted after a screen on and off with frames correct; the automatic reload has not been triggered on the real PC.
 - 2026-12-27: the public repository keeps only the AI maths page and the frame template in `examples/`; all other pages, which may show personal data, stay on the PC that uses them and are ignored by git. History is not rewritten (Jason, T-148).
+- 2026-12-27: a frame ignores a second right-click menu (or shell key) while one is still open or filling. The second one released the first one's shell objects, and choosing an item then crashed the app (T-157).
