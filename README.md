@@ -58,12 +58,7 @@ Use a frame ID or unique name for `<frame>`. Positions and sizes use device-inde
 Choose **Add HTML frame** and browse to a page in [examples/](examples/). Keep companion files beside the page.
 
 - [ai-math-github.html](examples/ai-math-github.html) - Recent AI maths papers, projects and Lean repositories, read from GitHub. Keep [ai-math-github.config.js](examples/ai-math-github.config.js) alongside it to configure sources.
-- [aud-cny.html](examples/aud-cny.html) - Hourly AUD to CNY exchange rates from Yahoo Finance.
-- [calendar-today.hta](examples/calendar-today.hta) - Events of the next 7 days from a Google Calendar, in this PC's time zone. Save your private Google Calendar iCal URL on one line in `calendar-today.secret.txt`.
-- [claude-usage.hta](examples/claude-usage.hta) - Local Claude Code token use and weekly limit. Keep `claude-usage.ps1` beside it and sign in to Claude Code.
-- [codex-usage.hta](examples/codex-usage.hta) - Local Codex token use and plan limits. Keep `codex-usage.ps1` beside it and sign in to the Codex CLI.
 - [frame-template.html](examples/frame-template.html) - Copy this starter page and replace the sample content.
-- [weather.html](examples/weather.html) - Melbourne weather from Open-Meteo. No API key required.
 
 ## Build from source
 

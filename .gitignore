@@ -364,3 +364,9 @@ FodyWeavers.xsd
 # Local secrets and data for the example pages (examples/calendar-today.hta, examples/claude-usage.hta)
 examples/*.secret.*
 .local/
+
+# Only these example pages are public (T-148). Other pages in examples/ stay on the PC that uses them.
+examples/*
+!examples/ai-math-github.html
+!examples/ai-math-github.config.js
+!examples/frame-template.html
