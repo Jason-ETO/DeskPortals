@@ -50,7 +50,7 @@ namespace DeskPortals
             }
             if (_instance.SettingDefault)
             {
-                TitleTextBox.Visibility = Visibility.Hidden;
+                TitleRow.Visibility = Visibility.Collapsed;
             }
             AnimationSpeedSlider.Value = _instance.AnimationSpeed * 4;
             AnimationSpeedLabel.Content = _instance.AnimationSpeed == 0.0 ? "OFF" : "x" + _instance.AnimationSpeed;
@@ -159,13 +159,13 @@ namespace DeskPortals
                 TargetsCard.Visibility = Visibility.Collapsed;
                 return;
             }
-            var all = new System.Windows.Controls.CheckBox { Content = "All other frames", Margin = new Thickness(0, 0, 18, 4), FontWeight = FontWeights.SemiBold };
+            var all = new System.Windows.Controls.CheckBox { Content = "All other frames", Padding = new Thickness(0), Margin = new Thickness(0, 0, 16, 8), FontWeight = FontWeights.SemiBold };
             var boxes = new List<System.Windows.Controls.CheckBox>();
             TargetPanel.Children.Add(all);
             foreach (var w in others)
             {
                 var name = string.IsNullOrEmpty(w.Instance.TitleText) ? w.Instance.Name : w.Instance.TitleText;
-                var box = new System.Windows.Controls.CheckBox { Content = name, Tag = w, Margin = new Thickness(0, 0, 18, 4) };
+                var box = new System.Windows.Controls.CheckBox { Content = new TextBlock { Text = name, MaxWidth = 240, TextTrimming = TextTrimming.CharacterEllipsis }, ToolTip = name, Tag = w, Padding = new Thickness(0), Margin = new Thickness(0, 0, 16, 8) };
                 RoutedEventHandler changed = (_, _) =>
                 {
                     if (_targetsBusy) return;

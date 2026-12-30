@@ -34,11 +34,11 @@ namespace DeskPortals
             foreach (var frame in _controller._subWindows)
             {
                 var name = new TextBlock { Text = frame.title.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-                var kind = new TextBlock { Text = frame.Instance.IsHtml ? "Page" : "Folder", FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0) };
-                var open = new System.Windows.Controls.Button { Content = "Settings", Padding = new Thickness(12, 3, 12, 3) };
+                var kind = new TextBlock { Text = frame.Instance.IsHtml ? "Page" : "Folder", Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0) };
+                var open = new System.Windows.Controls.Button { Content = "Settings", Height = 32, MinWidth = 96, Padding = new Thickness(12, 0, 12, 0) };
                 DockPanel.SetDock(open, Dock.Right);
                 DockPanel.SetDock(kind, Dock.Right);
-                var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2), Background = System.Windows.Media.Brushes.Transparent };
+                var row = new DockPanel { Margin = new Thickness(0, 4, FrameList.Children.Count % 2 == 0 ? 12 : 0, 4), Background = System.Windows.Media.Brushes.Transparent };
                 row.Children.Add(open);
                 row.Children.Add(kind);
                 row.Children.Add(name);
@@ -106,17 +106,26 @@ namespace DeskPortals
             _dWindows.title.Visibility = Visibility.Visible;
             _dWindows.WindowBorder.Visibility = Visibility.Visible;
             _dWindows.Show();
-            _dWindows.Left = this.Width + this.Left + 10;
-            _dWindows.Top = this.Top;
+            PositionSample();
         }
-        private void Window_LocationChanged(object sender, EventArgs e)
+
+        private void Window_LocationChanged(object sender, EventArgs e) => PositionSample();
+
+        private void PositionSample()
         {
-            if (_dWindows != null)
-            {
-                _dWindows.Left = this.Width + this.Left + 10;
-                _dWindows.Top = this.Top;
-            }
+            if (_dWindows == null) return;
+            var source = PresentationSource.FromVisual(this);
+            if (source == null) return;
+            var screen = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            var area = Rect.Transform(new Rect(screen.WorkingArea.X, screen.WorkingArea.Y,
+                screen.WorkingArea.Width, screen.WorkingArea.Height), source.CompositionTarget.TransformFromDevice);
+            double x = Left + ActualWidth + 12;
+            if (x + _dWindows.ActualWidth > area.Right)
+                x = Left - _dWindows.ActualWidth - 12;
+            _dWindows.Left = Math.Clamp(x, area.Left, Math.Max(area.Left, area.Right - _dWindows.ActualWidth));
+            _dWindows.Top = Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - _dWindows.ActualHeight));
         }
+
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             if (_dWindows != null)
