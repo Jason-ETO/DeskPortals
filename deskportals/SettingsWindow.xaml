@@ -20,6 +20,37 @@
     <Window.Resources>
         <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
         <Thickness x:Key="ButtonGap">0,0,8,0</Thickness>
+        <Style x:Key="FrameRow" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinWidth" Value="96"/>
+            <Setter Property="Margin" Value="6,4"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Highlight" CornerRadius="{StaticResource ControlCornerRadius}"
+                                    Background="{TemplateBinding Foreground}" Opacity="0"/>
+                            <DockPanel Margin="8,0" VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;"/>
+                                <TextBlock DockPanel.Dock="Right" Margin="8,0,12,0" Opacity="0.7"
+                                           Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <TextBlock Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.08"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.16"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Padding" Value="16"/>
             <Setter Property="CornerRadius" Value="8"/>
@@ -37,27 +68,25 @@
         <StackPanel Margin="16">
             <TextBlock Text="Frames" Style="{StaticResource Heading}"/>
             <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <UniformGrid x:Name="FrameList" Columns="2"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button x:Name="ArrangeButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="Arrange frames..." Click="ArrangeButton_Click"/>
-                        <Button x:Name="SaveStyleButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="Save current style as default style" Click="SaveStyleButton_Click"/>
-                        <Button x:Name="DefaultFrameStyleButton" MinWidth="96" Height="32" Padding="12,0" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
-                    </StackPanel>
-                    <TextBlock x:Name="StyleStatus" Margin="0,8,0,0" TextWrapping="Wrap">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Opacity" Value="0.7"/>
-                                <Style.Triggers>
-                                    <Trigger Property="Text" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </StackPanel>
+                <UniformGrid x:Name="FrameList" Columns="2" Margin="-6,-4"/>
             </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button x:Name="ArrangeButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="Arrange frames..." Click="ArrangeButton_Click"/>
+                <Button x:Name="SaveStyleButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="Save current style as default style" Click="SaveStyleButton_Click"/>
+                <Button x:Name="DefaultFrameStyleButton" MinWidth="96" Height="32" Padding="12,0" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
+            </StackPanel>
+            <TextBlock x:Name="StyleStatus" Margin="0,8,0,0" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Opacity" Value="0.7"/>
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
 
             <TextBlock Text="Options" Margin="0,12,0,8" Style="{StaticResource Heading}"/>
             <Border Style="{StaticResource Card}">

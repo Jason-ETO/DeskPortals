@@ -1,4 +1,4 @@
-﻿using DeskPortals.Core.Config;
+using DeskPortals.Core.Config;
 using System.Windows;
 using System.Windows.Controls;
 namespace DeskPortals
@@ -27,25 +27,22 @@ namespace DeskPortals
             Activated += (_, _) => BuildFrameList();
         }
 
-        // One row per frame: its name and a Settings button. Pointing at a row outlines that frame in green.
+        // Hovering over a frame outlines it in green. Clicking opens its settings.
         private void BuildFrameList()
         {
             FrameList.Children.Clear();
             foreach (var frame in _controller._subWindows)
             {
-                var name = new TextBlock { Text = frame.title.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-                var kind = new TextBlock { Text = frame.Instance.IsHtml ? "Page" : "Folder", Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0) };
-                var open = new System.Windows.Controls.Button { Content = "Settings", Height = 32, MinWidth = 96, Padding = new Thickness(12, 0, 12, 0) };
-                DockPanel.SetDock(open, Dock.Right);
-                DockPanel.SetDock(kind, Dock.Right);
-                var row = new DockPanel { Margin = new Thickness(0, 4, FrameList.Children.Count % 2 == 0 ? 12 : 0, 4), Background = System.Windows.Media.Brushes.Transparent };
-                row.Children.Add(open);
-                row.Children.Add(kind);
-                row.Children.Add(name);
+                var row = new System.Windows.Controls.Button
+                {
+                    Style = (Style)FindResource("FrameRow"),
+                    Content = frame.title.Text,
+                    Tag = frame.Instance.IsHtml ? "Page" : "Folder"
+                };
 
                 string originalBorderColor = frame.Instance.BorderColor;
                 bool originalBorderState = frame.Instance.BorderEnabled;
-                open.Click += (_, _) =>
+                row.Click += (_, _) =>
                 {
                     var dialog = new FrameSettingsDialog(frame);
                     dialog.ShowDialog();
