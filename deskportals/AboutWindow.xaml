@@ -8,25 +8,25 @@
         mc:Ignorable="d"
         ExtendsContentIntoTitleBar="True"
         WindowStyle="None"
-        Background="#66232323" 
-        Foreground="White"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}" FontSize="14"
         ResizeMode="NoResize"
         Title="About DeskPortals"
         MinHeight="0"
         MinWidth="0"
-        Height="265"
-        Width="230">
+        SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        Width="320">
 
     <Grid>
 
         <StackPanel>
 
-            <ui:TitleBar Name="Titlebar" Padding="8,0,0,0" Height="30" CanMaximize="False"
-                         ShowMinimize="False" ApplicationTheme="Dark" ShowMaximize="False" />
+            <ui:TitleBar Name="Titlebar" Padding="8,0,0,0" Height="32" CanMaximize="False"
+                         ShowMinimize="False" ShowMaximize="False" />
 
-            <StackPanel HorizontalAlignment="Center">
+            <StackPanel Margin="16">
 
-                <Image Source="/ico.png" Height="75" Margin="0,0,0,10" HorizontalAlignment="Center"/>
+                <Image Source="/ico.png" Height="75" Margin="0,0,0,12" HorizontalAlignment="Center"/>
 
                 <TextBlock Text="DeskPortals"
                            FontSize="20"
@@ -35,7 +35,7 @@
 
                 <TextBlock x:Name="VersionTextBlock"
                            Margin="0,4,0,0"
-                           FontSize="13"
+                           FontSize="14"
                            Opacity="0.75"
                            HorizontalAlignment="Center"/>
 
@@ -43,7 +43,7 @@
 
              
                 <TextBlock Text="Based on DeskFrame. Copyright (c) 2025 PinchToDebug. MIT License."
-                           FontSize="12"
+                           TextWrapping="Wrap" TextAlignment="Center"
                            Opacity="0.75"
                            HorizontalAlignment="Center"/>
 

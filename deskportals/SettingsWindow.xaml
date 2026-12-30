@@ -7,7 +7,7 @@
         mc:Ignorable="d"
         Title="{x:Static prop:Lang.DeskPortalsFrameSettings_TitleBarText}"
         Icon="/ico.png"
-        Width="720"
+        Width="920"
         SizeToContent="Height"
         MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         ResizeMode="NoResize"
@@ -20,10 +20,16 @@
     <Window.Resources>
         <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
         <Thickness x:Key="ButtonGap">0,0,8,0</Thickness>
+        <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinWidth" Value="96"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Margin" Value="{StaticResource ButtonGap}"/>
+        </Style>
         <Style x:Key="FrameRow" TargetType="Button">
             <Setter Property="Height" Value="32"/>
             <Setter Property="MinWidth" Value="96"/>
-            <Setter Property="Margin" Value="6,4"/>
+
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -68,26 +74,39 @@
         <StackPanel Margin="16">
             <TextBlock Text="Frames" Style="{StaticResource Heading}"/>
             <Border Style="{StaticResource Card}">
-                <UniformGrid x:Name="FrameList" Columns="2" Margin="-6,-4"/>
+                <UniformGrid x:Name="FrameList" Columns="3" Margin="-6,-4"/>
             </Border>
             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <Button x:Name="ArrangeButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="Arrange frames..." Click="ArrangeButton_Click"/>
-                <Button x:Name="SaveStyleButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="Save current style as default style" Click="SaveStyleButton_Click"/>
-                <Button x:Name="DefaultFrameStyleButton" MinWidth="96" Height="32" Padding="12,0" Content="{x:Static prop:Lang.DeskPortalsFrameSettings_DefaultFrameStyle}" Click="DefaultFrameStyleButton_Click"/>
+                <CheckBox x:Name="SelectAll" Content="Select all" Height="32" Padding="0" Margin="{StaticResource ButtonGap}" Click="SelectAll_Click"/>
+                <Button x:Name="EditSelected" Style="{StaticResource ActionButton}" Click="EditSelected_Click"/>
+                <Button x:Name="ArrangeButton" Style="{StaticResource ActionButton}" Content="Arrange frames..." Click="ArrangeButton_Click"/>
             </StackPanel>
-            <TextBlock x:Name="StyleStatus" Margin="0,8,0,0" TextWrapping="Wrap">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Opacity" Value="0.7"/>
-                        <Style.Triggers>
-                            <Trigger Property="Text" Value="">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="Style" Style="{StaticResource Heading}"/>
+                    <DockPanel>
+                        <TextBlock Text="Copy style from" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Button DockPanel.Dock="Right" x:Name="ApplyStyle" Style="{StaticResource ActionButton}" Margin="8,0,0,0" Click="ApplyStyle_Click"/>
+                        <ComboBox x:Name="StyleSource" Height="32" Padding="8,0" VerticalContentAlignment="Center" SelectionChanged="StyleSource_SelectionChanged"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button x:Name="SaveStyleButton" Style="{StaticResource ActionButton}" Content="Save as default style" Click="SaveStyleButton_Click"/>
+                        <Button x:Name="DefaultFrameStyleButton" Style="{StaticResource ActionButton}" Content="Default frame style" Click="DefaultFrameStyleButton_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="StyleStatus" Margin="0,8,0,0" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Opacity" Value="0.7"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
             <TextBlock Text="Options" Margin="0,12,0,8" Style="{StaticResource Heading}"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>

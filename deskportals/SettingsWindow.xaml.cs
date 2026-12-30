@@ -27,12 +27,38 @@ namespace DeskPortals
             Activated += (_, _) => BuildFrameList();
         }
 
-        // Hovering over a frame outlines it in green. Clicking opens its settings.
+        private readonly HashSet<DeskPortalsWindow> _selected = new();
+        private Action? _restoreBorder;
+        private DeskPortalsWindow? SourceFrame => (StyleSource.SelectedItem as ComboBoxItem)?.Tag as DeskPortalsWindow;
+
         private void BuildFrameList()
         {
+            _restoreBorder?.Invoke();
+            var source = SourceFrame;
+            StyleSource.Items.Clear();
+            StyleSource.Items.Add(new ComboBoxItem { Content = "Default style" });
+            StyleSource.SelectedIndex = 0;
             FrameList.Children.Clear();
+            _selected.IntersectWith(_controller._subWindows);
             foreach (var frame in _controller._subWindows)
             {
+                var item = new ComboBoxItem { Content = frame.title.Text, Tag = frame };
+                StyleSource.Items.Add(item);
+                if (source == frame) StyleSource.SelectedItem = item;
+                var panel = new DockPanel { Margin = new Thickness(6, 4, 6, 4) };
+                var tick = new System.Windows.Controls.CheckBox
+                {
+                    IsChecked = _selected.Contains(frame), Width = 32, MinWidth = 0, Height = 32,
+                    Padding = new Thickness(0), Tag = frame
+                };
+                System.Windows.Automation.AutomationProperties.SetName(tick, "Select " + frame.title.Text);
+                tick.Click += (_, _) =>
+                {
+                    if (tick.IsChecked == true) _selected.Add(frame);
+                    else _selected.Remove(frame);
+                    UpdateSelection();
+                };
+                panel.Children.Add(tick);
                 var row = new System.Windows.Controls.Button
                 {
                     Style = (Style)FindResource("FrameRow"),
@@ -40,28 +66,26 @@ namespace DeskPortals
                     Tag = frame.Instance.IsHtml ? "Page" : "Folder"
                 };
 
-                string originalBorderColor = frame.Instance.BorderColor;
-                bool originalBorderState = frame.Instance.BorderEnabled;
-                row.Click += (_, _) =>
-                {
-                    var dialog = new FrameSettingsDialog(frame);
-                    dialog.ShowDialog();
-                    frame.LoadFiles(frame._currentFolderPath);
-                };
+                row.Click += (_, _) => EditFrames(new[] { frame });
                 row.MouseEnter += (_, _) =>
                 {
-                    originalBorderColor = frame.Instance.BorderColor;
-                    originalBorderState = frame.Instance.BorderEnabled;
+                    _restoreBorder?.Invoke();
+                    var color = frame.Instance.BorderColor;
+                    var enabled = frame.Instance.BorderEnabled;
+                    _restoreBorder = () =>
+                    {
+                        _restoreBorder = null;
+                        frame.Instance.BorderColor = color;
+                        frame.Instance.BorderEnabled = enabled;
+                    };
                     frame.Instance.BorderEnabled = true;
                     frame.Instance.BorderColor = "#7CFF00";
                 };
-                row.MouseLeave += (_, _) =>
-                {
-                    frame.Instance.BorderEnabled = originalBorderState;
-                    frame.Instance.BorderColor = originalBorderColor;
-                };
-                FrameList.Children.Add(row);
+                row.MouseLeave += (_, _) => _restoreBorder?.Invoke();
+                panel.Children.Add(row);
+                FrameList.Children.Add(panel);
             }
+            UpdateSelection();
             if (FrameList.Children.Count == 0)
             {
                 FrameList.Children.Add(new TextBlock { Text = "No frames yet.", Opacity = 0.7 });
@@ -70,15 +94,61 @@ namespace DeskPortals
 
         private void ArrangeButton_Click(object sender, RoutedEventArgs e) => LayoutWindow.Open(_controller);
 
-        // All frames share one style, so the first frame's style becomes the default for new frames.
+        private void UpdateSelection()
+        {
+            int n = _selected.Count;
+            SelectAll.IsEnabled = _controller._subWindows.Any();
+            SelectAll.IsChecked = n == 0 ? false : n == _controller._subWindows.Count() ? true : null;
+            EditSelected.Content = $"Edit selected ({n})";
+            ApplyStyle.Content = $"Apply to selected ({n})";
+            EditSelected.IsEnabled = ApplyStyle.IsEnabled = n > 0;
+        }
+
+        private void SelectAll_Click(object sender, RoutedEventArgs e)
+        {
+            bool all = _selected.Count != _controller._subWindows.Count();
+            _selected.Clear();
+            if (all) _selected.UnionWith(_controller._subWindows);
+            foreach (var panel in FrameList.Children.OfType<DockPanel>())
+                ((System.Windows.Controls.CheckBox)panel.Children[0]).IsChecked = all;
+            UpdateSelection();
+        }
+
+        private void EditSelected_Click(object sender, RoutedEventArgs e) =>
+            EditFrames(_controller._subWindows.Where(_selected.Contains).ToArray());
+
+        private void EditFrames(DeskPortalsWindow[] frames)
+        {
+            _restoreBorder?.Invoke();
+            if (frames.Length == 0) return;
+            new FrameSettingsDialog(frames[0], frames.Skip(1)) { Owner = this }.ShowDialog();
+            foreach (var frame in frames) frame.LoadFiles(frame._currentFolderPath);
+        }
+
+        private void StyleSource_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+            SaveStyleButton.IsEnabled = SourceFrame != null;
+
+        private void ApplyStyle_Click(object sender, RoutedEventArgs e)
+        {
+            _restoreBorder?.Invoke();
+            var source = SourceFrame?.Instance;
+            // The default style holds only the FrameDefaults settings; the others stay as each frame has them.
+            var props = source != null ? null
+                : FrameSettingsDialog.SyncedProps.Where(n => typeof(FrameDefaults).GetProperty(n) != null).ToArray();
+            source ??= new Instance("Default Style", true);
+            foreach (var frame in _selected)
+            {
+                FrameSettingsDialog.CopyStyle(source, frame, props);
+                frame.LoadFiles(frame._currentFolderPath);
+            }
+            StyleStatus.Text = $"Applied style to {_selected.Count} frames.";
+        }
+
         private void SaveStyleButton_Click(object sender, RoutedEventArgs e)
         {
-            var source = _controller._subWindows.FirstOrDefault()?.Instance;
-            if (source == null)
-            {
-                StyleStatus.Text = "There is no frame to take the style from.";
-                return;
-            }
+            _restoreBorder?.Invoke();
+            var source = SourceFrame?.Instance;
+            if (source == null) return;
             foreach (var target in typeof(FrameDefaults).GetProperties())
             {
                 var value = typeof(Instance).GetProperty(target.Name)?.GetValue(source);
@@ -153,7 +223,7 @@ namespace DeskPortals
 
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new AboutWindow(this.Top, this.Left, this.Height, this.Width);
+            var dialog = new AboutWindow { Owner = this };
             dialog.ShowDialog();
         }
 

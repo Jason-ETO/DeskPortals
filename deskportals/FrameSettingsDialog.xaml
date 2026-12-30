@@ -56,13 +56,7 @@
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16" MinWidth="1296">
-            <Border x:Name="TargetsCard" Style="{StaticResource Card}" Margin="0,0,0,12">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Heading}" Text="Edit several frames at once"/>
-                    <TextBlock x:Name="TargetsHint" Margin="0,0,0,8" Text="Tick the frames that should follow this frame. They take its style now and on every change here. Position, size, title text and folder stay as they are." Opacity="0.7" TextWrapping="Wrap"/>
-                    <WrapPanel x:Name="TargetPanel"/>
-                </StackPanel>
-            </Border>
+            <TextBlock x:Name="TargetsHint" Visibility="Collapsed" Margin="0,0,0,12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -252,7 +246,6 @@
                 </Border>
             </Grid>
             <DockPanel Margin="0,12,0,0" LastChildFill="False">
-                <Button x:Name="ChangeStyleDropDownButton" MinWidth="96" Height="32" Padding="12,0" Margin="{StaticResource ButtonGap}" Content="{x:Static prop:Lang.FrameSettings_ChangeStyle}" Click="ChangeStyleDropDownButton_Click"/>
                 <Button x:Name="ChangeFolderButton" MinWidth="96" Height="32" Padding="12,0" Content="{x:Static prop:Lang.FrameSettings_ChangeFolder}" Click="ChangeFolderButton_Click"/>
                 <Button x:Name="CloseButton" MinWidth="96" Height="32" Padding="12,0" DockPanel.Dock="Right" Content="Close" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
             </DockPanel>
