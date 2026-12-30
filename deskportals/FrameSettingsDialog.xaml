@@ -9,13 +9,13 @@
         mc:Ignorable="d"
         Icon="/ico.png"
         ResizeMode="CanResize"
-        Height="920"
-        Width="1260"
+        SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        Width="1380" MinWidth="1368"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
-        Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        FontSize="12">
+        FontSize="14">
     <!-- Fluent look like the HTML frames (decision 2026-12-19): WPF UI controls, the frames' colour set, light or dark (Util/Theme.cs). Changes apply live. -->
     <Window.Title>
         <MultiBinding StringFormat="{}{0} - {1}">
@@ -23,398 +23,232 @@
             <Binding Path="Folder"/>
         </MultiBinding>
     </Window.Title>
-    <DockPanel>
-        <Border x:Name="TargetsCard" DockPanel.Dock="Top" CornerRadius="8" BorderThickness="1" Padding="16,10,16,10" Margin="12,12,12,0"
-                Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-            <StackPanel>
-                <TextBlock Text="Edit several frames at once" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-                <TextBlock x:Name="TargetsHint" Text="Tick the frames that should follow this frame. They take its style now and on every change here. Position, size, title text and folder stay as they are." Margin="0,2,0,8" Opacity="0.7" TextWrapping="Wrap"/>
-                <WrapPanel x:Name="TargetPanel"/>
-            </StackPanel>
-        </Border>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12,12,12,4">
-            <Button x:Name="ChangeStyleDropDownButton" Content="{x:Static prop:Lang.FrameSettings_ChangeStyle}" MinWidth="75" Padding="10,2" Margin="0,0,8,0" Click="ChangeStyleDropDownButton_Click"/>
-            <Button x:Name="ChangeFolderButton" Content="{x:Static prop:Lang.FrameSettings_ChangeFolder}" MinWidth="75" Padding="10,2" Click="ChangeFolderButton_Click"/>
-        </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12">
-            <Button x:Name="CloseButton" Content="Close" MinWidth="75" Padding="10,2" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
-        </StackPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" Margin="0,0,0,0">
-            <Grid Margin="12,4,12,12">
+    <Window.Resources>
+        <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+        <Thickness x:Key="ColorInputInset">0,0,40,0</Thickness>
+        <Thickness x:Key="SwatchInset">0,0,44,0</Thickness>
+        <Thickness x:Key="SliderInset">0,0,52,0</Thickness>
+        <Thickness x:Key="ButtonGap">0,0,8,0</Thickness>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Row" TargetType="DockPanel">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+        <Style x:Key="Field" TargetType="Grid">
+            <Setter Property="Width" Value="164"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16" MinWidth="1296">
+            <TextBlock x:Name="TargetsHint" Visibility="Collapsed" Margin="0,0,0,12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Popup x:Name="uiFlyout" StaysOpen="False" Placement="MousePoint">
-                    <Border Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" BorderThickness="1" Padding="13">
+                    <Border Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" BorderThickness="1" Padding="16">
                         <StackPanel x:Name="ColorCard"/>
                     </Border>
                 </Popup>
-                <Border Grid.Column="0" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryMiscellaneous}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-
-
-                    <Border CornerRadius="4" BorderThickness="1" Padding="10,10,10,0" Margin="-10,-12,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                        <StackPanel>
-
-                            <StackPanel Orientation="Horizontal" >
-                                <CheckBox x:Name="BorderEnabledCheckBox" Margin="0,0,4,0" VerticalAlignment="Center" Checked="BorderEnabledCheckBox_Checked"  Unchecked="BorderEnabledCheckBox_Checked"/>
-                                <Button x:Name="BorderColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="BorderColorButton_Click"/>
-                                <Label Content="{x:Static prop:Lang.FrameSettings_BorderColor}"  VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Grid>
-                                <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                            <VisualBrush.Visual>
-                                                <Canvas Width="8" Height="8">
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                                </Canvas>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
-
-                                <TextBox x:Name="BorderColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                                <Rectangle x:Name="BorderColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="BorderColorTextBoxIcon_MouseUp"/>
+                <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Margin="0" Text="{x:Static prop:Lang.FrameSettings_CategoryMiscellaneous}"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Grid DockPanel.Dock="Right" Style="{StaticResource Field}">
+                                <TextBox x:Name="BorderColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler"/>
+                                <Rectangle x:Name="BorderColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="BorderColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="BorderColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="BorderColorButton_Click"/>
                             </Grid>
-
-
-                            <StackPanel Orientation="Horizontal" Margin="0,-2,0,0">
-                                <CheckBox x:Name="ActiveBorderEnabledCheckBox" 
-                                      Checked="ActiveBorderEnabledCheckBox_Checked"
-                                      Unchecked="ActiveBorderEnabledCheckBox_Checked"
-                                      Margin="0,0,4,0" VerticalAlignment="Center" />
-                                <Button x:Name="ActiveBorderColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveBorderColorButton_Click"/>
-                                <Label Content="{x:Static prop:Lang.FrameSettings_ActiveColor}"  VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Grid>
-                                <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                            <VisualBrush.Visual>
-                                                <Canvas Width="8" Height="8">
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                                </Canvas>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
-
-                                <TextBox x:Name="ActiveBorderColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                                <Rectangle x:Name="ActiveBorderColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="ActiveBorderColorTextBoxIcon_MouseUp"/>
+                            <CheckBox DockPanel.Dock="Right" x:Name="BorderEnabledCheckBox" Width="28" MinWidth="0" Padding="0" Checked="BorderEnabledCheckBox_Checked" Unchecked="BorderEnabledCheckBox_Checked"/>
+                            <TextBlock Style="{StaticResource Caption}" Text="Border"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Grid DockPanel.Dock="Right" Style="{StaticResource Field}">
+                                <TextBox x:Name="ActiveBorderColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler"/>
+                                <Rectangle x:Name="ActiveBorderColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="ActiveBorderColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="ActiveBorderColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="ActiveBorderColorButton_Click"/>
                             </Grid>
-
-                        </StackPanel>
-                    </Border>
-
-
-
-                    <!--<Separator VerticalAlignment="Center" Margin="-5,-5,-5,5"/>-->
-
-                    <Border CornerRadius="4" BorderThickness="1" Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <Button x:Name="FilesBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="FilesBackgroundColorButton_Click"/>
-                                <Label Content="{x:Static prop:Lang.FrameSettings_BackgroundColor}" Height="30"/>
-                            </StackPanel>
-                            <Grid>
-                                <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                            <VisualBrush.Visual>
-                                                <Canvas Width="8" Height="8">
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                                </Canvas>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
-
-                                <TextBox x:Name="ListViewBackgroundColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" ToolTip="#0C000000" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                                <Rectangle x:Name="ListViewBackgroundColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="ListViewBackgroundColorTextBoxIcon_MouseUp"/>
+                            <CheckBox DockPanel.Dock="Right" x:Name="ActiveBorderEnabledCheckBox" Width="28" MinWidth="0" Padding="0" Checked="ActiveBorderEnabledCheckBox_Checked" Unchecked="ActiveBorderEnabledCheckBox_Checked" />
+                            <TextBlock Style="{StaticResource Caption}" Text="Active border"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Background"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="ListViewBackgroundColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler" ToolTip="#0C000000"/>
+                                <Rectangle x:Name="ListViewBackgroundColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="ListViewBackgroundColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="FilesBackgroundColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="FilesBackgroundColorButton_Click"/>
                             </Grid>
-
-
-                            <StackPanel Orientation="Horizontal" Margin="0,-2,0,0">
-                                <CheckBox x:Name="ActiveBackgroundEnabledCheckBox" 
-                                      Checked="ActiveBackgroundEnabledCheckBox_Checked"
-                                      Unchecked="ActiveBackgroundEnabledCheckBox_Checked"
-                                      Margin="0,0,4,0" VerticalAlignment="Center" />
-                                <Button x:Name="ActiveBackgroundColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveBackgroundColorButton_Click"/>
-                                <Label Content="{x:Static prop:Lang.FrameSettings_ActiveColor}"  VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Grid>
-                                <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                            <VisualBrush.Visual>
-                                                <Canvas Width="8" Height="8">
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                                </Canvas>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
-
-                                <TextBox x:Name="ActiveBackgroundColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                                <Rectangle x:Name="ActiveBackgroundColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="ActiveBackgroundColorTextBoxIcon_MouseUp"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Grid DockPanel.Dock="Right" Style="{StaticResource Field}">
+                                <TextBox x:Name="ActiveBackgroundColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler"/>
+                                <Rectangle x:Name="ActiveBackgroundColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="ActiveBackgroundColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="ActiveBackgroundColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="ActiveBackgroundColorButton_Click"/>
                             </Grid>
-                        </StackPanel>
-                    </Border>
-
-
-
-
-                    <StackPanel Orientation="Horizontal">
-                        <Label Content="{x:Static prop:Lang.FrameSettings_AnimationSpeed}" Height="30" Margin="0,0,0,0"/>
-                        <Label x:Name="AnimationSpeedLabel" Content="0.0" Height="30" Margin="5,00,0,0" Foreground="{DynamicResource {x:Static SystemColors.MenuHighlightBrushKey}}" FontWeight="Bold"/>
+                            <CheckBox DockPanel.Dock="Right" x:Name="ActiveBackgroundEnabledCheckBox" Width="28" MinWidth="0" Padding="0" Checked="ActiveBackgroundEnabledCheckBox_Checked" Unchecked="ActiveBackgroundEnabledCheckBox_Checked" />
+                            <TextBlock Style="{StaticResource Caption}" Text="Active fill"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Animation speed"/>
+                            <Grid Style="{StaticResource Field}">
+                                <Slider x:Name="AnimationSpeedSlider" Margin="{StaticResource SliderInset}" VerticalAlignment="Center" TickPlacement="TopLeft" TickFrequency="1" Minimum="0" Maximum="10" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
+                                <Label x:Name="AnimationSpeedLabel" Width="48" Padding="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="0.0" Foreground="{DynamicResource {x:Static SystemColors.MenuHighlightBrushKey}}" FontWeight="Bold"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <CheckBox x:Name="CheckFolderSizeCheckBox" Padding="0" HorizontalAlignment="Left" Height="32" Checked="CheckFolderSizeCheckBox_Checkked" Unchecked="CheckFolderSizeCheckBox_Uncheckked"> <TextBlock Text="{x:Static prop:Lang.FrameSettings_CheckFolderSize}" TextWrapping="Wrap"/> </CheckBox>
+                        </DockPanel>
                     </StackPanel>
-                    <Slider x:Name="AnimationSpeedSlider" Width="200" TickPlacement="TopLeft" TickFrequency="1" Minimum="0" Maximum="10" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
-
-
-
-                    <CheckBox x:Name="CheckFolderSizeCheckBox" Margin="0,0,0,0" Checked="CheckFolderSizeCheckBox_Checkked" Unchecked="CheckFolderSizeCheckBox_Uncheckked">
-                        <TextBlock Text="{x:Static prop:Lang.FrameSettings_CheckFolderSize}" TextWrapping="Wrap"/>
-                    </CheckBox>
-
-
-
-                </StackPanel>
                 </Border>
-
-                <Border Grid.Column="1"/>
-
-                <Border Grid.Column="2" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryTitleBar}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="TitleBarColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleBarColorButton_Click"/>
-                        <Label Content="{x:Static prop:Lang.FrameSettings_BackgroundColor}" Height="30"/>
-                    </StackPanel>
-
-                    <Grid>
-                        <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                            <Rectangle.Fill>
-                                <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                    <VisualBrush.Visual>
-                                        <Canvas Width="8" Height="8">
-                                            <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                        </Canvas>
-                                    </VisualBrush.Visual>
-                                </VisualBrush>
-                            </Rectangle.Fill>
-                        </Rectangle>
-
-                        <TextBox x:Name="TitleBarColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" ToolTip="#0C000000" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                        <Rectangle x:Name="TitleBarColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="TitleBarColorTextBoxIcon_MouseUp"/>
-                    </Grid>
-
-
-
-
-
-                    <Border CornerRadius="4" BorderThickness="1"  Padding="10,10,10,0" Margin="-10,10,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                        <StackPanel>
-
-
-
-                            <StackPanel Orientation="Horizontal">
-                                <Button x:Name="TitleTextColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="TitleTextColorButton_Click"/>
-                                <Label Content="{x:Static prop:Lang.FrameSettings_TextColor}" Height="30"/>
-                            </StackPanel>
-
-                            <Grid>
-                                <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                            <VisualBrush.Visual>
-                                                <Canvas Width="8" Height="8">
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                                </Canvas>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
-
-                                <TextBox x:Name="TitleTextColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" ToolTip="#FFFFFF" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                                <Rectangle x:Name="TitleTextColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="TitleTextColorTextBoxIcon_MouseUp"/>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Margin="0" Text="{x:Static prop:Lang.FrameSettings_CategoryTitleBar}"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Background"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="TitleBarColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler" ToolTip="#0C000000"/>
+                                <Rectangle x:Name="TitleBarColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="TitleBarColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="TitleBarColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="TitleBarColorButton_Click"/>
                             </Grid>
-
-                            <StackPanel Orientation="Horizontal" Margin="0,-2,0,0">
-                                <CheckBox x:Name="ActiveTitleTextEnabledCheckBox" 
-                              Checked="ActiveTitleTextEnabledCheckBox_Checked"
-                              Unchecked="ActiveTitleTextEnabledCheckBox_Checked"
-                              Margin="0,0,4,0" VerticalAlignment="Center" />
-                                <Button x:Name="ActiveTitleTextColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ActiveTitleTextColorButton_Click"/>
-                                <Label Content="{x:Static prop:Lang.FrameSettings_ActiveColor}"  VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Grid>
-                                <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                                    <Rectangle.Fill>
-                                        <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" 
-                                                 ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                            <VisualBrush.Visual>
-                                                <Canvas Width="8" Height="8">
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                                    <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                                </Canvas>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
-
-                                <TextBox x:Name="ActiveTitleTextColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                                <Rectangle x:Name="ActiveTitleTextColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="ActiveTitleTextColorTextBoxIcon_MouseUp"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Text color"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="TitleTextColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler" ToolTip="#FFFFFF"/>
+                                <Rectangle x:Name="TitleTextColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="TitleTextColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="TitleTextColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="TitleTextColorButton_Click"/>
                             </Grid>
-
-
-                        </StackPanel>
-                    </Border>
-
-
-
-                    <Label Content="{x:Static prop:Lang.FrameSettings_TitleBarTextText}"  Margin="0,0,0,0" Height="30"/>
-                    <TextBox x:Name="TitleTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler"/>
-
-
-
-
-                    <Label Content="{x:Static prop:Lang.FrameSettings_Font}" Height="30"/>
-                    <ComboBox x:Name="TitleTextAutoSuggestionBox" IsEditable="True" ToolTip="{x:Static prop:Lang.FrameSettings_Searchdot}" Margin="0,0,0,20"/>
-
-                    <Label Content="{x:Static prop:Lang.FrameSettings_TextSize}" Height="30"/>
-                    <TextBox x:Name="TitleFontSizeNumberBox" ToolTip="8 - 72" Margin="0,0,0,20"/>
-
-                    <Label Content="{x:Static prop:Lang.FrameSettings_TextAlignment}" Height="30"/>
-                    <ComboBox x:Name="TitleTextAlignmentComboBox" Margin="0,0,0,20" SelectionChanged="TitleTextAlignmentComboBox_SelectionChanged">
-                        <ComboBoxItem Content="Left"/>
-                        <ComboBoxItem Content="Center"/>
-                        <ComboBoxItem Content="Right"/>
-                    </ComboBox>
-                </StackPanel>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Grid DockPanel.Dock="Right" Style="{StaticResource Field}">
+                                <TextBox x:Name="ActiveTitleTextColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler"/>
+                                <Rectangle x:Name="ActiveTitleTextColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="ActiveTitleTextColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="ActiveTitleTextColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="ActiveTitleTextColorButton_Click"/>
+                            </Grid>
+                            <CheckBox DockPanel.Dock="Right" x:Name="ActiveTitleTextEnabledCheckBox" Width="28" MinWidth="0" Padding="0" Checked="ActiveTitleTextEnabledCheckBox_Checked" Unchecked="ActiveTitleTextEnabledCheckBox_Checked" />
+                            <TextBlock Style="{StaticResource Caption}" Text="Active text"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}" x:Name="TitleRow">
+                            <TextBlock Style="{StaticResource Caption}" Text="Title text"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="TitleTextBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" TextChanged="TextChangedHandler"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Font"/>
+                            <Grid Style="{StaticResource Field}">
+                                <ComboBox x:Name="TitleTextAutoSuggestionBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" IsEditable="True" ToolTip="{x:Static prop:Lang.FrameSettings_Searchdot}"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Text size"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="TitleFontSizeNumberBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" ToolTip="8 - 72"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Alignment"/>
+                            <Grid Style="{StaticResource Field}">
+                                <ComboBox x:Name="TitleTextAlignmentComboBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" SelectionChanged="TitleTextAlignmentComboBox_SelectionChanged"> <ComboBoxItem Content="Left"/> <ComboBoxItem Content="Center"/> <ComboBoxItem Content="Right"/> </ComboBox>
+                            </Grid>
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
-                <Border Grid.Column="3"/>
-
-                <Border Grid.Column="4" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryFileItems}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="ListViewFontColorButton" Content="..." Width="24" Height="22" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Pick a colour" Click="ListViewFontColorButton_Click"/>
-                        <Label Content="{x:Static prop:Lang.FrameSettings_TextColor}" Height="30"/>
+                <Border Grid.Column="4" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Margin="0" Text="{x:Static prop:Lang.FrameSettings_CategoryFileItems}"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Text color"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="ListViewFontColorTextBox" Padding="6,0,24,0" VerticalContentAlignment="Center" Margin="{StaticResource ColorInputInset}" TextChanged="TextChangedHandler" ToolTip="#FFFFFF"/>
+                                <Rectangle x:Name="ListViewFontColorTextBoxIcon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="{StaticResource SwatchInset}" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" Cursor="Hand" MouseUp="ListViewFontColorTextBoxIcon_MouseUp"/>
+                                <Button x:Name="ListViewFontColorButton" MinWidth="32" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Content="..." ToolTip="Pick a colour" Click="ListViewFontColorButton_Click"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Font"/>
+                            <Grid Style="{StaticResource Field}">
+                                <ComboBox x:Name="ItemTextAutoSuggestionBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" IsEditable="True" ToolTip="{x:Static prop:Lang.FrameSettings_Searchdot}"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <CheckBox x:Name="ShowDisplayNameCheckBox" Padding="0" HorizontalAlignment="Left" Height="32" Content="{x:Static prop:Lang.FrameSettings_ShowIconText}" Checked="ShowDisplayNameCheckBox_Checked" Unchecked="ShowDisplayNameCheckBox_Checked"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <CheckBox x:Name="ShowShortcutArrowCheckBox" Padding="0" HorizontalAlignment="Left" Height="32" Checked="ShowShortcutArrowCheckBox_Checked" Unchecked="ShowShortcutArrowCheckBox_Unchecked"> <TextBlock Text="{x:Static prop:Lang.FrameSettings_ShowShortcutArrow}" TextWrapping="Wrap"/> </CheckBox>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Icon size"/>
+                            <Grid Style="{StaticResource Field}">
+                                <Slider x:Name="IconSizeSlider" Margin="{StaticResource SliderInset}" VerticalAlignment="Center" TickPlacement="TopLeft" TickFrequency="1" Minimum="1" Maximum="64" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
+                                <Label x:Name="IconSizeLabel" Width="48" Padding="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="0%" Foreground="{DynamicResource {x:Static SystemColors.MenuHighlightBrushKey}}" FontWeight="Bold"/>
+                            </Grid>
+                        </DockPanel>
                     </StackPanel>
-
-                    <Grid>
-                        <Rectangle Width="16" Height="16" IsHitTestVisible="False" Panel.ZIndex="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0">
-                            <Rectangle.Fill>
-                                <VisualBrush Stretch="Uniform" TileMode="Tile" Viewport="0,0,8,8" ViewboxUnits="RelativeToBoundingBox" ViewportUnits="Absolute" >
-                                    <VisualBrush.Visual>
-                                        <Canvas Width="8" Height="8">
-                                            <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="0" Canvas.Top="0"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="4" Canvas.Top="0"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FFCCCCCC" Canvas.Left="0" Canvas.Top="4"/>
-                                            <Rectangle Width="4" Height="4" Fill="#FFFFFFFF" Canvas.Left="4" Canvas.Top="4"/>
-                                        </Canvas>
-                                    </VisualBrush.Visual>
-                                </VisualBrush>
-                            </Rectangle.Fill>
-                        </Rectangle>
-
-                        <TextBox x:Name="ListViewFontColorTextBox" Margin="0,0,0,20" TextChanged="TextChangedHandler" ToolTip="#FFFFFF" Height="23" Padding="2,0,26,0" VerticalContentAlignment="Center"/>
-                        <Rectangle x:Name="ListViewFontColorTextBoxIcon" Width="16" Height="16" Panel.ZIndex="4344" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Hand" MouseUp="ListViewFontColorTextBoxIcon_MouseUp"/>
-                    </Grid>
-
-
-                    <Label Content="{x:Static prop:Lang.FrameSettings_Font}" Height="30"/>
-                    <ComboBox x:Name="ItemTextAutoSuggestionBox" IsEditable="True" ToolTip="{x:Static prop:Lang.FrameSettings_Searchdot}" Margin="0,0,0,20"/>
-
-                    <CheckBox x:Name="ShowDisplayNameCheckBox" Content="{x:Static prop:Lang.FrameSettings_ShowIconText}" Margin="0,0,0,0" Checked="ShowDisplayNameCheckBox_Checked" Unchecked="ShowDisplayNameCheckBox_Checked"/>
-                    <CheckBox x:Name="ShowShortcutArrowCheckBox" Margin="0,0,0,0" Checked="ShowShortcutArrowCheckBox_Checked" Unchecked="ShowShortcutArrowCheckBox_Unchecked">
-                        <TextBlock Text="{x:Static prop:Lang.FrameSettings_ShowShortcutArrow}" TextWrapping="Wrap"/>
-                    </CheckBox>
-
-                    <StackPanel Orientation="Horizontal">
-                        <Label Content="{x:Static prop:Lang.FrameSettings_IconSize}" Height="30" Margin="0,20,0,0"/>
-                        <Label x:Name="IconSizeLabel" Content="0%" Height="30" Margin="5,20,0,0" Foreground="{DynamicResource {x:Static SystemColors.MenuHighlightBrushKey}}" FontWeight="Bold"/>
-                    </StackPanel>
-                    <Slider x:Name="IconSizeSlider" Width="200" TickPlacement="TopLeft" TickFrequency="1" Minimum="1" Maximum="64" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
-
-                </StackPanel>
                 </Border>
-                <Border Grid.Column="5"/>
-                <Border Grid.Column="6" VerticalAlignment="Top" CornerRadius="8" BorderThickness="1" Padding="20,16,20,10" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="{x:Static prop:Lang.FrameSettings_CategoryWindow}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-
-                    <Border CornerRadius="4" BorderThickness="1" Padding="10,10,10,0" Margin="-10,-12,-10,10"  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                       
-                        <StackPanel>
-
-                            <Label Content="{x:Static prop:Lang.FrameSettings_PositionX}" Height="30"/>
-
-                            <TextBox x:Name="PositionX_NumberBox" Text="{Binding PosX, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,20" TextChanged="ChangePosition"/>
-
-                            <Label Content="{x:Static prop:Lang.FrameSettings_PositionY}" Height="30"/>
-
-                            <TextBox x:Name="PositionY_NumberBox" Text="{Binding PosY, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,20" TextChanged="ChangePosition"/>
-
-                        </StackPanel>
-                    </Border>
-
-                    <Border CornerRadius="4" BorderThickness="1"  Padding="10,10,10,0" Margin="-10,10,-10,10"   BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-
-                        <StackPanel>
-
-                            <Label Content="{x:Static prop:Lang.FrameSettings_FrameWidth}" Height="30"/>
-
-                            <TextBox x:Name="FrameWidth_NumberBox" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,20" TextChanged="ChangePosition"/>
-                            
-                            <Label Content="{x:Static prop:Lang.FrameSettings_FrameHeight}" Height="30"/>
-
-                            <TextBox x:Name="FrameHeight_NumberBox" Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,20" TextChanged="ChangePosition"/>
-
-                        </StackPanel>
-                    </Border>
-
-                    
-                    <StackPanel Orientation="Horizontal">
-                        <Label Content="{x:Static prop:Lang.FrameSettings_IdleOpacityLabel}" Height="30" Margin="0,20,0,0"/>
-                        <Label x:Name="IdleOpacityLabel" Content="0%" Height="30" Margin="5,20,0,0" Foreground="{DynamicResource {x:Static SystemColors.MenuHighlightBrushKey}}" FontWeight="Bold"/>
+                <Border Grid.Column="6" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Margin="0" Text="{x:Static prop:Lang.FrameSettings_CategoryWindow}"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Position X"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="PositionX_NumberBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" Text="{Binding PosX, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanged="ChangePosition"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Position Y"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="PositionY_NumberBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" Text="{Binding PosY, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanged="ChangePosition"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Width"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="FrameWidth_NumberBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanged="ChangePosition"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Height"/>
+                            <Grid Style="{StaticResource Field}">
+                                <TextBox x:Name="FrameHeight_NumberBox" Height="32" HorizontalAlignment="Stretch" Padding="8,0" VerticalContentAlignment="Center" Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanged="ChangePosition"/>
+                            </Grid>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Style="{StaticResource Caption}" Text="Idle opacity"/>
+                            <Grid Style="{StaticResource Field}">
+                                <Slider x:Name="IdleOpacitySlider" Margin="{StaticResource SliderInset}" VerticalAlignment="Center" TickPlacement="TopLeft" TickFrequency="1" Minimum="0" Maximum="10" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
+                                <Label x:Name="IdleOpacityLabel" Width="48" Padding="0" HorizontalAlignment="Right" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Content="0%" Foreground="{DynamicResource {x:Static SystemColors.MenuHighlightBrushKey}}" FontWeight="Bold"/>
+                            </Grid>
+                        </DockPanel>
                     </StackPanel>
-                    <Slider x:Name="IdleOpacitySlider" Width="200" TickPlacement="TopLeft" TickFrequency="1" Minimum="0" Maximum="10" ValueChanged="Slider_ValueChanged" IsSnapToTickEnabled="True"/>
-
-
-                </StackPanel>
                 </Border>
             </Grid>
-
-        </ScrollViewer>
-    </DockPanel>
+            <DockPanel Margin="0,12,0,0" LastChildFill="False">
+                <Button x:Name="ChangeFolderButton" MinWidth="96" Height="32" Padding="12,0" Content="{x:Static prop:Lang.FrameSettings_ChangeFolder}" Click="ChangeFolderButton_Click"/>
+                <Button x:Name="CloseButton" MinWidth="96" Height="32" Padding="12,0" DockPanel.Dock="Right" Content="Close" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
 </Window>

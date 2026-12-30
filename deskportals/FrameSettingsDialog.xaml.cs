@@ -16,32 +16,31 @@ namespace DeskPortals
     {
         private DeskPortalsWindow _frame;
         private Instance _instance;
-        private bool _isValidTitleBarColor = false;
-        private bool _isValidTitleTextColor = false;
-        private bool _isValidTitleTextAlignment = true;
-        private bool _isValidBorderColor = false;
-        private bool _isValidActiveBorderColor = false;
-        private bool _isValidActiveBackgroundColor = false;
-        private bool _isValidActiveTitleTextColor = false;
-        private bool _isValidListViewBackgroundColor = true;
-        private bool _isValidListViewFontColor = true;
         private bool _initDone = false;
         public ObservableCollection<string> FontList;
 
-        // Edit several frames at once: the ticked frames take this frame's style now and on every change.
-        private readonly List<DeskPortalsWindow> _targets = new();
-        private bool _targetsBusy;
-        private static readonly string[] SyncedProps = typeof(DeskPortals.Core.Config.FrameDefaults).GetProperties()
+        private readonly List<DeskPortalsWindow> _targets;
+        private readonly Dictionary<string, object?> _baseline = new();
+        internal static readonly string[] SyncedProps = typeof(DeskPortals.Core.Config.FrameDefaults).GetProperties()
             .Select(p => p.Name).Where(n => n != "SortBy" && n != "FolderOrder")
             .Concat(new[] { "ShowShortcutArrow", "CheckFolderSize" }).ToArray();
 
-        public FrameSettingsDialog(DeskPortalsWindow frame)
+        public FrameSettingsDialog(DeskPortalsWindow frame, IEnumerable<DeskPortalsWindow>? others = null)
         {
             InitializeComponent();
             DeskPortals.Util.Theme.ApplyFluentDialog(this);
             // DataContext = this;
             _frame = frame;
             _instance = frame.Instance;
+            _targets = others?.ToList() ?? new();
+            if (_targets.Count > 0)
+            {
+                var names = string.Join(", ", _targets.Prepend(frame).Select(w => w.title.Text));
+                if (names.Length > 80) names = names.Substring(0, 77) + "...";
+                TargetsHint.Text = $"Editing {_targets.Count + 1} frames: {names}. Only the settings you change are applied.";
+                TargetsHint.Visibility = Visibility.Visible;
+                TitleRow.Visibility = ChangeFolderButton.Visibility = Visibility.Collapsed;
+            }
             DataContext = _instance;
 
             if (_instance.Folder == "empty" || _instance.IsHtml)
@@ -50,7 +49,7 @@ namespace DeskPortals
             }
             if (_instance.SettingDefault)
             {
-                TitleTextBox.Visibility = Visibility.Hidden;
+                TitleRow.Visibility = Visibility.Collapsed;
             }
             AnimationSpeedSlider.Value = _instance.AnimationSpeed * 4;
             AnimationSpeedLabel.Content = _instance.AnimationSpeed == 0.0 ? "OFF" : "x" + _instance.AnimationSpeed;
@@ -147,75 +146,36 @@ namespace DeskPortals
                     _frame.Resources["ItemFont"] = new System.Windows.Media.FontFamily(ItemTextAutoSuggestionBox.Text);
                 }
             }));
-            BuildTargets();
+            ValidateSettings(null);
+            if (_targets.Count > 0)
+                foreach (var name in SyncedProps)
+                    _baseline[name] = typeof(Instance).GetProperty(name)!.GetValue(_instance);
             _initDone = true;
-        }
-
-        private void BuildTargets()
-        {
-            var others = MainWindow._controller._subWindows.Where(w => w != _frame).ToList();
-            if (_instance.SettingDefault || others.Count == 0)
-            {
-                TargetsCard.Visibility = Visibility.Collapsed;
-                return;
-            }
-            var all = new System.Windows.Controls.CheckBox { Content = "All other frames", Margin = new Thickness(0, 0, 18, 4), FontWeight = FontWeights.SemiBold };
-            var boxes = new List<System.Windows.Controls.CheckBox>();
-            TargetPanel.Children.Add(all);
-            foreach (var w in others)
-            {
-                var name = string.IsNullOrEmpty(w.Instance.TitleText) ? w.Instance.Name : w.Instance.TitleText;
-                var box = new System.Windows.Controls.CheckBox { Content = name, Tag = w, Margin = new Thickness(0, 0, 18, 4) };
-                RoutedEventHandler changed = (_, _) =>
-                {
-                    if (_targetsBusy) return;
-                    _targets.Clear();
-                    _targets.AddRange(boxes.Where(b => b.IsChecked == true).Select(b => (DeskPortalsWindow)b.Tag));
-                    _targetsBusy = true;
-                    all.IsChecked = _targets.Count == boxes.Count ? true : (bool?)false;
-                    _targetsBusy = false;
-                    SyncTargets();
-                };
-                box.Checked += changed;
-                box.Unchecked += changed;
-                boxes.Add(box);
-                TargetPanel.Children.Add(box);
-            }
-            RoutedEventHandler allChanged = (_, _) =>
-            {
-                if (_targetsBusy) return;
-                bool on = all.IsChecked == true;
-                _targetsBusy = true;
-                foreach (var b in boxes) b.IsChecked = on;
-                _targetsBusy = false;
-                _targets.Clear();
-                if (on) _targets.AddRange(boxes.Select(b => (DeskPortalsWindow)b.Tag));
-                SyncTargets();
-            };
-            all.Checked += allChanged;
-            all.Unchecked += allChanged;
         }
 
         private void SyncTargets()
         {
             if (!_initDone || _targets.Count == 0) return;
-            foreach (var w in _targets)
+            var changed = new List<string>();
+            foreach (var name in SyncedProps)
             {
-                try
-                {
-                    foreach (var name in SyncedProps)
-                    {
-                        var pi = typeof(Instance).GetProperty(name);
-                        if (pi == null || !pi.CanWrite) continue;
-                        pi.SetValue(w.Instance, pi.GetValue(_instance));
-                    }
-                    ApplyLook(w);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine("SyncTargets: " + ex.Message);
-                }
+                var value = typeof(Instance).GetProperty(name)!.GetValue(_instance);
+                if (Equals(value, _baseline[name])) continue;
+                _baseline[name] = value;
+                changed.Add(name);
             }
+            if (changed.Count == 0) return;
+            foreach (var target in _targets) CopyStyle(_instance, target, changed);
+        }
+
+        internal static void CopyStyle(Instance source, DeskPortalsWindow target, IEnumerable<string>? changed = null)
+        {
+            foreach (var name in changed ?? SyncedProps)
+            {
+                var property = typeof(Instance).GetProperty(name)!;
+                property.SetValue(target.Instance, property.GetValue(source));
+            }
+            ApplyLook(target);
         }
 
         // The same live updates the dialog does for its own frame.
@@ -239,99 +199,79 @@ namespace DeskPortals
 
         private void Slider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
-            if (!_initDone) return;
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
         private void TextChangedHandler(object sender, System.Windows.Controls.TextChangedEventArgs e)
         {
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
         private void TitleTextAlignmentComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
 
         private void BorderEnabledCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             //  BorderColorTextBox.IsEnabled = BorderEnabledCheckBox.IsChecked == true;
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
         private void ActiveBorderEnabledCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             // ActiveBorderColorTextBox.IsEnabled = ActiveBorderEnabledCheckBox.IsChecked == true;
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
         private void ActiveTitleTextEnabledCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             //  ActiveTitleTextColorTextBox.IsEnabled = ActiveTitleTextEnabledCheckBox.IsChecked == true;
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
         private void ActiveBackgroundEnabledCheckBox_Checked(object sender, RoutedEventArgs e)
         {
             //  ActiveBackgroundColorTextBox.IsEnabled = ActiveBackgroundEnabledCheckBox.IsChecked == true;
-            ValidateSettings();
+            if (_initDone) ValidateSettings(sender);
         }
 
-        private void ValidateSettings()
+        private void ValidateSettings(object? sender)
         {
-            _instance.AnimationSpeed = AnimationSpeedSlider.Value * 0.25;
+            if (sender == AnimationSpeedSlider) _instance.AnimationSpeed = AnimationSpeedSlider.Value * 0.25;
             AnimationSpeedLabel.Content = _instance.AnimationSpeed == 0 ? "OFF" : "x" + _instance.AnimationSpeed;
-            _instance.IdleOpacity = IdleOpacitySlider.Value == 0 ? 0.002 :(IdleOpacitySlider.Value / 10);
+            if (sender == IdleOpacitySlider) _instance.IdleOpacity = IdleOpacitySlider.Value == 0 ? 0.002 :(IdleOpacitySlider.Value / 10);
             IdleOpacityLabel.Content = _instance.IdleOpacity * 100 + "%";
-            _instance.IconSize = (int)(IconSizeSlider.Value * 4);
+            if (sender == IconSizeSlider) _instance.IconSize = (int)(IconSizeSlider.Value * 4);
             IconSizeLabel.Content = _instance.IconSize;
 
-            _frame.AnimateWindowOpacity(_instance.IdleOpacity, _instance.AnimationSpeed);
-            _isValidTitleBarColor = TryParseColor(string.IsNullOrEmpty(TitleBarColorTextBox.Text) ? "#0C000000" : TitleBarColorTextBox.Text, TitleBarColorTextBox);
-            _isValidTitleTextColor = TryParseColor(string.IsNullOrEmpty(TitleTextColorTextBox.Text) ? "#FFFFFF" : TitleTextColorTextBox.Text, TitleTextColorTextBox);
-            _isValidBorderColor = BorderEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(BorderColorTextBox.Text) ? "#FFFFFF" : BorderColorTextBox.Text, BorderColorTextBox) : true;
-            _isValidActiveBorderColor = ActiveBorderEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(ActiveBorderColorTextBox.Text) ? "#FFFFFF" : ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) : true;
-            _isValidActiveBackgroundColor = ActiveBackgroundEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(ActiveBackgroundColorTextBox.Text) ? "#FFFFFF" : ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) : true;
-            _isValidActiveTitleTextColor = ActiveTitleTextEnabledCheckBox.IsChecked == true ? TryParseColor(string.IsNullOrEmpty(ActiveTitleTextColorTextBox.Text) ? "#FFFFFF" : ActiveTitleTextColorTextBox.Text, ActiveTitleTextColorTextBox) : true;
 
-            _isValidTitleTextAlignment = TitleTextAlignmentComboBox.SelectedIndex >= 0;
-            _isValidListViewBackgroundColor = TryParseColor(string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text, ListViewBackgroundColorTextBox);
-            _isValidListViewFontColor = TryParseColor(string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text, ListViewFontColorTextBox);
-
-            if (_isValidTitleBarColor && _isValidTitleTextColor && _isValidTitleTextAlignment &&
-                _isValidBorderColor && _isValidActiveBorderColor && _isValidActiveBackgroundColor && _isValidActiveTitleTextColor &&
-                _isValidListViewBackgroundColor && _isValidListViewFontColor)
+            void UpdateColor(TextBox box, System.Windows.Shapes.Rectangle icon, string fallback, Action<string> set)
             {
-                _instance.TitleBarColor = string.IsNullOrEmpty(TitleBarColorTextBox.Text) ? "#0C000000" : TitleBarColorTextBox.Text;
-                _instance.TitleTextColor = string.IsNullOrEmpty(TitleTextColorTextBox.Text) ? "#FFFFFF" : TitleTextColorTextBox.Text;
-
-                _instance.BorderColor = BorderColorTextBox.Text;
-                _instance.ActiveBorderColor = ActiveBorderColorTextBox.Text;
-                _instance.ActiveBackgroundColor = ActiveBackgroundColorTextBox.Text;
-                _instance.ActiveTitleTextColor = ActiveTitleTextColorTextBox.Text;
-                _instance.BorderEnabled = BorderEnabledCheckBox.IsChecked == true;
-                _instance.ActiveBorderEnabled = ActiveBorderEnabledCheckBox.IsChecked == true;
-                _instance.ActiveBackgroundEnabled = ActiveBackgroundEnabledCheckBox.IsChecked == true;
-                _instance.ActiveTitleTextEnabled = ActiveTitleTextEnabledCheckBox.IsChecked == true;
-                _instance.TitleTextAlignment = (System.Windows.HorizontalAlignment)TitleTextAlignmentComboBox.SelectedIndex;
-                _instance.TitleText = TitleTextBox.Text;
-
-                _instance.ListViewBackgroundColor = string.IsNullOrEmpty(ListViewBackgroundColorTextBox.Text) ? "#0C000000" : ListViewBackgroundColorTextBox.Text;
-                _instance.ListViewFontColor = string.IsNullOrEmpty(ListViewFontColorTextBox.Text) ? "#FFFFFF" : ListViewFontColorTextBox.Text;
-                _instance.Opacity = ((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)).A;
-                _instance.TitleFontSize = ParseTitleFontSize();
-                _frame.titleBar.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleBarColor));
-                _frame.title.Foreground = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
-                _frame.UpdateTitle();
-
-                _frame.WindowBackground.Background = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)); ;
-
-
-                TitleBarColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleBarColor));
-                TitleTextColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.TitleTextColor));
-                ListViewBackgroundColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor));
-                ListViewFontColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewFontColor));
-                BorderColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(BorderColorTextBox.Text, BorderColorTextBox) ? _instance.BorderColor : "#FFFFFF"));
-                ActiveBorderColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBorderColorTextBox.Text, ActiveBorderColorTextBox) ? _instance.ActiveBorderColor : "#FFFFFF"));
-                ActiveBackgroundColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveBackgroundColorTextBox.Text, ActiveBackgroundColorTextBox) ? _instance.ActiveBackgroundColor : "#FFFFFF"));
-                ActiveTitleTextColorTextBoxIcon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(TryParseColor(ActiveTitleTextColorTextBox.Text, ActiveTitleTextColorTextBox) ? _instance.ActiveTitleTextColor : "#FFFFFF"));
-                SyncTargets();
+                if (sender != null && sender != box) return;
+                string color = string.IsNullOrEmpty(box.Text) ? fallback : box.Text;
+                if (!TryParseColor(color, box)) return;
+                icon.Fill = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
+                if (sender == box) set(color);
             }
+
+            UpdateColor(TitleBarColorTextBox, TitleBarColorTextBoxIcon, "#0C000000", value => _instance.TitleBarColor = value);
+            UpdateColor(TitleTextColorTextBox, TitleTextColorTextBoxIcon, "#FFFFFF", value => _instance.TitleTextColor = value);
+            UpdateColor(BorderColorTextBox, BorderColorTextBoxIcon, "#FFFFFF", value => _instance.BorderColor = value);
+            UpdateColor(ActiveBorderColorTextBox, ActiveBorderColorTextBoxIcon, "#FFFFFF", value => _instance.ActiveBorderColor = value);
+            UpdateColor(ActiveBackgroundColorTextBox, ActiveBackgroundColorTextBoxIcon, "#FFFFFF", value => _instance.ActiveBackgroundColor = value);
+            UpdateColor(ActiveTitleTextColorTextBox, ActiveTitleTextColorTextBoxIcon, "#FFFFFF", value => _instance.ActiveTitleTextColor = value);
+            UpdateColor(ListViewBackgroundColorTextBox, ListViewBackgroundColorTextBoxIcon, "#0C000000", value => _instance.ListViewBackgroundColor = value);
+            UpdateColor(ListViewFontColorTextBox, ListViewFontColorTextBoxIcon, "#FFFFFF", value => _instance.ListViewFontColor = value);
+            if (sender == ListViewBackgroundColorTextBox)
+                _instance.Opacity = ((Color)System.Windows.Media.ColorConverter.ConvertFromString(_instance.ListViewBackgroundColor)).A;
+
+            if (sender == BorderEnabledCheckBox) _instance.BorderEnabled = BorderEnabledCheckBox.IsChecked == true;
+            if (sender == ActiveBorderEnabledCheckBox) _instance.ActiveBorderEnabled = ActiveBorderEnabledCheckBox.IsChecked == true;
+            if (sender == ActiveBackgroundEnabledCheckBox) _instance.ActiveBackgroundEnabled = ActiveBackgroundEnabledCheckBox.IsChecked == true;
+            if (sender == ActiveTitleTextEnabledCheckBox) _instance.ActiveTitleTextEnabled = ActiveTitleTextEnabledCheckBox.IsChecked == true;
+            if (sender == TitleTextAlignmentComboBox && TitleTextAlignmentComboBox.SelectedIndex >= 0)
+                _instance.TitleTextAlignment = (System.Windows.HorizontalAlignment)TitleTextAlignmentComboBox.SelectedIndex;
+            if (sender == TitleTextBox) _instance.TitleText = TitleTextBox.Text;
+
+            if (!_initDone) return;
+            ApplyLook(_frame);
+            SyncTargets();
         }
 
         private bool TryParseColor(string colorText, TextBox tb)
@@ -399,11 +339,6 @@ namespace DeskPortals
         private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
             this.DialogResult = true;
-        }
-
-        private double ParseTitleFontSize()
-        {
-            return double.TryParse(TitleFontSizeNumberBox.Text, out double size) ? Math.Clamp(size, 8, 72) : 12;
         }
 
         private void ShowDisplayNameCheckBox_Checked(object sender, RoutedEventArgs e)
@@ -496,56 +431,20 @@ namespace DeskPortals
         {
             OpenColorPicker(ActiveTitleTextColorTextBox);
         }
-        private void ChangeStyleDropDownButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (MainWindow._controller.Instances.Count <= 1)
-                return;
-
-            ContextMenu contextMenu = new ContextMenu();
-            foreach (var instance in MainWindow._controller.Instances)
-            {
-                if (instance.GetHashCode() == _instance.GetHashCode()) continue;
-                var menuItem = new MenuItem
-                {
-                    Header = instance.TitleText ?? instance.Name,
-                };
-                menuItem.Click += (s, e) =>
-                {
-                    AnimationSpeedSlider.Value = instance.AnimationSpeed * 4;
-                    AnimationSpeedLabel.Content = instance.AnimationSpeed == 0.0 ? "OFF" : "x" + instance.AnimationSpeed;
-                    IdleOpacitySlider.Value = instance.IdleOpacity * 10;
-                    IdleOpacityLabel.Content = instance.IdleOpacity * 100 + "%";
-                    IconSizeSlider.Value = instance.IconSize / 4;
-                    IconSizeLabel.Content = instance.IconSize;
-                    TitleBarColorTextBox.Text = instance.TitleBarColor;
-                    TitleTextColorTextBox.Text = instance.TitleTextColor;
-                    ListViewBackgroundColorTextBox.Text = instance.ListViewBackgroundColor;
-                    ListViewFontColorTextBox.Text = instance.ListViewFontColor;
-                    BorderColorTextBox.Text = instance.BorderColor;
-                    ActiveBorderColorTextBox.Text = instance.ActiveBorderColor;
-                    ActiveBackgroundColorTextBox.Text = instance.ActiveBackgroundColor;
-                    ActiveTitleTextColorTextBox.Text = instance.ActiveTitleTextColor;
-                    BorderEnabledCheckBox.IsChecked = instance.BorderEnabled;
-                    ActiveBorderEnabledCheckBox.IsChecked = instance.ActiveBorderEnabled;
-                    ActiveBackgroundEnabledCheckBox.IsChecked = instance.ActiveBackgroundEnabled;
-                    ActiveTitleTextEnabledCheckBox.IsChecked = instance.ActiveTitleTextEnabled;
-                    TitleFontSizeNumberBox.Text = (instance.TitleFontSize).ToString();
-                    TitleTextAutoSuggestionBox.Text = instance.TitleFontFamily;
-                    ItemTextAutoSuggestionBox.Text = instance.ItemFontFamily;
-                    TitleTextAlignmentComboBox.SelectedIndex = (int)instance.TitleTextAlignment;
-                    ShowShortcutArrowCheckBox.IsChecked = instance.ShowShortcutArrow;
-                    CheckFolderSizeCheckBox.IsChecked = instance.CheckFolderSize;
-
-                };
-                contextMenu.Items.Add(menuItem);
-            }
-            contextMenu.Resources.MergedDictionaries.Add(DeskPortals.Util.Theme.Look());
-            contextMenu.PlacementTarget = ChangeStyleDropDownButton;
-            contextMenu.IsOpen = true;
-        }
         private async void ChangePosition(object sender, TextChangedEventArgs args)
         {
+            if (!_initDone || sender is not TextBox box || !box.IsKeyboardFocusWithin) return;
+            var binding = box.GetBindingExpression(TextBox.TextProperty)!;
+            binding.UpdateSource();
+            if (binding.HasError) return;
+            var property = typeof(Instance).GetProperty(binding.ParentBinding.Path.Path)!;
+            var value = property.GetValue(_instance);
             await _frame.AdjustPositionAsync();
+            foreach (var target in _targets)
+            {
+                property.SetValue(target.Instance, value);
+                await target.AdjustPositionAsync();
+            }
         }
 
     }
